@@ -1,0 +1,526 @@
+﻿DOCUMENT 3
+UI/UX DESIGN SPECIFICATION
+MAADDAA HARAASHII SHEEKH ADAM TUULA
+Version: 1.0Date: 29 October 2026Status: Proposed design specificationPlatforms: Android and iOS
+
+1. Purpose
+This document defines the proposed user interface (UI) and user experience (UX) for the MAADDAA HARAASHII SHEEKH ADAM TUULA mobile application.
+The design must be simple, accessible, culturally appropriate, and usable by students with different levels of digital literacy.
+The interface must prioritize Islamic education, clear navigation, reliable access to learning materials, and transparent subscription and payment information.
+2. Design Principles
+The application should follow these principles:
+Simplicity: Use clear labels, readable text, and familiar navigation.
+Accessibility: Buttons and controls must be easy to see and tap.
+Consistency: Reuse the same visual styles and interaction patterns.
+Trust: Clearly communicate payment status, access permissions, and errors.
+Educational focus: Avoid unnecessary distractions during learning.
+Multilingual support: Design for all four supported languages from the beginning.
+Low-connectivity support: Make downloads, loading states, and offline availability understandable.
+Privacy: Show private information only to authorized users.
+Cultural appropriateness: Use respectful imagery and relevant educational content.
+Transparency: Distinguish demo content, published content, official results, and advertisements.
+3. Visual Identity
+3.1 Institution Name
+The official name displayed in the application is:
+MAADDAA HARAASHII SHEEKH ADAM TUULA
+The name should remain consistent across the splash screen, About Us page, and relevant store materials.
+3.2 Color Palette
+The proposed palette is:
+Color
+Intended use
+Dark green
+Primary navigation, headings, and important buttons
+White
+Main backgrounds and readable content areas
+Restrained gold
+Highlights, selected icons, and decorative accents
+Light neutral gray
+Cards, dividers, and secondary backgrounds
+Dark text
+Body text and labels
+Clear status colors
+Success, pending, warning, and error messages
+Gold should be used sparingly to preserve readability and avoid visual clutter.
+Color must not be the only way to communicate a status. Labels and icons should accompany important status indicators.
+3.3 Logo
+The proposed logo concept combines:
+An open book.
+An Islamic arch or crescent-inspired element.
+A simple, recognizable shape.
+The final logo must be approved by the institution. It should remain legible at small sizes and work on both light and dark backgrounds.
+3.4 Typography
+The design must support:
+Afaan Oromoo characters.
+Amharic script.
+Arabic script.
+English text.
+Arabic must be displayed correctly from right to left. Font selection and line spacing must be tested on actual Android and iOS devices.
+4. Application Navigation
+4.1 Student Navigation
+The main student interface should use a bottom navigation bar with five destinations:
+Home
+Courses
+Progress
+Notifications
+Profile
+A notification badge should indicate unread notifications.
+If screen space is limited, less frequently used functions can be placed inside the Profile or More section.
+4.2 Teacher Navigation
+The teacher portal should provide:
+Dashboard
+Questions
+Learning Materials
+Examinations
+Announcements
+Profile
+Teachers should see only functions permitted by their assigned roles.
+4.3 Administrator Navigation
+The administrator interface should provide:
+Overview
+Students
+Courses
+Payments
+Examinations
+Announcements
+Reports
+Settings
+On smaller screens, the administrator interface may use a compact navigation drawer or grouped menu.
+5. Screen 1: Splash Screen
+Purpose
+Introduce the institution when the application opens.
+Main elements
+Institution logo.
+Institution name.
+Clean background using the approved color palette.
+Optional loading indicator when needed.
+Behavior
+Open the language-selection or welcome screen during first use.
+Open the appropriate next screen for returning users.
+Do not keep users on a loading screen unnecessarily.
+The splash screen should be brief and should not require an internet connection merely to display the basic branding.
+6. Screen 2: Language Selection
+Purpose
+Allow users to select their preferred interface language.
+Language options
+Afaan Oromoo
+አማርኛ
+العربية
+English
+Behavior
+Display all four options clearly.
+Apply the selected language immediately where practical.
+Save the preference.
+Provide a way to change it later in Settings.
+Support right-to-left layout when Arabic is selected.
+Language selection must not alter the original text of Islamic source materials.
+7. Screen 3: Welcome Page
+Purpose
+Explain the application and offer clear next steps.
+Main elements
+Institution name and logo.
+Short introduction.
+Register button.
+Sign In button.
+Language selector.
+About Us link.
+Behavior
+New users can register, while existing users can sign in.
+Introductory content must not promise access to paid learning materials before the subscription requirements have been met.
+8. Screen 4: Student Registration
+Required fields
+Full name.
+Phone number.
+Password.
+Confirm password.
+Academic year or level.
+Course selection, where applicable.
+Interface requirements
+Use clearly labeled fields.
+Explain invalid inputs.
+Show password visibility controls.
+Display understandable validation messages.
+Provide access to applicable terms and the privacy notice.
+Behavior
+After successful registration, the student proceeds to the appropriate next step.
+Creating an account must not automatically activate a paid subscription.
+9. Screen 5: Sign In
+Main elements
+Phone number.
+Password.
+Sign In button.
+Account recovery option.
+Register link.
+Behavior
+Validate input.
+Show clear error messages.
+Avoid revealing whether another person's account exists through overly specific error responses.
+Restore the user's authorized session where appropriate.
+10. Screen 6: Student Home
+Purpose
+Give students a clear starting point for learning.
+Main elements
+Header
+Greeting.
+Student's name, where appropriate.
+Notification bell.
+Profile shortcut.
+Subscription card
+Subscription status.
+Expiration date when active.
+Payment status when awaiting verification.
+Renew or View Subscription button where relevant.
+Learning section
+Enrolled or available courses.
+Recently accessed lessons.
+Current month's learning materials.
+Archive shortcut.
+Learning tools
+Practice examinations.
+Ask a Teacher.
+Progress report.
+Announcements
+Recent institutional announcements.
+Examination notices.
+Meeting information.
+Behavior
+The home page should prioritize the student's next useful action rather than showing excessive information.
+Students without an active subscription may view introductory information and permitted previews, but protected lessons remain locked.
+11. Screen 7: Courses
+Purpose
+Allow students to find their permitted courses.
+Organization
+Academic Year → Course → Month → Lesson
+Course card contents
+Course name.
+Brief description.
+Current learning period.
+Access status.
+Continue Learning or View Details button.
+Access states
+Available.
+Subscription required.
+Downloaded.
+Temporarily unavailable.
+Only courses authorized for the student should be presented as accessible.
+12. Screen 8: Course Learning Page
+Purpose
+Provide a convenient place to study.
+Main elements
+Course title.
+Academic year.
+Month selector.
+Lesson list.
+Text, audio, and video tabs where supported.
+Download button where permitted.
+Archive access.
+Practice examination link.
+Ask a Teacher link.
+Monthly organization
+The student should be able to select a month and view the corresponding published materials.
+The archive should make previous lessons easy to find.
+Offline behavior
+Downloaded lessons should have a visible downloaded indicator.
+When a file is not available offline, the application should explain that an internet connection is required.
+The application must enforce the institution's subscription rules for protected content.
+13. Screen 9: Lesson Reader and Media Player
+Text and PDF
+Readable text.
+Clear document controls.
+Appropriate zoom support for PDFs.
+Download status where applicable.
+Audio
+Play and pause.
+Playback position.
+Seek controls where supported.
+Clear indication of download or streaming status.
+Video
+Play and pause.
+Playback position.
+Quality selection where available.
+Clear loading and network-error messages.
+Media should not begin downloading large files without a clear user action unless the user has explicitly enabled such behavior.
+14. Screen 10: Subscription and Payment
+Purpose
+Explain the annual subscription and help students submit payment information.
+Main elements
+Subscription benefits.
+Current price configured by an administrator.
+Subscription duration.
+Approved payment methods.
+Payment instructions.
+Payment reference field.
+Optional evidence upload.
+Submit Payment button.
+Payment status.
+Price handling
+The price must not be hard-coded into the application.
+The application should retrieve the current approved price from the backend and display the applicable currency and subscription terms.
+Payment states
+Not submitted: The student has not submitted payment information.
+Pending verification: The payment has been submitted and awaits review.
+Approved: The administrator has approved the payment.
+Rejected: The administrator has rejected the submission.
+Behavior
+Show a confirmation before submitting payment information.
+Prevent repeated submissions from accidentally creating duplicate records.
+Show the submission reference where appropriate.
+Clearly explain that manual verification may take time.
+Do not grant paid access while verification is pending.
+Activate the subscription only after successful approval.
+Actual payment methods and instructions must be confirmed by the institution.
+15. Screen 11: Subscription Status
+Purpose
+Make access permissions understandable.
+Active subscription
+Display:
+Active status.
+Start date.
+Expiration date.
+Included learning access.
+Renewal information.
+Pending subscription
+Display:
+Pending-verification status.
+Submission date.
+Reference information.
+Instructions for checking the status.
+Expired subscription
+Display:
+Expired status.
+Expiration date.
+Renewal option.
+The screen must explain what the student can still access without an active subscription.
+16. Screen 12: Student Questions and Answers
+Purpose
+Allow students to ask questions and receive responses from authorized teachers.
+Main elements
+Course selector.
+Question text field.
+Submit button.
+Voice-question option if implemented.
+Previous questions.
+Question status.
+Teacher response.
+Question history
+Students should be able to find their previous questions and review responses.
+The interface may provide filters such as:
+All.
+Awaiting response.
+Answered.
+Privacy
+Private questions should be visible only to the student who submitted them and authorized staff.
+17. Screen 13: Notifications
+Purpose
+Collect important updates in one place.
+Categories
+All.
+Unread.
+Q&A Replies.
+Learning Materials.
+Exams and Meetings.
+Payments.
+Notification examples
+A teacher has answered your question.
+New monthly learning materials are available.
+An examination has been announced.
+Examination results are available.
+Your payment has been approved.
+Your subscription is approaching expiration.
+Behavior
+Unread notifications should be visually distinct.
+Opening a notification should lead to the relevant screen when permitted.
+Users should be able to mark notifications as read.
+Notifications should remain available in the application even if push delivery fails.
+Notifications must be directed to the appropriate users. A private Q&A reply must not be broadcast to unrelated students.
+18. Screen 14: Examinations
+Purpose
+Allow students to take practice and authorized formal examinations.
+Main elements
+Examination title.
+Instructions.
+Available questions.
+Answer controls.
+Navigation between questions where appropriate.
+Submission confirmation.
+Result or grading status.
+Behavior
+Validate access before opening an examination.
+Save progress where supported.
+Warn before final submission.
+Handle network interruptions clearly.
+Avoid presenting ungraded attempts as official results.
+The institution must approve the grading rules, time limits, and examination procedures before implementation.
+19. Screen 15: Progress and Results
+Main elements
+Course progress.
+Examination history.
+Recorded scores.
+Grading status.
+Feedback.
+Ranking, if officially approved.
+Rewards or recognition, if applicable.
+Data requirements
+The interface must display actual authorized records.
+If results have not been recorded, show an appropriate empty state rather than invented scores or rankings.
+Rankings must follow approved institutional rules and respect student privacy.
+20. Screen 16: Student Profile and Settings
+Main elements
+Full name.
+Phone number.
+Academic year.
+Course information.
+Preferred language.
+Notification preferences.
+Account recovery and security options.
+Sign Out.
+Behavior
+Only authorized profile fields may be edited.
+Sensitive account changes may require additional verification.
+21. Screen 17: Teacher Dashboard
+Main sections
+Questions
+New questions.
+Questions awaiting response.
+Answered questions.
+Learning Materials
+Create or edit lesson metadata.
+Upload files.
+Select course and month.
+Submit content for publication where required.
+Examinations
+Create examination drafts.
+Manage authorized questions.
+Review submissions where permitted.
+Announcements
+Draft announcements.
+Select the intended audience.
+Submit or publish according to permissions.
+Teachers must not be able to alter subscription prices or approve payments unless the institution explicitly grants those permissions.
+22. Screen 18: Administrator Dashboard
+Overview
+Registered students.
+Active subscriptions.
+Pending payments.
+Recent questions.
+Recent activity.
+Students
+Search students.
+View authorized profile details.
+Review enrollment and subscription status.
+Courses
+Manage academic years.
+Manage courses.
+Manage monthly learning materials.
+Publish or unpublish content.
+Payments
+Review submissions.
+Approve or reject payments.
+Record verification notes.
+Review payment history.
+Examinations
+Manage examinations.
+Review results.
+Publish authorized results.
+Announcements
+Draft and publish messages.
+Select target audiences.
+Reports
+Enrollment summaries.
+Payment summaries.
+Subscription status.
+Examination performance.
+Security
+Role-controlled administration.
+Confirmation for sensitive actions.
+Audit records for important changes.
+23. Screen 19: About Us
+Purpose
+Explain the institution's identity and educational mission.
+Main elements
+Institution name.
+Approved introduction.
+Mission and educational objectives.
+Approved course list.
+Information about Sheikh Adam Tuula.
+Information about Sheikh Dawid Mohammed Shune.
+Contact details supplied by the institution.
+Photographs may be included when the institution provides and approves the correct images.
+Biographical details, dates, qualifications, and historical claims must be verified before publication.
+24. Screen 20: Sponsorship and Support
+Purpose
+Provide a clear way to learn about supporting the institution.
+Possible support categories
+Financial contributions.
+Islamic books.
+Educational supplies.
+Technology and learning equipment.
+Institutional sponsorship.
+Interface elements
+Explanation of the support program.
+Approved contribution options, if established.
+Sponsor or donor type.
+Contact information or support form.
+Privacy notice.
+Confirmation message for successfully recorded submissions.
+Any displayed amounts must be configured and approved by the institution. Demonstration amounts must not be presented as real payment instructions.
+The screen must not claim that a contribution was received unless the institution has actually confirmed it.
+25. Screen 21: Advertising and Sponsored Content
+Purpose
+Explore revenue opportunities while protecting the educational experience.
+Design requirements
+Clearly label advertisements and sponsored content.
+Separate advertisements from official lessons.
+Avoid intrusive advertising during examinations.
+Apply approved content restrictions.
+Provide suitable controls for administrators.
+Respect privacy and platform requirements.
+The institution may investigate an advertising provider such as Google AdMob, but the final integration depends on policy compliance and technical evaluation.
+Religiously appropriate advertising cannot be guaranteed solely by choosing an advertising provider. Available filtering controls and advertising inventory must be reviewed.
+26. Loading, Empty, and Error States
+Every important screen must handle incomplete or unavailable data.
+Loading
+Use clear indicators while data is being retrieved.
+Empty state
+Explain when no lessons, questions, notifications, or results are available.
+Offline state
+Explain which information is available offline and which functions require connectivity.
+Error state
+Provide a useful message and a safe retry option where appropriate.
+Pending state
+Use explicit labels for payment verification, examination grading, and other delayed processes.
+The interface should not imply success when the server has not confirmed the operation.
+27. Accessibility and Usability
+The application should:
+Use readable text sizes.
+Provide sufficiently large touch targets.
+Maintain strong text contrast.
+Use understandable labels.
+Avoid unnecessarily complex navigation.
+Support screen readers where feasible.
+Avoid relying on color alone.
+Handle longer text in all supported languages.
+Test Arabic right-to-left navigation.
+Display clear feedback after important actions.
+The design should be tested with users who have different levels of digital literacy.
+28. Design Acceptance Criteria
+The UI/UX design will be ready for implementation when:
+The main student, teacher, and administrator flows are documented.
+All required screens have defined purposes and behaviors.
+The four language options are included.
+Arabic right-to-left behavior is specified.
+Subscription and payment states are clearly defined.
+Paid content remains locked until access is approved.
+Q&A privacy and notification recipients are defined.
+Offline and error states are included.
+All important buttons and navigation paths have defined actions.
+The institution approves the branding and About Us content.
+Prototype-only features are distinguished from implemented functionality.
+The designs are reviewed on Android and iOS screen sizes.
+29. Recommended Next Step
+After reviewing this document, the project should proceed to:
+Document 4 — API Specification and Business Logic.
+That document will define how each screen communicates with the backend, how requests and responses are structured, how payment approval activates a subscription, and how questions, answers, examinations, and notifications are processed.
+
+End of Document 3
+Project: MAADDAA HARAASHII SHEEKH ADAM TUULADocument: UI/UX Design SpecificationVersion: 1.0Status: Proposed design for review
+

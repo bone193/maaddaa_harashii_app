@@ -1,0 +1,613 @@
+﻿MAADDAA HARAASHII SHEEKH ADAM TUULA
+Mobile Application Technical Specification
+Document Version: 1.0Date: 27 October 2026Status: Initial specification for development planningTarget Platforms: Android and iOSPrimary Audience: Software developers, project administrators, teachers, and project stakeholders
+
+1. Project Overview
+MAADDAA HARAASHII SHEEKH ADAM TUULA is an Islamic education initiative intended to make learning materials more accessible, improve communication between students and teachers, organize examinations and results, and simplify student registration and payment administration.
+The mobile application will extend the institution's existing learning approach into a digital platform.
+Students will be able to access approved courses and monthly learning materials, ask questions, participate in examinations, view their progress, receive notifications, and access archived lessons.
+The application will also provide administrative tools for managing students, courses, payments, examinations, announcements, and educational content.
+The institution's founding legacy, associated with Sheikh Adam Tuula, will be represented respectfully. Sheikh Dawid Mohammed Shune will be identified as the current representative and teacher continuing the educational work, according to the project's agreed description. Additional biographical information must be supplied and verified by the institution before publication.
+2. Project Objectives
+The application should:
+Make Islamic educational materials accessible through Android and iOS.
+Support Afaan Oromoo, Amharic, Arabic, and English.
+Organize courses by academic year and month.
+Allow students to access approved learning materials with limited internet connectivity.
+Enable students to submit questions and receive teacher responses.
+Support examinations, results, progress tracking, and student rankings.
+Implement an annual learning-access payment model.
+Require administrator verification of payments before granting paid learning access.
+Provide notifications for relevant learning and administrative events.
+Help administrators manage students, teachers, courses, content, payments, and reports.
+Explore appropriate sponsorship and advertising opportunities to support the institution.
+3. Confirmed Product Decisions
+The following requirements have been agreed upon by the project owner.
+Requirement
+Confirmed Decision
+Institution name
+MAADDAA HARAASHII SHEEKH ADAM TUULA
+Platforms
+Android and iOS
+Application languages
+Afaan Oromoo, Amharic, Arabic, English
+Internet conditions
+Must accommodate limited connectivity
+Learning access
+Annual subscription/access period
+Subscription price
+To be determined by an authorized administrator
+Payment verification
+Manual administrator verification
+Paid course access
+Granted after payment approval
+Course organization
+Academic year, course, month, and archived content
+Q&A
+Students can ask questions and receive teacher answers
+Notifications
+Include notifications for Q&A responses and learning updates
+Administration
+Dedicated administrative functions
+Monetization
+Explore sponsorship and relevant advertising
+These decisions are requirements for the proposed application. They do not mean the corresponding features have already been implemented.
+4. User Roles and Permissions
+4.1 Visitor
+A visitor may:
+Select an application language.
+View permitted introductory information.
+Learn about the institution and its courses.
+View subscription information.
+Access registration and sign-in screens.
+Visitors must not access protected learning materials.
+4.2 Registered Student
+A registered student may:
+Manage permitted profile information.
+View available courses and subscription details.
+Submit payment information and evidence where required.
+View payment-verification status.
+Access courses covered by an approved, active subscription.
+Read or download available lessons.
+Submit questions to teachers.
+View teacher responses and relevant notifications.
+Take authorized practice and formal examinations.
+View examination results and learning progress.
+Access archived materials according to institutional rules.
+Registration alone does not grant access to paid courses.
+4.3 Teacher
+An authorized teacher may:
+View assigned courses and students where permitted.
+Upload or manage learning materials for assigned courses.
+Review student questions.
+Respond to questions.
+Prepare or manage examinations if authorized.
+Review student results and relevant learning progress.
+Publish approved learning announcements.
+Teachers must not automatically receive unrestricted access to payment records or administrative settings.
+4.4 Administrator
+An authorized administrator may:
+Manage student and teacher accounts.
+Create academic years and courses.
+Configure monthly course materials.
+Set and update the annual subscription price.
+Review submitted payment records.
+Approve or reject payments.
+Manage subscription access and expiration.
+Manage examinations, results, and rankings.
+Publish announcements.
+Review reports and operational records.
+Configure permitted advertising and sponsorship content.
+Manage access permissions.
+Sensitive administrator actions should be recorded in an audit log.
+5. Language Support
+The application must support four interface languages:
+Afaan Oromoo
+Amharic
+Arabic
+English
+Requirements
+The first-use experience must provide a language selector.
+Users must be able to change the language in Settings.
+Interface text must use translation resources rather than being hard-coded throughout the application.
+Arabic screens must support right-to-left layout.
+Dates, numbers, labels, and layouts should be tested in all four languages.
+Missing translations must not cause screens to fail.
+Original Arabic passages in Islamic texts must remain unchanged unless an authorized editor updates the content.
+Translations of educational texts must be stored and displayed as separate content where available.
+The initial language must not be assumed to be the user's permanent preference.
+6. Registration and Authentication
+6.1 Registration
+The registration form should include:
+Full name
+Phone number
+Password
+Password confirmation
+Academic year or level
+Course selection, subject to the institution's enrollment rules
+Acceptance of the applicable privacy notice and terms
+Course choices should depend on the selected academic year where the curriculum requires this.
+6.2 Sign-In
+Students should sign in using their phone number and password.
+The application must provide:
+Validation for required fields.
+Clear error messages.
+Secure password handling.
+A password-reset or account-recovery process.
+Session management and logout.
+6.3 Account and Learning Access Are Separate
+A user account and a learning subscription are separate concepts.
+A student can register and sign in without having an active paid subscription. The application may show introductory information, available courses, subscription details, and payment instructions.
+Paid course content must remain protected until the student's payment has been approved and the subscription is active.
+7. Annual Subscription and Payment Management
+7.1 Subscription Model
+The agreed model is an annual subscription that grants access to all courses included in the approved subscription package.
+The subscription price is not fixed at this stage. An authorized administrator will set the price later.
+The system must support:
+A configurable annual price.
+A description of the subscription benefits.
+A subscription start date.
+A subscription expiration date.
+Payment status.
+Subscription status.
+Payment-verification records.
+Renewal.
+The exact method for calculating the subscription year must be confirmed before implementation. A recommended approach is to begin the subscription period when payment is approved.
+7.2 Payment Workflow
+The expected workflow is:
+The student creates an account.
+The student signs in and views subscription information.
+The application displays the current price and approved payment instructions.
+The student pays using a payment method authorized by the institution.
+The student submits the payment reference or other required evidence.
+The payment enters a pending-verification state.
+An administrator checks the payment.
+The administrator approves or rejects it.
+If approved, the system activates the subscription.
+If rejected, the student is informed of the status and any permitted next steps.
+Potential payment methods include Telebirr, CBE Birr, bank transfer, and cash, subject to institutional approval and applicable rules.
+Actual account numbers, payment instructions, merchant integrations, and transaction credentials must be supplied securely by the institution. They must not be invented or embedded in the prototype.
+7.3 Payment Statuses
+The system should support:
+Pending
+Approved
+Rejected
+Cancelled, where applicable
+Refunded, if refunds are supported
+Only an approved payment that activates a valid subscription should grant paid learning access.
+7.4 Payment Security and Platform Rules
+Before implementation, the project team must verify the applicable Google Play and Apple App Store payment requirements.
+Digital educational subscriptions may be subject to platform-specific billing rules. Alternative payment methods must not be assumed to be permitted in every distribution scenario.
+The final payment implementation must comply with the applicable platform policies, local legal requirements, and the institution's financial procedures.
+8. Course and Learning Content Management
+8.1 Course Structure
+The recommended content hierarchy is:
+Academic Year → Course → Month → Learning Materials
+Examples of subjects may include:
+Qur'an
+Safiinaa
+Mukhtasar
+Shujaa
+Hadith
+Aqidaa
+The institution must confirm the final curriculum, course names, academic levels, and course availability before launch.
+8.2 Monthly Materials
+Authorized teachers or administrators should be able to publish:
+Written lessons
+PDF documents
+Audio lessons
+Video lessons
+Supplementary learning resources
+Practice exercises
+8.3 Archive
+Students should be able to browse previous months' materials.
+Archive access must follow the institution's rules and the student's subscription permissions. The application should not expose restricted content merely because it appears in an archive.
+8.4 Content Publishing
+Each learning item should include appropriate metadata:
+Title
+Course
+Academic year
+Month
+Content type
+Language
+Publication status
+Publication date
+Author or uploader
+Access requirements
+Only authorized staff may publish or remove official materials.
+9. Limited-Connectivity Support
+The application must be designed for users who may have slow or intermittent internet access.
+Recommended features:
+Small and efficient interface assets.
+Compressed audio and video.
+Multiple video-quality options where feasible.
+Downloadable lessons when permitted.
+Local caching of recently accessed materials.
+Clear download-progress indicators.
+Resume or retry behavior for interrupted downloads.
+Avoidance of unnecessary repeated downloads.
+Clear offline and online status indicators.
+Queuing of supported actions until connectivity returns.
+Downloaded paid content must still respect subscription permissions. The application must define how expired subscriptions affect previously downloaded materials.
+Some features, including payment verification, teacher responses, account synchronization, and live examination submission, require connectivity unless a specifically designed offline workflow is provided.
+10. Student Questions and Teacher Answers
+10.1 Student Question Submission
+Students should be able to:
+Select a course.
+Enter a question in text.
+Submit the question.
+View the question's status.
+Read the teacher's response.
+Review previous questions where permitted.
+Question records should include:
+Student
+Course
+Academic year, where relevant
+Question text or audio reference
+Submission time
+Status
+Assigned teacher, where applicable
+Response
+Response time
+10.2 Proposed Voice-Question Workflow
+Voice questions are a planned feature.
+The recommended workflow is:
+The student records or selects an audio question.
+The application uploads the audio when connectivity is available.
+The system stores the audio securely.
+The teacher listens and responds.
+The student receives a notification when the response is available.
+Actual audio recording, storage, upload, and playback must be implemented and tested. These functions must not be represented as operational before implementation.
+10.3 Question Statuses
+Suggested statuses:
+Submitted
+Awaiting teacher
+Answered
+Closed, where applicable
+Access to questions must be restricted to the relevant student and authorized teaching staff.
+11. Examinations, Results, and Student Progress
+The application should support practice examinations and authorized formal examinations.
+Potential features include:
+Examination instructions.
+Questions and answer options.
+Submission of answers.
+Automatic grading for supported question types.
+Teacher grading for questions requiring manual review.
+Results and feedback.
+Examination history.
+Course progress.
+Rankings, if approved by the institution.
+Recognition or rewards for top-performing students.
+The institution must define examination rules, grading scales, passing criteria, ranking rules, and reward eligibility.
+A student's result must not be fabricated or displayed as official unless it comes from an authorized examination record.
+12. Notifications
+The application must provide an in-app notification center and, where configured, device push notifications.
+12.1 Notification Categories
+Q&A replies
+New learning materials
+Examination announcements
+Examination results
+Meetings and educational events
+Payment verification
+Subscription expiration and renewal
+General announcements
+12.2 Q&A Notifications
+When a teacher answers a question, the corresponding student should receive a notification.
+The notification must not be sent to unrelated students.
+Authorized teachers or administrators may receive notifications about new questions assigned to them.
+12.3 Notification Center
+The notification center should include:
+All notifications
+Unread notifications
+Q&A replies
+Learning materials
+Exams and meetings
+Payments
+Users should be able to mark notifications as read.
+12.4 Delivery Requirements
+Push notifications require a configured backend, device registration, internet connectivity, and user permission where required.
+The system should store notification records so that users can see relevant updates when they reopen the application, even if a push notification was not delivered.
+13. Administration Portal
+The administration interface should provide the following sections:
+Dashboard
+Student totals
+Active subscriptions
+Pending payments
+Recent questions
+Recent announcements
+Relevant course activity
+Student Management
+Search students
+View permitted profile details
+Review subscription status
+Review enrollment information
+Manage account status where authorized
+Course Management
+Create and update courses
+Assign courses to academic years
+Add monthly content
+Publish or unpublish materials
+Payment Management
+Review payment submissions
+Approve or reject payments
+Record verification notes
+View payment history
+Review active and expired subscriptions
+Examination Management
+Configure examinations
+Manage questions
+Review submissions
+Publish authorized results
+Announcements
+Draft announcements
+Select the intended audience
+Publish announcements
+Review publication status
+Reports
+Student enrollment
+Subscription status
+Payment verification
+Examination performance
+Course participation
+Administrative actions must be permission-controlled and recorded where appropriate.
+14. Sponsorship and Advertising
+The institution may explore additional revenue through sponsorship and relevant advertising.
+14.1 Sponsorship
+Potential sponsors may include:
+Individuals
+Islamic educational institutions
+Publishers and Islamic bookstores
+Educational organizations
+Businesses supporting approved educational activities
+A sponsorship section may display approved sponsor information and provide a contact or support form.
+14.2 Advertising
+The project may investigate mobile advertising services such as Google AdMob.
+Advertising requirements:
+Clearly distinguish advertisements from official educational content.
+Avoid disrupting lessons and examinations.
+Provide administrative controls for approved promotional content.
+Review religious suitability and content restrictions.
+Avoid misleading claims and inappropriate advertisements.
+Respect user privacy and applicable consent requirements.
+The project must not assume that an advertising provider can guarantee exclusively Islamic advertisements. Provider controls, available inventory, and actual filtering capabilities must be verified.
+Advertising revenue is not guaranteed and will depend on usage, eligibility, available advertising inventory, and provider rules.
+14.3 Platform Compliance
+Advertising and subscription implementation must comply with applicable Google Play and Apple App Store policies.
+The final design should also consider whether advertisements are appropriate for the intended audience and whether an advertisement-free educational experience is preferable.
+15. Proposed Technical Architecture
+The following is a recommendation, not a final technology decision.
+Mobile Application
+Flutter is a candidate framework for building a shared Android and iOS application.
+React Native may also be considered. The final choice should account for developer skills, accessibility, maintenance, offline requirements, and cost.
+Backend
+The application needs a secure backend to manage:
+Authentication
+User roles
+Courses and content metadata
+Subscription records
+Payment verification
+Questions and answers
+Examinations and results
+Notifications
+Administrative actions
+Database and File Storage
+A managed backend such as Firebase or Supabase may be evaluated.
+The chosen system must support appropriate access controls, reliable storage, backups, and the project's expected operational costs.
+Large documents, audio files, and videos should use suitable file storage rather than being stored directly as large database fields.
+Important Principle
+The mobile application must not be the sole authority for subscription approval, examination results, or administrator permissions. Sensitive decisions must be validated by trusted backend logic.
+16. Proposed Data Model
+The following entities provide an initial data model for technical planning.
+Entity
+Purpose
+Users
+Authentication identity and basic account information
+StudentProfiles
+Student details and academic enrollment
+TeacherProfiles
+Teacher details and assigned responsibilities
+Roles and Permissions
+Access control
+AcademicYears
+Academic year or learning level definitions
+Courses
+Course information
+CourseEnrollments
+Relationship between students and courses
+Lessons
+Lesson metadata and publication status
+LessonFiles
+References to documents, audio, and video
+Subscriptions
+Subscription period, price, and status
+Payments
+Payment submissions and verification records
+Questions
+Student questions and submission status
+Answers
+Teacher responses
+Exams
+Examination definitions and settings
+ExamQuestions
+Examination questions
+ExamAttempts
+Student examination attempts
+ExamResults
+Authorized scores and feedback
+Announcements
+Published messages and their target audiences
+Notifications
+Notification records and read status
+SponsorRecords
+Approved sponsor information
+AuditLogs
+Records of sensitive administrative actions
+The detailed database schema, required fields, relationships, indexes, and retention rules must be finalized during implementation planning.
+17. Proposed API and Event Flows
+The precise API design depends on the selected backend.
+The system must support equivalent operations for the following workflows.
+Authentication
+Register account
+Sign in
+Sign out
+Recover account
+Courses and Lessons
+List permitted academic years
+List courses for an academic year
+Retrieve monthly lesson metadata
+Retrieve authorized learning files
+Synchronize permitted downloaded content
+Payments and Subscriptions
+Retrieve current subscription price
+Submit payment evidence
+Retrieve payment status
+Approve or reject payment as an authorized administrator
+Activate or expire a subscription
+Questions and Answers
+Submit a question
+Retrieve permitted question history
+Submit a teacher response
+Notify the relevant student
+Examinations
+Retrieve authorized examinations
+Submit an attempt
+Calculate or review results
+Publish approved results
+Notifications
+Create relevant notification records
+Retrieve notifications
+Mark notifications as read
+Deliver push notifications where configured
+Example: Approved Payment
+A student submits payment information.
+The backend stores the payment as pending.
+An authorized administrator reviews the evidence.
+The administrator approves the payment.
+The backend records the decision and creates or activates the annual subscription.
+Protected course access becomes available.
+A notification informs the student of the result.
+The backend must prevent duplicate processing from creating duplicate active subscriptions or incorrectly granting access.
+18. Security and Privacy Requirements
+The application must:
+Use encrypted network communication.
+Store passwords using an appropriate secure authentication system.
+Enforce authorization on the backend.
+Prevent students from accessing other students' private records.
+Restrict teachers to authorized teaching responsibilities.
+Restrict administrative actions by role.
+Protect payment evidence and personal data.
+Validate uploaded files.
+Protect sensitive operations against unauthorized requests.
+Maintain backups and a recovery procedure.
+Record sensitive administrative actions.
+Provide a process for correcting account information and handling data-related requests.
+The project team must establish a privacy notice, data-retention policy, and applicable legal compliance requirements before public launch.
+19. Acceptance Criteria
+The first release should not be considered ready until the following requirements have been tested.
+Accounts
+A student can register and sign in.
+Invalid information produces understandable errors.
+Account recovery works as designed.
+User roles are enforced.
+Languages
+All four languages can be selected.
+Arabic layouts display correctly in right-to-left mode.
+Important screens have complete translations.
+Subscription and Payment
+An administrator can configure the annual price.
+A student can submit payment evidence.
+Pending payments do not grant paid access.
+An unauthorized user cannot approve a payment.
+An approved payment activates the permitted subscription.
+Expired subscriptions no longer provide protected access.
+Learning Materials
+Authorized students can access their permitted courses.
+Courses are organized by academic year and month.
+Archived materials follow the defined access rules.
+Supported downloads work under limited connectivity.
+Questions and Answers
+A student can submit a question.
+An authorized teacher can respond.
+The intended student receives the appropriate notification.
+Unrelated students cannot view private questions.
+Examinations
+Authorized students can take available examinations.
+Results reflect actual recorded submissions and grading.
+Ranking follows approved institutional rules.
+Notifications
+Relevant in-app notifications are stored.
+Read and unread states work.
+Push notifications work when configured and permitted.
+Security and Reliability
+Access restrictions are tested.
+Backups and recovery are tested.
+The application is tested on supported Android and iOS devices.
+Oromo, Amharic, Arabic, and English text is displayed correctly.
+20. Proposed Implementation Phases
+Phase 1: Requirements and Design
+Confirm curriculum and user roles.
+Finalize subscription rules.
+Finalize user journeys and screen designs.
+Choose the technology stack.
+Phase 2: Authentication and Administration Foundation
+Implement registration and sign-in.
+Implement roles and permissions.
+Create the initial database.
+Implement basic administrative functions.
+Phase 3: Courses and Learning Content
+Implement academic years and courses.
+Implement monthly lessons and archives.
+Implement secure file storage.
+Add limited-connectivity support.
+Phase 4: Questions and Notifications
+Implement student questions.
+Implement teacher responses.
+Implement notification records and push delivery.
+Implement the voice-question workflow if included in the release.
+Phase 5: Examinations and Progress
+Implement examinations.
+Implement grading and results.
+Implement progress tracking and approved ranking rules.
+Phase 6: Payments and Subscriptions
+Implement annual subscription records.
+Implement manual payment submission and verification.
+Implement access activation and expiration.
+Validate platform payment-policy requirements.
+Phase 7: Sponsorship, Advertising, and Launch Preparation
+Evaluate advertising and sponsorship options.
+Complete privacy and policy reviews.
+Test performance, accessibility, and security.
+Prepare store listings and release materials.
+The phases may overlap after requirements and architecture are approved. Detailed time and cost estimates require confirmation of scope, staffing, and the selected technologies.
+21. Open Decisions Before Development
+The following points require confirmation or detailed design:
+The exact academic years and course list.
+The final annual subscription price and the person authorized to change it.
+The exact start and expiration rules for subscriptions.
+Whether a student can change courses during an active subscription.
+The institution's approved payment methods and instructions.
+The treatment of failed, duplicate, or refunded payments.
+Whether voice questions are included in the first release.
+Examination rules, grading scales, and ranking criteria.
+Which materials may be downloaded and how downloaded content behaves after subscription expiration.
+Whether advertisements will be included in the first release.
+The approved privacy notice and data-retention policy.
+The final technology stack and operating budget.
+The app's launch languages and responsibility for translation review.
+The exact requirements for publishing on Google Play and Apple's App Store.
+22. Current Project Status
+At the time of this document, the project has a set of proposed screens, agreed product decisions, and a development roadmap.
+The following must not be described as completed unless verified during implementation:
+Production backend and database
+Live authentication
+Real payment processing or verification integration
+Actual push-notification delivery
+Production course-content hosting
+Live examinations and result management
+App-store publication
+Advertising revenue generation
+The next development step is to review and approve this specification, resolve the decisions that affect architecture, and then prepare the implementation design and development tasks.
+
+End of Document
+Project: MAADDAA HARAASHII SHEEKH ADAM TUULADocument: Technical SpecificationVersion: 1.0Status: Initial draft for review
+

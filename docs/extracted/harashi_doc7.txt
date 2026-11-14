@@ -1,0 +1,318 @@
+﻿Project Roadmap, Timeline and Budget Framework
+Project: MAADDAA HARAASHII SHEEKH ADAM TUULADocument Number: 7Version: 1.0Status: Proposed Project Plan — Budget and Schedule Not Yet Approved
+1. Executive Summary
+The purpose of this project is to develop a multilingual Islamic education platform that improves access to learning materials, teacher support, examinations, academic progress tracking, notifications, and annual subscription management.
+The application is intended to support Android and iOS, with an initial interface in Afaan Oromoo, Amharic, Arabic, and English.
+The project will proceed in phases, beginning with requirements and prototype validation and continuing through implementation, testing, deployment, and ongoing maintenance.
+The institution must approve the scope, available funding, payment policies, and final release priorities before full development begins.
+2. Project Objectives
+The project aims to:
+Preserve and continue the educational mission associated with MAADDAA HARAASHII SHEEKH ADAM TUULA.
+Make monthly learning materials accessible through a mobile application.
+Organize courses by academic year and month.
+Enable students to ask questions and receive teacher answers.
+Provide practice examinations and approved assessment workflows.
+Improve payment verification and annual subscription management.
+Notify students about answers, lessons, examinations, meetings, and payment decisions.
+Give administrators tools for managing students, teachers, courses, content, and reports.
+Support institutional sponsorship and carefully controlled advertising where appropriate.
+Establish a maintainable technical foundation for future expansion.
+3. Project Phases
+<text>Proposed roadmap</text>
+<box border radius="lg" padding={3} gap={3}><row align="start" gap={3}><box background="#E1EEE5" radius="md" size="44px" align="center" justify="center"><icon name="clipboard-list" color="#225B3B" size="xl" /></box><box flex="1" gap={1}>**Phase 1 — Requirements and Planning**
+  <text color="secondary" size="sm">Weeks 1–2 · Proposed</text>
+  Confirm requirements, institutional rules, user roles, subscription policy, and project priorities.
+</box>
+</row><divider color="subtle" /><row align="start" gap={3}><box background="#E1EEE5" radius="md" size="44px" align="center" justify="center"><icon name="palette" color="#225B3B" size="xl" /></box><box flex="1" gap={1}>**Phase 2 — UI/UX Prototype**
+  <text color="secondary" size="sm">Weeks 3–4 · Proposed</text>
+  Review student, teacher, and administrator screens; confirm branding, languages, and navigation.
+</box>
+</row><divider color="subtle" /><row align="start" gap={3}><box background="#E1EEE5" radius="md" size="44px" align="center" justify="center"><icon name="database" color="#225B3B" size="xl" /></box><box flex="1" gap={1}>**Phase 3 — Backend and Database**
+  <text color="secondary" size="sm">Weeks 5–8 · Proposed</text>
+  Implement authentication, data storage, roles, courses, subscriptions, and administrative services.
+</box>
+</row><divider color="subtle" /><row align="start" gap={3}><box background="#E1EEE5" radius="md" size="44px" align="center" justify="center"><icon name="smartphone" color="#225B3B" size="xl" /></box><box flex="1" gap={1}>**Phase 4 — Mobile App Development**
+  <text color="secondary" size="sm">Weeks 7–12 · Proposed; may overlap with Phase 3</text>
+  Implement registration, lessons, Q&A, notifications, examinations, and profile screens.
+</box>
+</row><divider color="subtle" /><row align="start" gap={3}><box background="#E1EEE5" radius="md" size="44px" align="center" justify="center"><icon name="shield-check" color="#225B3B" size="xl" /></box><box flex="1" gap={1}>**Phase 5 — Integration and Testing**
+  <text color="secondary" size="sm">Weeks 13–15 · Proposed</text>
+  Test payment approval, content access, security, language support, notifications, and examinations.
+</box>
+</row><divider color="subtle" /><row align="start" gap={3}><box background="#E1EEE5" radius="md" size="44px" align="center" justify="center"><icon name="rocket" color="#225B3B" size="xl" /></box><box flex="1" gap={1}>**Phase 6 — Pilot and Release**
+  <text color="secondary" size="sm">Weeks 16–18 · Proposed</text>
+  Run a limited pilot, fix critical issues, obtain institutional approval, and prepare store submission.
+</box>
+</row></box>
+<text color="secondary" size="sm">These are preliminary planning estimates, not committed delivery dates. The phases may overlap, and store review, integrations, content preparation, and funding can affect the schedule.</text>
+4. Phase Deliverables
+Phase 1: Requirements and Planning
+Deliverables:
+Approved product requirements.
+Confirmed student, teacher, and administrator roles.
+Confirmed course and academic-year structure.
+Approved subscription and payment-verification policy.
+Initial privacy and security requirements.
+Agreed project scope and priorities.
+Completion condition: The institution approves the requirements and identifies decision-makers.
+Phase 2: UI/UX Prototype
+Deliverables:
+Welcome and language-selection screens.
+Registration and sign-in screens.
+Student home and course-learning screens.
+Teacher Q&A screens.
+Examination and progress screens.
+Administrator dashboard.
+Payment and subscription screens.
+Notification inbox.
+About Us and sponsorship screens.
+Completion condition: Representatives of the institution review the prototype and approve the major workflows.
+Phase 3: Backend and Database
+Deliverables:
+Secure authentication.
+User and role management.
+Academic-year and course services.
+Lesson and file management.
+Subscription and payment-review services.
+Question-and-answer services.
+Examination and result services.
+Notification records and delivery integration.
+Audit logs and administrative reporting.
+Completion condition: The core backend services pass integration tests in a non-production environment.
+Phase 4: Mobile App Development
+Deliverables:
+Android application.
+iOS application if included in the approved initial scope.
+Four-language interface.
+Student, teacher, and administrator workflows appropriate to each role.
+Monthly content navigation and archives.
+Q&A, notifications, exams, and progress interfaces.
+Offline and low-connectivity handling for approved features.
+Completion condition: The application communicates with the backend and completes the agreed core workflows.
+Phase 5: Integration and Testing
+Deliverables:
+Test reports.
+Security and permission checks.
+Payment approval tests.
+Notification tests.
+Language and accessibility review.
+Performance and recovery checks.
+Defect list and resolutions.
+Completion condition: Critical defects are resolved, and remaining issues are reviewed and accepted by the authorized project owner.
+Phase 6: Pilot and Release
+Deliverables:
+Pilot release for selected users.
+Feedback and issue report.
+Final content and configuration review.
+Production deployment.
+App-store submission where applicable.
+Operational monitoring and support plan.
+Completion condition: The institution authorizes release after reviewing test results and launch readiness.
+5. Minimum Viable Product (MVP)
+To control cost and reduce implementation risk, the first release should prioritize essential educational functions.
+Recommended MVP
+Four-language interface.
+Student registration and sign-in.
+Academic-year and course selection.
+Annual subscription information.
+Payment submission and manual administrator verification.
+Paid-content access control.
+Monthly lessons and archives.
+Student questions and teacher answers.
+In-app notification inbox.
+Basic practice examinations and results.
+Essential administrator tools.
+Basic student and payment reports.
+Privacy, security, backup, and support procedures.
+Features That May Follow Later
+Advanced performance analytics.
+Complex ranking and prize automation.
+Automated payment-provider integrations.
+Advanced audio processing or speech-to-text.
+Expanded sponsorship management.
+Advanced advertising controls and revenue analytics.
+Additional offline capabilities.
+More sophisticated teacher analytics.
+The institution should approve which features are essential for the first release and which can be deferred.
+6. Project Team and Responsibilities
+Role
+Main responsibility
+Institutional sponsor
+Funding, institutional support, and major approvals
+Product owner
+Requirements, priorities, and acceptance decisions
+Academic representative
+Courses, learning materials, and academic policies
+UI/UX designer
+Interface design and usability
+Mobile developer
+Android and iOS application
+Backend developer
+API, database, and business logic
+QA tester
+Test planning, execution, and defect tracking
+Security/operations specialist
+Deployment, access controls, backups, and monitoring
+Content administrators
+Uploading and reviewing educational content
+Finance administrator
+Payment verification and financial records
+A small team may combine roles, but payment approval, security-sensitive permissions, and release authorization must remain controlled.
+7. Budget Framework
+The project budget must distinguish between one-time development costs and recurring operating costs.
+7.1 One-Time Costs
+Cost category
+Description
+Estimate
+Requirements and planning
+Workshops, scope, and technical planning
+To be quoted
+UI/UX design
+Branding, screens, and prototype refinement
+To be quoted
+Mobile development
+Android and iOS implementation
+To be quoted
+Backend development
+API, database, authentication, and business rules
+To be quoted
+Administration portal
+Student, content, payment, and reporting tools
+To be quoted
+Testing and security
+QA, compatibility, and security checks
+To be quoted
+Content preparation
+Formatting and organizing lessons and media
+To be assessed
+Store preparation
+Release configuration, assets, and submissions
+To be assessed
+7.2 Recurring Costs
+Cost category
+Description
+Estimate
+Hosting
+Backend and application services
+Provider quotation required
+Database
+Storage, backups, and database operations
+Provider quotation required
+File and video storage
+Educational documents and media
+Depends on usage
+Internet data transfer
+Delivery of lessons and videos
+Depends on usage
+Domain and security
+Domain, certificates, and related services
+Provider quotation required
+Notifications
+Push services and any paid integrations
+Depends on provider
+Maintenance
+Bug fixes, updates, and technical support
+Agreement required
+Developer accounts
+Applicable store enrollment and fees
+Verify current fees
+Payment processing
+Applicable provider charges
+Depends on approved method
+Advertising
+Any applicable service costs or commissions
+Depends on provider
+No final project total is established in this document. A reliable budget requires a confirmed scope, a development-team quotation, selected service providers, and a decision about whether Android and iOS launch together.
+8. Funding and Financial Planning
+Possible funding sources may include:
+Contributions from supporters of the institution.
+Sponsorship from individuals and businesses.
+Educational or community development grants.
+Partnerships with publishers and learning institutions.
+Institution-approved annual subscriptions.
+Permitted advertising revenue.
+These are potential sources, not confirmed funding commitments.
+The project should not rely on advertising revenue to cover essential operating expenses until actual performance has been measured.
+A project budget should include a contingency allowance approved by the institution to account for unexpected technical requirements, integration work, and release delays.
+9. Procurement and Vendor Selection
+Before selecting a development company or hosting provider, compare candidates using:
+Relevant mobile-app experience.
+Security practices.
+Experience with payment and subscription workflows.
+Support for multilingual interfaces and Arabic RTL.
+Maintenance and support arrangements.
+Ownership of source code and intellectual property.
+Data ownership and export capabilities.
+Hosting location and data-protection considerations.
+Total cost of ownership.
+Ability to hand over the project to another team.
+The institution should retain appropriate access to its source code, domain, store accounts, production services, and project documentation.
+10. Project Risks
+Risk
+Mitigation
+Funding is insufficient
+Prioritize the MVP and seek approved funding
+Requirements change during development
+Use formal scope and change approval
+Payment policies conflict with store rules
+Review current platform requirements before choosing the payment architecture
+Internet connectivity is unreliable
+Optimize content delivery and support approved offline workflows
+Learning materials are not ready
+Assign content owners and prepare a publication schedule
+Unauthorized access occurs
+Enforce server-side permissions, audit logs, and security testing
+Notifications fail
+Maintain an in-app inbox and monitor delivery
+Development is delayed
+Review milestones and blockers regularly
+Maintenance is neglected
+Assign operational ownership and budget for support
+Advertising revenue is lower than expected
+Avoid depending on unverified revenue forecasts
+11. Project Governance
+The institution should designate:
+One project owner with authority to approve scope.
+One academic representative for educational decisions.
+One authorized financial representative for subscription and payment policy.
+One technical lead responsible for implementation decisions.
+One release approver.
+Recommended review meetings:
+Weekly during active development.
+At the end of each project phase.
+Before production deployment.
+After the pilot period.
+Important decisions should be documented, including changes to price, payment methods, content access, exam policies, and release scope.
+12. Project Success Metrics
+The project should define measurable targets for:
+Registration success.
+Student access to learning materials.
+Payment-verification accuracy.
+Time taken to process payment reviews.
+Teacher response time to student questions.
+Notification reliability.
+Examination submission success.
+Application stability.
+User satisfaction.
+Cost per active student.
+Availability of backups and recovery procedures.
+Targets should be agreed before launch and measured using actual system data.
+13. Final Project Approval Checklist
+Institutional project owner appointed.
+Scope and MVP approved.
+Academic structure confirmed.
+Subscription price and terms approved.
+Payment methods and verification procedure approved.
+Platform payment policies reviewed.
+Funding plan established.
+Development-team quotation received.
+Technical architecture approved.
+Project schedule agreed.
+Testing and security responsibilities assigned.
+Content preparation responsibilities assigned.
+Maintenance and operational funding considered.
+Release authorization process established.
+14. Implementation Status
+This roadmap is a planning document. It does not confirm that a development team has been hired, a budget has been approved, or the app has been implemented.
+The project should move from planning to full implementation after the institution approves the scope, assigns responsibilities, confirms the budget, and resolves the most important open decisions.
+

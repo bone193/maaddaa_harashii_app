@@ -1,0 +1,380 @@
+﻿Testing Strategy and Quality Assurance Plan
+Project: MAADDAA HARAASHII SHEEKH ADAM TUULADocument Number: 5Version: 1.0Status: Proposed Quality Assurance Plan — Not Yet Implemented
+1. Purpose
+This document defines the testing and quality assurance strategy for the MAADDAA HARAASHII SHEEKH ADAM TUULA mobile application and its supporting backend services.
+The goal is to ensure that the application is reliable, secure, accessible, easy to use, and suitable for students, teachers, and administrators.
+Testing must cover both normal operations and failure situations, including unreliable internet connectivity, pending payments, expired subscriptions, incorrect user permissions, and failed notification delivery.
+2. Testing Objectives
+The testing process must verify that:
+Students can register, sign in, and manage their profiles.
+Academic years and courses are displayed correctly.
+Annual subscription prices and terms are accurate.
+Payments remain pending until authorized verification is completed.
+Paid learning materials remain locked when access requirements are not met.
+Authorized students can access their learning materials and monthly archives.
+Teachers can receive and answer student questions.
+Students receive notifications when their questions are answered.
+Examinations, marking, results, and progress reports work correctly.
+Administrators can manage the system within their assigned permissions.
+The app remains understandable and usable on supported Android and iOS devices.
+User information is protected against unauthorized access.
+3. Testing Scope
+3.1 Included
+Registration and authentication.
+Language selection and localization.
+Academic years and course enrollment.
+Annual subscriptions.
+Payment submission and manual verification.
+Lesson content and monthly archives.
+Text and proposed audio-question workflows.
+Teacher answers.
+In-app and push notifications.
+Practice examinations and formal examinations.
+Results and progress reports.
+Administrator and teacher dashboards.
+Sponsorship and advertising screens.
+Offline behavior and synchronization.
+Security, performance, accessibility, and usability.
+3.2 Excluded Until Implemented
+The following cannot be fully tested until their actual services are developed and configured:
+Live payment-provider transactions.
+Real audio recording and upload.
+Production push notifications.
+Production database and backend integrations.
+Actual app-store publication.
+Real advertising delivery and revenue reporting.
+A demonstration screen must not be treated as proof that its underlying service works.
+4. Testing Environments
+The development team should maintain separate environments.
+Environment
+Purpose
+Development
+Initial implementation and developer testing
+Testing / QA
+Structured feature, integration, and regression testing
+Staging
+Final pre-release testing using production-like configuration
+Production
+Real users and approved operational services
+Test environments must use test accounts and non-production payment data. Real credentials and actual financial information must not be placed in test fixtures.
+5. Types of Testing
+5.1 Unit Testing
+Tests individual functions and components.
+Examples:
+Phone-number validation.
+Subscription expiration calculation.
+Exam-score calculation.
+Permission checks.
+Notification-recipient selection.
+Monthly content filtering.
+5.2 Integration Testing
+Tests whether connected components work together.
+Examples:
+Registration with the authentication service.
+Payment approval with subscription activation.
+Teacher answers with student notifications.
+Exam submission with result calculation.
+Lesson publication with course-specific notifications.
+5.3 End-to-End Testing
+Tests complete user journeys from beginning to end.
+Example student journey:
+Open the app.
+Select a language.
+Register or sign in.
+Select an academic year.
+Select available courses.
+Review annual subscription information.
+Submit payment information.
+Wait for administrator verification.
+Receive an approval notification.
+Open authorized learning materials.
+Submit a question.
+Receive and read the teacher's answer.
+Take an available examination.
+View the permitted result.
+The journey must be tested with both successful and unsuccessful outcomes.
+5.4 Regression Testing
+After changes are made, previously working features must be retested to ensure they have not broken.
+High-priority regression areas:
+Authentication.
+Subscription access.
+Payment approval.
+Content authorization.
+Exam submission.
+Notifications.
+Administrative permissions.
+5.5 Security Testing
+Security testing must examine:
+Unauthorized account access.
+Role and permission enforcement.
+Token expiration and revocation.
+Exposure of private student data.
+Access to other users' questions and notifications.
+Payment approval authorization.
+File-upload validation.
+Rate limiting.
+Secure transport of sensitive information.
+5.6 Usability and Accessibility Testing
+Testing must include people with different levels of digital experience.
+Verify that:
+Labels and instructions are clear.
+Buttons are easy to identify.
+Text is readable on small screens.
+Error messages explain how to recover.
+Navigation is consistent.
+Screen readers can identify important controls.
+Arabic layouts display right-to-left correctly.
+Language switching does not unexpectedly lose user progress.
+6. Critical Test Cases
+6.1 Registration and Authentication
+Test
+Expected result
+Register with valid information
+Account is created
+Register with missing required fields
+Validation message appears
+Register with an existing phone number
+Duplicate account is prevented
+Sign in with valid credentials
+User reaches the correct area
+Sign in with an incorrect password
+Access is denied safely
+Use an expired session
+User is prompted to authenticate again
+Student attempts an administrator endpoint
+Request is denied
+6.2 Annual Subscription and Payments
+Test
+Expected result
+New student registers for free
+Account is created without paid access
+Student views subscription details
+Approved price and terms are displayed
+Student submits payment information
+Payment status becomes pending
+Student opens paid content before approval
+Access is denied
+Unauthorized person tries to approve payment
+Request is denied
+Authorized administrator approves verified payment
+Payment and subscription are updated consistently
+Administrator rejects payment
+Paid access remains locked
+Approval request is repeated
+Duplicate activation is prevented
+Subscription expires
+Access follows the approved expiration policy
+Payment service is unavailable
+The app reports the problem without falsely confirming payment
+6.3 Lessons and Archives
+Test
+Expected result
+Student selects a course
+Correct course content is displayed
+Student selects a month
+Correct monthly materials appear
+Student opens a published lesson with access
+Lesson loads successfully
+Student requests unpublished content
+Access is denied
+Student requests paid content without a valid subscription
+Content remains locked
+Student opens an authorized archived lesson
+Lesson is available under the approved archive policy
+Internet connection is lost
+The app displays an appropriate offline state
+6.4 Questions and Answers
+Test
+Expected result
+Student submits a valid question
+Question is saved
+Student submits an empty question
+Validation message appears
+Teacher opens an assigned question
+Authorized question details are displayed
+Teacher answers a question
+Answer is saved
+Teacher publishes the answer
+The correct student receives an in-app notification
+Another student requests the private question
+Access is denied
+Push delivery fails
+The notification remains available in the in-app inbox
+6.5 Notifications
+Test
+Expected result
+Student receives an answer
+Unread notification appears
+Student opens the notification
+Read status is updated
+Student filters unread notifications
+Only unread notifications appear
+New material is published for one course
+Only eligible recipients are notified
+An announcement targets a selected year
+Notifications follow the configured target
+A device token is no longer valid
+Delivery failure is handled safely
+6.6 Examinations and Results
+Test
+Expected result
+Eligible student opens an available exam
+Exam instructions are displayed
+Student opens an unavailable exam
+Access is denied with a clear message
+Student submits valid answers
+Submission is recorded
+Student submits the same attempt twice
+Duplicate submission is prevented or safely handled
+Exam contains automatically marked questions
+Score follows the configured answer key
+Exam contains manually marked questions
+Result remains pending until authorized marking
+Result is published
+The student can view the permitted result
+Student requests another student's results
+Access is denied
+7. Notification Quality Requirements
+Because notifications are important to the institution's learning process, they require dedicated testing.
+The system must verify:
+Each notification has the correct recipient.
+Each notification has the correct category and timestamp.
+Read and unread states remain consistent.
+A question-answer notification links to the relevant question.
+Notifications are not duplicated unnecessarily.
+Failed push delivery does not remove the in-app notification.
+Sensitive details are not unnecessarily exposed on a locked device.
+Language and right-to-left layout are correct.
+The project team should define measurable delivery targets before launch. Push delivery timing depends on device connectivity, user permissions, and the selected delivery provider.
+8. Performance Testing
+Performance tests should cover:
+Application startup.
+Sign-in.
+Course and lesson loading.
+Monthly archive navigation.
+Notification retrieval.
+Examination submission.
+Administrative reports.
+Concurrent users during announcements or examination periods.
+The team should establish target response times and expected concurrent-user numbers before final acceptance.
+Tests should include slower internet connections and devices with limited memory or processing power.
+9. Offline and Recovery Testing
+Test the app under these conditions:
+Internet is unavailable before opening a lesson.
+Internet is interrupted while loading a video.
+A question is drafted offline.
+Connectivity returns after a failed request.
+A request is retried.
+The app closes unexpectedly.
+The device restarts.
+Cached subscription information is older than the backend state.
+The app must clearly distinguish locally saved information from information confirmed by the server.
+Payment approval, exam submission, and subscription activation must never be falsely shown as successful merely because a request was queued locally.
+10. Language and Localization Testing
+The application initially supports:
+Afaan Oromoo.
+Amharic.
+Arabic.
+English.
+For each language, test:
+Registration and sign-in.
+Course names and lesson labels.
+Validation messages.
+Payment status messages.
+Question and answer screens.
+Notifications.
+Examination instructions.
+Accessibility labels.
+Text overflow and small-screen layouts.
+Arabic must use appropriate right-to-left layout. Numerals, dates, phone numbers, and mixed-language text must be checked carefully.
+Translations should be reviewed by competent speakers and, where religious terminology is involved, appropriate subject-matter reviewers.
+11. Device Compatibility Testing
+Testing should cover a representative range of:
+Supported Android versions.
+Supported iOS versions.
+Small and large screens.
+Low-memory devices.
+Different screen densities.
+Different keyboard and text-input configurations.
+Devices with notifications disabled.
+Devices with restricted background activity.
+The minimum supported operating-system versions must be confirmed before release.
+12. Defect Management
+Each defect should include:
+Unique defect ID.
+Title and description.
+Steps to reproduce.
+Expected result.
+Actual result.
+Device and app version.
+Severity and priority.
+Screenshots or logs where appropriate.
+Assigned owner.
+Resolution and retest status.
+Suggested severity levels:
+Critical: Security breach, incorrect financial approval, unauthorized access to paid content, or widespread service failure.
+High: Core functionality is unusable, such as sign-in, subscription activation, or examination submission.
+Medium: A significant feature works incorrectly but a reasonable workaround exists.
+Low: Minor visual, wording, or non-critical usability issue.
+Critical defects must be resolved before release. High-severity defects require explicit review and approval before any release decision.
+13. User Acceptance Testing
+Before launch, representatives of the institution should test realistic workflows.
+Participants should include, where possible:
+Students from different academic years.
+Teachers responsible for answering questions.
+Administrators responsible for payments and content.
+Users with limited smartphone experience.
+User acceptance testing should confirm:
+The app reflects the institution's actual learning process.
+Course and academic-year structures are correct.
+Subscription rules match approved institutional policy.
+Payment verification is understandable and auditable.
+Questions reach the correct teachers.
+Students receive the correct notifications.
+Examination and result policies are followed.
+The app is understandable in the supported languages.
+Acceptance must be documented by authorized institutional representatives.
+14. Release Readiness Checklist
+Before public release, confirm:
+Critical and high-priority defects have been resolved or formally reviewed.
+Authentication and authorization tests pass.
+Subscription and payment approval tests pass.
+Paid content cannot be accessed without the required authorization.
+Teacher Q&A workflows work end to end.
+In-app notifications work correctly.
+Push notifications are tested if enabled.
+Examinations and results have been verified.
+All four languages have been reviewed.
+Arabic right-to-left layouts have been checked.
+Privacy notice and terms have been approved.
+Backup and recovery procedures have been tested.
+Monitoring and support procedures are ready.
+Current app-store payment and advertising requirements have been reviewed.
+Institutional representatives have approved the release.
+15. Proposed Quality Metrics
+The project team should measure:
+Percentage of critical test cases passed.
+Number of unresolved critical and high-severity defects.
+Authentication failure and error rates.
+Payment-verification processing time.
+Question-answer response time, where measurable.
+Notification delivery and in-app availability.
+Exam submission success rate.
+Application crash rate.
+Performance on slower connections.
+User-reported usability issues.
+Targets must be agreed by the project team before the release assessment. No test results should be reported until the tests have actually been performed.
+16. Final Acceptance Criteria
+The application may be considered ready for release only when:
+Core student, teacher, and administrator workflows pass acceptance testing.
+Payment and subscription rules are implemented and verified.
+Security and privacy requirements have been reviewed.
+Critical defects are resolved.
+Supported languages and devices have been tested.
+Notifications and examination workflows operate as designed.
+The institution approves the release.
+Production monitoring, backups, and user-support processes are in place.
+17. Implementation Status
+This document is a proposed testing and quality assurance plan. It does not indicate that testing has been performed or that the application is production-ready.
+Actual test execution, defect resolution, security review, user acceptance, and release approval must take place after the relevant features and services have been implemented.
+

@@ -1,0 +1,293 @@
+﻿Deployment, Maintenance and Operations Plan
+Project: MAADDAA HARAASHII SHEEKH ADAM TUULADocument Number: 6Version: 1.0Status: Proposed Operational Plan — Not Yet Implemented
+1. Purpose
+This document defines how the mobile application and its supporting services will be deployed, maintained, monitored, secured, and improved after development.
+The objective is to provide a reliable educational platform for students, teachers, and administrators while protecting student information and preserving the institution's educational mission.
+2. Deployment Scope
+The deployment includes the following components:
+Android mobile application.
+iOS mobile application.
+Backend API services.
+Database and data storage.
+Learning material and video storage.
+Authentication and authorization.
+Payment verification workflows.
+In-app and push notification services.
+Administrative interface.
+Monitoring, backups, and support procedures.
+Each component must be tested before production deployment.
+3. Recommended Deployment Environments
+Environment
+Purpose
+Development
+Build and modify application features
+QA / Testing
+Test functionality, security, and integrations
+Staging
+Validate a release before production
+Production
+Serve real students, teachers, and administrators
+Test data and production data must remain separate. Developers should not use real student payment records or private information for routine testing.
+4. Hosting and Infrastructure
+The development team must select hosting based on cost, reliability, security, scalability, and availability in the intended operating region.
+Required services may include:
+Backend application hosting.
+Managed database or securely operated database servers.
+Private file storage for lesson documents and audio.
+Video delivery or streaming.
+Secure authentication services.
+Push notification integration.
+Logging and monitoring.
+Automated backup storage.
+The actual provider and infrastructure configuration remain to be selected.
+4.1 Infrastructure Requirements
+The production environment should:
+Use HTTPS.
+Restrict administrative access.
+Keep credentials and secret keys out of application source code.
+Separate development and production credentials.
+Apply security updates regularly.
+Monitor storage, memory, CPU, and database capacity.
+Support recovery if a service fails.
+5. Android Deployment
+The Android application should be prepared for distribution through Google Play, subject to the institution's approval and applicable requirements.
+5.1 Preparation Checklist
+Confirm the official app name.
+Approve the institutional logo and application icon.
+Configure the final application package identifier.
+Configure production API endpoints.
+Review permissions requested by the application.
+Prepare privacy policy and support contact information.
+Create signed release builds.
+Test on representative Android devices.
+Prepare store screenshots and descriptions.
+Complete the required store listing and policy declarations.
+Test a release through an appropriate pre-release testing track.
+Obtain institutional approval before public release.
+Production signing keys must be protected and backed up securely.
+6. iOS Deployment
+If iPhone support is included in the initial release, the team must prepare the application for Apple App Store distribution.
+6.1 Preparation Checklist
+Confirm the application's bundle identifier.
+Configure production services and permissions.
+Prepare the required signing and distribution configuration.
+Test on supported iPhone devices and iOS versions.
+Prepare screenshots and store descriptions.
+Complete privacy declarations and required metadata.
+Review payment, advertising, and account requirements.
+Submit the release for review.
+Address review feedback before public release.
+iOS distribution may require appropriate Apple developer enrollment and associated fees. The institution should verify current requirements before budgeting.
+7. Subscription and Payment Operations
+The institution must establish a clear operating procedure for annual subscriptions.
+7.1 Payment Review Workflow
+The student creates a free account.
+The student selects an available annual subscription.
+The app displays the approved price, currency, and terms.
+The student submits payment information through an approved method.
+The payment appears in the administrator's review queue.
+An authorized administrator verifies the payment.
+The administrator approves or rejects the request.
+The backend records the decision and reviewer.
+The student receives an appropriate notification.
+The subscription is activated only after successful approval.
+7.2 Financial Controls
+Only authorized administrators may approve payments.
+Every decision must be auditable.
+The system must prevent duplicate activation.
+Rejected or pending payments must not unlock paid content.
+Payment discrepancies must be reviewed and resolved.
+Reports must distinguish pending, approved, rejected, and cancelled transactions.
+Personal and financial information must be accessible only to authorized personnel.
+The institution must approve the final payment methods and operating procedures before launch.
+8. Database Backup and Recovery
+Backups protect academic records, payment-verification records, questions, answers, and other essential data.
+8.1 Backup Policy
+The institution should approve a backup schedule before production launch.
+The policy should define:
+Backup frequency.
+Backup retention period.
+Storage location.
+Encryption requirements.
+Access permissions.
+Backup monitoring.
+Restoration procedures.
+Responsibility for reviewing backup failures.
+Backups should be stored separately from the primary production database where feasible.
+8.2 Recovery Testing
+The team must periodically test restoring a backup into a controlled environment.
+A successful backup is not sufficient unless the institution can recover usable data from it.
+The project team should define:
+Recovery Point Objective (RPO): the maximum acceptable amount of data loss measured in time.
+Recovery Time Objective (RTO): the maximum acceptable time to restore essential service.
+Actual RPO and RTO targets remain to be agreed.
+9. Security and Access Management
+9.1 Administrator Accounts
+Each administrator should use an individual account.
+Shared administrator passwords should be avoided.
+Strong authentication and multi-factor authentication should be used where supported.
+Permissions should follow the principle of least privilege.
+Administrator access should be removed promptly when no longer needed.
+Sensitive administrative actions must be logged.
+9.2 Security Maintenance
+The technical team should:
+Monitor security advisories.
+Update application dependencies.
+Apply operating-system and server patches.
+Review authentication and authorization rules.
+Protect API credentials and signing keys.
+Review unusual login and access activity.
+Investigate suspected data exposure.
+Test security fixes before production release.
+Security incidents must be handled according to a documented response procedure.
+10. Monitoring and Incident Management
+The production environment should monitor:
+API availability.
+Server errors.
+Application crashes.
+Database availability.
+Storage capacity.
+Authentication failures.
+Failed payment-processing workflows.
+Notification failures.
+Video and document delivery.
+Backup completion.
+10.1 Incident Priorities
+Critical: The app is broadly unavailable, sensitive information may be exposed, or payment and subscription records are seriously incorrect.
+High: A major function such as sign-in, subscription activation, or exam submission is unavailable.
+Medium: A significant feature is impaired but a workaround exists.
+Low: A minor display or usability issue affects a limited area.
+The institution and technical team should define response targets and escalation contacts for each priority.
+11. Application Updates and Versioning
+Every release should have:
+A version number.
+A list of changes.
+Known limitations.
+Test results.
+Approval from the designated release owner.
+A rollback or recovery plan where technically feasible.
+11.1 Update Process
+Implement the change in development.
+Run automated and manual tests.
+Review security and privacy implications.
+Validate the change in staging.
+Obtain approval for release.
+Deploy backend changes in a compatible order.
+Release the mobile application through the appropriate distribution channel.
+Monitor errors and user reports.
+Resolve regressions and document lessons learned.
+Database migrations must be planned carefully to avoid losing academic or financial records.
+12. Content Maintenance
+Authorized staff must maintain:
+Course names and academic-year mappings.
+Monthly lessons and archived materials.
+Video and audio resources.
+Teacher assignments.
+Examination schedules.
+Examination results.
+Announcements and meeting information.
+Subscription prices and terms.
+Content must be reviewed before publication. Incorrect or outdated material should be corrected or archived through an authorized workflow.
+The institution should establish a clear process for reviewing religious educational content and approving its publication.
+13. Notification Operations
+The technical team must monitor the notification system and distinguish between:
+Notifications created successfully.
+Notifications available in the app inbox.
+Push notifications submitted to the provider.
+Push notifications confirmed as delivered, where delivery confirmation is available.
+When push notifications fail, users should still be able to access saved notifications in the app when the service is available.
+The institution should appoint responsible staff to verify that important announcements reach the intended academic groups.
+14. User Support
+Students and teachers should have a clear way to report:
+Registration and sign-in problems.
+Payment-verification delays.
+Missing lessons.
+Incorrect course assignments.
+Unanswered questions.
+Examination problems.
+Missing notifications.
+Accessibility and language issues.
+14.1 Support Procedure
+Receive the report.
+Record the issue without collecting unnecessary sensitive information.
+Assign a reference number where appropriate.
+Categorize and prioritize the issue.
+Investigate and resolve it.
+Communicate the outcome to the user.
+Record recurring issues for future improvements.
+The institution must designate the support contacts and define expected response times before public launch.
+15. Advertising and Sponsorship Operations
+If advertising and sponsorship features are enabled, the institution must:
+Approve the applicable advertising policy.
+Review available content-filtering controls.
+Clearly distinguish advertisements from educational content.
+Avoid disruptive advertisements during examinations.
+Review sponsorship requests before accepting support.
+Keep contribution records where appropriate.
+Protect sponsor and donor contact information.
+Review current app-store policies and applicable legal requirements.
+The institution must not assume that a third-party advertising network can guarantee exclusively religious advertisements or a fixed level of revenue.
+16. Cost Management
+The project budget should account for:
+App development and maintenance.
+Hosting and database services.
+File and video storage.
+Internet data transfer.
+Domain registration.
+Developer accounts and distribution fees.
+Payment-provider charges, if applicable.
+Notification services, if applicable.
+Security and backup services.
+Customer support.
+Future feature development.
+Actual costs depend on the selected providers, usage, service region, and applicable fees. The team should prepare a budget based on confirmed service pricing before deployment.
+17. Operational Responsibilities
+Role
+Main responsibility
+Institutional leadership
+Approves policies, prices, and major releases
+System administrator
+Manages authorized users and operational settings
+Academic administrator
+Maintains courses and educational content
+Finance administrator
+Reviews and verifies payments
+Teachers
+Answer questions and manage assigned learning activities
+Development team
+Maintains the application, backend, and infrastructure
+Support team
+Handles user reports and escalates incidents
+The same person may hold multiple roles where appropriate, but sensitive permissions should be separated when feasible.
+18. Launch Readiness Checklist
+Production infrastructure is configured securely.
+Production database and storage are ready.
+Backups are enabled and restoration has been tested.
+Administrator permissions have been reviewed.
+Subscription and payment procedures are approved.
+Learning materials have been reviewed and published.
+Notifications have been tested.
+Privacy notice and user terms have been approved.
+Support contacts and incident procedures are documented.
+Monitoring and error reporting are active.
+Android release requirements are satisfied.
+iOS release requirements are satisfied if iOS is included.
+Current app-store payment and advertising policies have been reviewed.
+Institutional representatives have approved the launch.
+19. Post-Launch Review
+After launch, the team should review:
+App stability and crash reports.
+Registration and sign-in success.
+Course-content access.
+Payment-review performance.
+Question and answer activity.
+Notification reliability.
+Examination performance.
+User feedback.
+Hosting costs and capacity.
+Security and backup reports.
+The institution should schedule regular operational reviews and use findings to prioritize improvements.
+20. Implementation Status
+This document defines the proposed deployment and operations process. It does not confirm that the application has been deployed, that hosting has been purchased, or that app-store publication has occurred.
+Production deployment must follow successful development, testing, institutional approval, and completion of the relevant security and operational requirements.
+

@@ -1,0 +1,826 @@
+﻿MAADDAA HARAASHII SHEEKH ADAM TUULA
+System Architecture and Database Design
+Document Version: 1.0Date: 29 October 2026Status: Proposed design for technical reviewPlatforms: Android and iOS
+
+1. Purpose
+This document describes the proposed technical architecture and database design for the MAADDAA HARAASHII SHEEKH ADAM TUULA mobile application.
+It explains how the mobile application, backend services, database, file storage, subscription management, manual payment verification, and notification system should work together.
+This is a design proposal. The technologies described below have not yet been selected as final, and the production system has not been implemented.
+2. Confirmed Requirements
+The architecture must support:
+Android and iOS.
+Afaan Oromoo, Amharic, Arabic, and English.
+Arabic right-to-left layouts.
+Limited and intermittent internet connectivity.
+Student registration and phone-number-based sign-in.
+Academic years, courses, monthly lessons, and archives.
+Annual subscriptions.
+Subscription prices configured by an authorized administrator.
+Manual payment verification.
+Paid course access only after payment approval.
+Student questions and teacher answers.
+Examinations, results, and progress tracking.
+In-app notifications and configured push notifications.
+Teacher and administrator portals.
+Sponsorship and the possible use of relevant advertising.
+3. Proposed High-Level Architecture
+The application should use a mobile client connected to a secure backend.
+The mobile application presents the user interface. The backend validates requests, enforces permissions, manages subscription access, and coordinates communication with the database and other services.
+Architecture Diagram
+                 STUDENTS
+                    |
+          +---------+---------+
+          |                   |
+     Android App          iOS App
+          |                   |
+          +---------+---------+
+                    |
+             HTTPS / API
+                    |
+          +---------v---------+
+          |   Backend API     |
+          |                   |
+          | Authentication    |
+          | Authorization     |
+          | Course Services   |
+          | Subscription      |
+          | Payment Review    |
+          | Q&A Services      |
+          | Exam Services     |
+          | Notification      |
+          +----+----------+---+
+               |          |
+       +-------v---+  +---v-----------+
+       | Database  |  | File Storage  |
+       |           |  |               |
+       | Users     |  | PDFs          |
+       | Courses   |  | Audio         |
+       | Payments  |  | Video         |
+       | Questions |  | Lesson files  |
+       | Results   |  +---------------+
+       +-----------+
+               |
+       +-------v----------------+
+       | Background/Event Jobs   |
+       |                         |
+       | Push notifications      |
+       | Subscription reminders  |
+       | Scheduled processing    |
+       +-------------+-----------+
+                     |
+             Push Notification
+                 Provider
+                     |
+             Student's Device
+The diagram represents the proposed design, not an existing deployed system.
+4. Proposed Technology Options
+4.1 Mobile Application
+Candidate: Flutter
+Flutter may be suitable because a shared codebase can support Android and iOS.
+Requirements include:
+Four-language interface support.
+Arabic right-to-left layouts.
+Secure local storage for appropriate data.
+Offline caching.
+Download management.
+Accessible navigation.
+Efficient performance on lower-cost devices.
+React Native is another possible option. The final decision should consider developer expertise, maintenance costs, offline capabilities, and testing requirements.
+4.2 Backend
+The application requires a trusted backend to control sensitive operations.
+Possible approaches include:
+A managed backend platform.
+A custom API service.
+A hybrid approach combining managed authentication, database services, and custom business logic.
+The final choice should be based on security, operational costs, reliability, maintainability, and developer experience.
+4.3 Database
+A relational database is a strong candidate because the application contains connected records for students, courses, subscriptions, payments, questions, and examinations.
+PostgreSQL is one option to evaluate.
+Firebase may also be evaluated where its data model and offline synchronization capabilities meet the requirements.
+The final database should support:
+Relationships between records.
+Transactions for sensitive operations.
+Consistent subscription status.
+Authorization controls.
+Backups and recovery.
+Appropriate query performance.
+4.4 File Storage
+PDFs, audio recordings, and videos should generally be stored in file or object storage rather than directly inside ordinary database records.
+The database should store metadata and secure file references.
+The backend must verify that a student is authorized before providing access to protected files.
+4.5 Push Notifications
+A push notification provider may be integrated after the backend and user-account system are established.
+Push notifications require:
+Device registration.
+User notification preferences where applicable.
+Permission handling.
+Backend event processing.
+Provider configuration.
+Delivery and failure handling.
+An in-app notification history should remain available even when push delivery fails.
+5. Core System Components
+5.1 Authentication Service
+Responsibilities:
+Register users.
+Authenticate users.
+Support account recovery.
+Manage sessions.
+Enforce account status rules.
+5.2 Authorization Service
+Responsibilities:
+Verify user roles.
+Restrict teacher access to authorized responsibilities.
+Restrict administrative operations.
+Prevent students from accessing other students' private records.
+Protect paid learning materials.
+Permissions must be checked on the backend, not only in the mobile interface.
+5.3 Course Service
+Responsibilities:
+Manage academic years.
+Manage courses.
+Organize monthly lessons.
+Retrieve archives.
+Enforce content-access rules.
+5.4 Subscription Service
+Responsibilities:
+Store subscription prices and their effective dates.
+Track payment approval.
+Activate subscriptions.
+Calculate expiration.
+Support renewal.
+Verify access to paid content.
+The administrator may configure the price, but students must not be able to change it.
+5.5 Payment Review Service
+Responsibilities:
+Record payment submissions.
+Store payment references and permitted evidence.
+Maintain verification status.
+Record administrator decisions.
+Prevent unauthorized subscription activation.
+The initial agreed workflow uses manual payment verification.
+5.6 Q&A Service
+Responsibilities:
+Accept student questions.
+Assign or identify responsible teachers.
+Store teacher responses.
+Control question visibility.
+Trigger notifications when appropriate.
+5.7 Examination Service
+Responsibilities:
+Manage examinations and questions.
+Store student attempts.
+Calculate supported scores.
+Support manual grading where needed.
+Publish authorized results.
+5.8 Notification Service
+Responsibilities:
+Store notification records.
+Identify intended recipients.
+Track read status.
+Send configured push notifications.
+Handle retry and delivery errors where supported.
+6. Database Design
+The following is a proposed relational data model. Field names and data types are illustrative and must be finalized before implementation.
+6.1 Users
+Purpose: Store core account information.
+Field
+Purpose
+id
+Unique user identifier
+full_name
+User's full name
+phone_number
+Normalized phone number
+auth_reference
+Reference to the authentication provider
+preferred_language
+Afaan Oromoo, Amharic, Arabic, or English
+account_status
+Active, suspended, or other approved status
+created_at
+Account creation time
+updated_at
+Last update time
+Passwords should be managed by a secure authentication provider or an appropriate password-hashing system. Plain-text passwords must never be stored.
+6.2 UserRoles
+Purpose: Assign authorized roles.
+Field
+Purpose
+id
+Unique role-assignment identifier
+user_id
+Reference to Users
+role
+Student, Teacher, or Administrator
+assigned_by
+Authorized user who assigned the role
+assigned_at
+Assignment time
+Role assignment must be protected against unauthorized changes.
+6.3 StudentProfiles
+Purpose: Store student-specific information.
+Field
+Purpose
+id
+Unique profile identifier
+user_id
+Reference to Users
+academic_year_id
+Current academic year
+enrollment_status
+Enrollment status
+created_at
+Record creation time
+6.4 AcademicYears
+Purpose: Define academic levels or years.
+Field
+Purpose
+id
+Unique identifier
+name
+Display name
+description
+Optional explanation
+status
+Active or inactive
+6.5 Courses
+Purpose: Store course information.
+Field
+Purpose
+id
+Unique course identifier
+academic_year_id
+Associated academic year
+name
+Course name
+description
+Course description
+status
+Draft, published, or inactive
+created_by
+Authorized creator
+Examples of possible courses include Qur'an, Safiinaa, Mukhtasar, Shujaa, Hadith, and Aqidaa. The final curriculum must be confirmed by the institution.
+6.6 CourseEnrollments
+Purpose: Track a student's enrollment in a course.
+Field
+Purpose
+id
+Unique enrollment identifier
+student_id
+Reference to the student
+course_id
+Reference to the course
+enrollment_status
+Active or inactive
+enrolled_at
+Enrollment time
+Course enrollment and subscription access are separate. Enrollment alone must not override the subscription-access rules.
+6.7 Lessons
+Purpose: Store lesson metadata.
+Field
+Purpose
+id
+Unique lesson identifier
+course_id
+Associated course
+month_number
+Month index or approved period
+title
+Lesson title
+description
+Optional description
+content_language
+Language of the content
+publication_status
+Draft or published
+published_at
+Publication time
+created_by
+Authorized creator
+6.8 LessonFiles
+Purpose: Reference lesson documents and media.
+Field
+Purpose
+id
+Unique file identifier
+lesson_id
+Associated lesson
+file_type
+PDF, audio, video, or other supported type
+storage_key
+Internal storage reference
+file_size
+File size
+language
+Content language
+checksum
+Optional integrity check
+created_at
+Upload time
+Protected file access must be validated by the backend.
+6.9 SubscriptionPlans
+Purpose: Define subscription products and pricing.
+Field
+Purpose
+id
+Unique plan identifier
+name
+Subscription name
+duration_months
+Expected duration, initially 12
+price_amount
+Configured price
+currency_code
+Approved currency
+effective_from
+Start of price validity
+effective_until
+Optional end of price validity
+status
+Active or inactive
+updated_by
+Authorized administrator
+Price changes should not silently alter existing payment records. The application must preserve the amount associated with each submitted payment.
+6.10 Subscriptions
+Purpose: Record each student's learning-access period.
+Field
+Purpose
+id
+Unique subscription identifier
+student_id
+Student receiving access
+plan_id
+Associated plan
+payment_id
+Approved payment reference, where applicable
+start_at
+Subscription start time
+expires_at
+Subscription expiration time
+status
+Pending, active, expired, or revoked
+approved_by
+Authorized administrator, where applicable
+created_at
+Record creation time
+The exact subscription lifecycle must be finalized before development.
+6.11 Payments
+Purpose: Record payment submissions and decisions.
+Field
+Purpose
+id
+Unique payment identifier
+student_id
+Paying student
+plan_id
+Intended subscription plan
+amount
+Amount submitted
+currency_code
+Currency
+payment_method
+Approved payment method
+payment_reference
+Transaction reference
+evidence_storage_key
+Optional secure evidence reference
+status
+Pending, approved, rejected, or other permitted status
+submitted_at
+Submission time
+reviewed_by
+Administrator who reviewed the payment
+reviewed_at
+Review time
+review_note
+Optional administrative note
+Only authorized administrators may approve or reject payments.
+6.12 Questions
+Purpose: Store student questions.
+Field
+Purpose
+id
+Unique question identifier
+student_id
+Student who submitted the question
+course_id
+Related course
+assigned_teacher_id
+Responsible teacher, where applicable
+question_text
+Text question
+audio_storage_key
+Optional audio reference
+status
+Submitted, awaiting teacher, answered, or closed
+created_at
+Submission time
+updated_at
+Last update time
+6.13 Answers
+Purpose: Store teacher responses.
+Field
+Purpose
+id
+Unique answer identifier
+question_id
+Related question
+teacher_id
+Responding teacher
+answer_text
+Response text
+audio_storage_key
+Optional audio response
+created_at
+Response time
+updated_at
+Last update time
+The backend must verify that the teacher is authorized to respond to the question.
+6.14 Exams
+Purpose: Define examinations.
+Field
+Purpose
+id
+Unique examination identifier
+course_id
+Associated course
+title
+Examination title
+instructions
+Instructions
+opens_at
+Opening time
+closes_at
+Closing time
+maximum_score
+Maximum score
+status
+Draft, published, or closed
+created_by
+Authorized creator
+6.15 ExamQuestions
+Purpose: Store examination questions.
+Field
+Purpose
+id
+Unique question identifier
+exam_id
+Associated examination
+question_text
+Question
+question_type
+Supported question type
+options_data
+Structured answer options, where applicable
+points
+Score value
+display_order
+Presentation order
+Access to correct answers must be restricted so that students cannot retrieve them before the permitted time.
+6.16 ExamAttempts
+Purpose: Record examination attempts.
+Field
+Purpose
+id
+Unique attempt identifier
+exam_id
+Examination
+student_id
+Student
+started_at
+Start time
+submitted_at
+Submission time
+status
+In progress, submitted, or graded
+6.17 ExamResults
+Purpose: Store authorized examination results.
+Field
+Purpose
+id
+Unique result identifier
+attempt_id
+Associated attempt
+score
+Awarded score
+maximum_score
+Maximum score
+grading_status
+Pending or finalized
+feedback
+Optional feedback
+finalized_by
+Authorized grader, where applicable
+finalized_at
+Finalization time
+6.18 Announcements
+Purpose: Store institutional announcements.
+Field
+Purpose
+id
+Unique announcement identifier
+title
+Announcement title
+body
+Announcement text
+language
+Announcement language
+target_type
+All users, academic year, course, or another approved group
+target_id
+Optional target identifier
+published_by
+Authorized publisher
+published_at
+Publication time
+status
+Draft, published, or archived
+6.19 Notifications
+Purpose: Store in-app notification records.
+Field
+Purpose
+id
+Unique notification identifier
+recipient_user_id
+Intended recipient
+notification_type
+Q&A, lesson, exam, payment, or other type
+title
+Notification title
+body
+Notification text
+related_record_type
+Optional related entity type
+related_record_id
+Optional related record
+created_at
+Creation time
+read_at
+Read time, if read
+The recipient must be determined by trusted backend logic.
+6.20 DeviceTokens
+Purpose: Associate registered devices with push notification tokens.
+Field
+Purpose
+id
+Unique record identifier
+user_id
+Account owner
+platform
+Android or iOS
+push_token
+Provider-issued device token
+updated_at
+Last update time
+active
+Whether the token is active
+Tokens must be protected and removed or deactivated when no longer valid.
+6.21 AuditLogs
+Purpose: Record sensitive administrative actions.
+Field
+Purpose
+id
+Unique log identifier
+actor_user_id
+User performing the action
+action_type
+Action performed
+target_type
+Affected record type
+target_id
+Affected record identifier
+created_at
+Action time
+metadata
+Limited, non-sensitive contextual details
+Audit logs should not store passwords, authentication secrets, or unnecessary personal information.
+7. Main Database Relationships
+The principal relationships are:
+One user may have one student profile.
+One user may have one or more authorized roles, subject to policy.
+One academic year may contain multiple courses.
+One course may contain multiple lessons.
+One lesson may reference multiple files.
+One student may have multiple course enrollments.
+One student may have multiple payment records.
+One approved payment may activate a subscription under the defined subscription rules.
+One course may have multiple questions and examinations.
+One question may have multiple answers if follow-up responses are permitted.
+One examination may have multiple questions.
+One student may have multiple examination attempts.
+One attempt may produce an authorized result.
+One user may receive multiple notifications.
+One administrator may perform multiple audited actions.
+Database constraints must prevent invalid relationships and inconsistent records.
+8. Subscription Access-Control Logic
+Access to paid lessons must be checked by the backend.
+A student may access a protected lesson only when:
+The account is permitted to use the service.
+The subscription is active.
+The current time falls within the authorized subscription period.
+The requested course is included in the approved subscription.
+No applicable administrative restriction prevents access.
+The subscription price must be controlled by an authorized administrator.
+The mobile application must not be able to grant itself a subscription by changing local data.
+9. Critical Workflows
+9.1 Manual Payment Approval
+Student
+  |
+  v
+Submit payment information
+  |
+  v
+Backend stores pending payment
+  |
+  v
+Administrator reviews payment
+  |
+  +---- Rejected ----> Store decision and notify student
+  |
+  +---- Approved ---> Store decision
+                         |
+                         v
+                  Activate subscription
+                         |
+                         v
+                  Enable paid access
+                         |
+                         v
+                  Notify student
+The approval operation should be transactional or otherwise protected against partial completion.
+9.2 Teacher Answer and Student Notification
+Student submits question
+          |
+          v
+Backend stores question
+          |
+          v
+Authorized teacher responds
+          |
+          v
+Backend stores answer
+          |
+          v
+Create notification for the student
+          |
+          v
+Attempt push delivery if configured
+          |
+          v
+Student opens the answer
+Notification creation must not depend solely on successful push delivery.
+9.3 New Lesson Publication
+Teacher prepares lesson
+          |
+          v
+Administrator or authorized teacher publishes it
+          |
+          v
+Backend checks publication permissions
+          |
+          v
+Lesson becomes available to eligible students
+          |
+          v
+Create notifications for the intended audience
+9.4 Examination Submission
+Student opens authorized exam
+          |
+          v
+Backend validates access and exam status
+          |
+          v
+Student submits answers
+          |
+          v
+Backend stores the attempt
+          |
+          v
+Automatic grading and/or authorized manual grading
+          |
+          v
+Result finalized
+          |
+          v
+Student can view the permitted result
+The implementation must define what happens if connectivity is interrupted during an examination.
+10. Offline Caching and Synchronization
+The mobile application should cache permitted information for limited-connectivity use.
+Potentially cacheable data includes:
+Course and lesson metadata.
+Previously downloaded lesson files.
+Permitted archive content.
+Non-sensitive interface preferences.
+Appropriate local progress information.
+Synchronization Rules
+The backend remains authoritative for payment approval, subscriptions, official results, and permissions.
+Locally queued actions should show a pending synchronization state.
+Retried operations must avoid duplicate submissions.
+Conflicts must be handled explicitly.
+Failed synchronization must be visible to the user.
+Sensitive data should not be stored locally unless necessary and appropriately protected.
+Downloaded content must follow the institution's access and expiration rules.
+Offline access must not bypass subscription restrictions.
+11. Security, Privacy, and Reliability
+Authentication and Permissions
+Use secure authentication.
+Enforce roles and permissions on the backend.
+Validate every sensitive operation.
+Restrict private questions and payment records.
+Protect examination answer keys.
+Data Protection
+Encrypt network communication.
+Protect sensitive stored information.
+Limit access to payment evidence.
+Use secure file-access mechanisms.
+Avoid logging secrets or unnecessary personal data.
+Backups and Recovery
+Configure automated database backups.
+Define recovery objectives.
+Test restoration procedures.
+Monitor storage and backend errors.
+Operational Monitoring
+Record relevant application errors.
+Monitor failed payment-review and notification operations.
+Provide a way for administrators to identify stuck pending records.
+Keep logs access-controlled and appropriately retained.
+12. Deployment Environments
+The project should use separate environments.
+Development
+Used by developers to build and test features with sample data.
+Staging
+Used for acceptance testing with controlled test accounts and test payment records.
+Production
+Used by real students, teachers, and administrators.
+Production credentials and real personal data must not be copied into development environments unnecessarily.
+Production deployment should require an approved release process and appropriate backups.
+13. Testing Strategy
+Testing should cover:
+Database
+Relationships and constraints.
+Duplicate payment submissions.
+Subscription activation.
+Subscription expiration.
+Backup and restoration.
+Authorization
+Students cannot approve payments.
+Students cannot read another student's private questions.
+Teachers cannot modify unauthorized courses.
+Unauthorized users cannot retrieve paid lesson files.
+Offline Operation
+Download and reopen lessons.
+Recover from interrupted downloads.
+Synchronize queued actions.
+Handle expired subscriptions.
+Notifications
+Correct recipient selection.
+Read and unread states.
+Push delivery when configured.
+Recovery when push delivery fails.
+Languages and Accessibility
+Afaan Oromoo text.
+Amharic text.
+Arabic right-to-left layout.
+English text.
+Usability on supported screen sizes.
+Platforms
+Android devices.
+iOS devices.
+Slow networks.
+Interrupted connections.
+Relevant low-memory and lower-performance devices.
+14. Proposed Implementation Order
+Confirm the architecture and technology choices.
+Finalize the database schema and access rules.
+Implement authentication and role-based permissions.
+Implement academic years, courses, and learning materials.
+Implement annual subscriptions and manual payment verification.
+Implement Q&A and notifications.
+Implement examinations and results.
+Implement offline caching and synchronization.
+Evaluate sponsorship and advertising integration.
+Complete security, performance, and platform testing.
+The exact order may change based on technical dependencies and the first-release scope.
+15. Open Technical Decisions
+Before implementation, the project team should decide:
+Flutter or another mobile framework.
+The backend and database platform.
+The file-storage provider.
+The push notification provider.
+Whether the application will use a custom API or managed backend functions.
+The subscription start, expiration, renewal, and cancellation rules.
+The permitted payment methods and applicable platform billing requirements.
+How downloaded content behaves when a subscription expires.
+Examination behavior during network interruptions.
+The data-retention and backup policies.
+The hosting budget and expected student capacity.
+The approach to advertising and sponsorship.
+The development and production account-management process.
+16. Project Status
+This document describes a proposed architecture and database design.
+It does not establish that a production database, backend, subscription service, payment integration, push notification system, or mobile application has been implemented.
+The next step is to review the design, approve the technical choices, and prepare the detailed implementation tasks.
+
+End of Document
+Project: MAADDAA HARAASHII SHEEKH ADAM TUULADocument: System Architecture and Database DesignVersion: 1.0Status: Proposed design for review
+

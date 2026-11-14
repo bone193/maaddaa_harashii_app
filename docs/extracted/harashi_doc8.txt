@@ -1,0 +1,358 @@
+﻿MAADDAA HARAASHII SHEEKH ADAM TUULA
+Document 8 — Requirements Traceability Matrix and Final Implementation Checklist
+Version: 1.0Status: Proposed — Pending Institutional ApprovalDocument Type: Requirements Traceability and Release Readiness
+
+1. Purpose
+This document connects the institution’s agreed requirements to the user interface, backend services, database, testing activities, and release acceptance criteria.
+It is intended to help the institution, developers, testers, and project managers confirm that all agreed requirements have been implemented and verified before launch.
+Important status note: This is a planning document. It does not certify that the application, backend, database, payment integrations, or notifications have already been implemented.
+2. Requirement Status Definitions
+Status
+Meaning
+Proposed
+Included in the planned design but not yet approved or implemented.
+In Development
+Implementation has started and is in progress.
+Implemented
+Development work is complete but may still require testing.
+Tested
+Evidence shows that the requirement passed its defined tests.
+Approved
+The authorized institutional representative has accepted the requirement.
+Deferred
+Intentionally moved to a later release with approval.
+The current project documents describe a proposed solution. Actual implementation and testing statuses must be updated using evidence during development.
+3. Requirements Traceability Matrix
+ID
+Requirement
+UI / Screen
+Backend / Data
+Verification and Acceptance
+REQ-001
+Use the exact institutional name
+Splash, About Us, app identity
+App configuration
+Institution confirms spelling and presentation.
+REQ-002
+Use the agreed green, white, and restrained gold identity
+Splash, navigation, buttons, logo
+Theme configuration
+Visual review confirms consistent branding and readability.
+REQ-003
+Support Afaan Oromoo, Amharic, Arabic, and English
+Language selection, all screens
+Localization resources
+Each language is checked; Arabic layout is verified for right-to-left direction.
+REQ-004
+Register students using full name and phone number
+Registration
+Users, StudentProfiles, authentication
+Valid registration succeeds; invalid or duplicate phone numbers are handled safely.
+REQ-005
+Authenticate using phone number and password
+Sign-in
+Authentication service
+Valid credentials succeed; invalid credentials are rejected safely.
+REQ-006
+Select an academic year or level
+Registration, course selection
+AcademicYears, StudentProfiles
+Only configured academic levels are offered.
+REQ-007
+Show courses appropriate to the selected year
+Course selection, Courses
+Courses, CourseEnrollments
+Students see eligible courses and cannot enroll outside authorized rules.
+REQ-008
+Provide annual subscriptions
+Subscription screen
+SubscriptionPlans, Subscriptions
+Subscription period, included courses, price, and status are displayed correctly.
+REQ-009
+Allow free account registration
+Registration, Profile
+Users, StudentProfiles
+Creating an account does not automatically require payment.
+REQ-010
+Keep paid learning content locked until payment approval
+Subscription status, Course learning
+Subscriptions, Payments, access-control service
+An unpaid or pending account cannot access protected content.
+REQ-011
+Support institution-approved payment methods
+Payment screen
+Payments, payment configuration
+Only approved methods and valid payment instructions are shown.
+REQ-012
+Require manual payment verification by an authorized administrator
+Admin payments
+Payments, AuditLogs
+Only authorized administrators can approve or reject a payment; the decision is recorded.
+REQ-013
+Organize learning materials by course and month
+Course learning, monthly archive
+Lessons, LessonFiles, Courses
+Students can open the correct course and month.
+REQ-014
+Preserve previous monthly materials in an archive
+Archive screen
+Lessons, file storage
+Authorized students can access available historical materials.
+REQ-015
+Support text, audio, and video lessons
+Lesson reader and media player
+Lessons, LessonFiles, file storage
+Published files open or play on supported devices.
+REQ-016
+Support student questions and teacher answers
+Q&A screen
+Questions, Answers
+A student can submit a question and the authorized teacher can answer it.
+REQ-017
+Notify students about relevant Q&A replies
+Notification inbox and device push
+Notifications, DeviceTokens
+The correct student receives an in-app notification and, where configured, a push notification.
+REQ-018
+Notify teachers or administrators of new questions
+Teacher portal, notifications
+Questions, Notifications
+New questions reach the designated responsible role.
+REQ-019
+Provide practice exams and assessment results
+Practice exams, Results
+Exams, ExamQuestions, ExamAttempts, ExamResults
+Questions, scoring, and results follow approved assessment rules.
+REQ-020
+Display learning progress and exam history
+Progress screen
+ExamResults, CourseEnrollments
+Displayed results match saved assessment records.
+REQ-021
+Publish announcements for relevant groups
+Announcements, notification inbox
+Announcements, Notifications
+Only the intended audience receives each announcement.
+REQ-022
+Provide student management tools
+Admin dashboard
+Users, StudentProfiles, AuditLogs
+Authorized administrators can search and manage permitted student records.
+REQ-023
+Provide course and material management
+Admin and teacher portals
+Courses, Lessons, LessonFiles
+Authorized staff can draft, publish, update, and archive materials according to permissions.
+REQ-024
+Provide payment and reporting tools
+Admin dashboard
+Payments, Subscriptions, reporting queries
+Reports agree with saved records and respect access permissions.
+REQ-025
+Provide support and sponsorship information
+Support and Sponsorship screen
+Optional support records and approved payment configuration
+Support categories and contact information are accurate and approved.
+REQ-026
+Consider suitable advertising
+Ad placements and configuration
+Ad configuration and approved ad provider
+Ads comply with applicable platform rules, privacy requirements, and institutional approval.
+REQ-027
+Protect personal and payment-related information
+All relevant screens
+Authentication, authorization, secure storage, AuditLogs
+Security tests confirm access restrictions and safe handling of sensitive data.
+REQ-028
+Support weak or intermittent connectivity
+Lesson access, download and retry states
+Cache, synchronization, file storage
+Cached materials remain available as designed, and failed requests recover safely.
+REQ-029
+Support Android and iPhone
+All mobile screens
+Mobile application services
+Tests pass on the agreed supported device and operating-system matrix.
+REQ-030
+Provide backups and operational monitoring
+Administrative operations
+Hosting, backups, logs, monitoring
+A backup is successfully restored in a controlled test; critical errors can be detected.
+4. Role and Permission Verification
+The following permission model must be approved and implemented before launch.
+Capability
+Student
+Teacher
+Administrator
+View permitted lessons
+Yes
+Yes
+Yes
+Submit questions
+Yes
+If enabled
+If enabled
+Answer student questions
+No, except approved peer features
+Assigned permissions
+Authorized permissions
+Take assessments
+Yes, when eligible
+Preview or manage if authorized
+Configure if authorized
+Publish learning materials
+No
+If authorized
+If authorized
+Verify payments
+No
+No, unless explicitly authorized
+Authorized administrator only
+Manage users and roles
+No
+No, unless explicitly authorized
+Authorized administrator
+Publish announcements
+No
+If authorized
+Authorized administrator
+View reports
+Own permitted results
+Assigned classes, if authorized
+Authorized reports
+Acceptance rule: Every protected backend endpoint must verify permissions on the server. Hiding a button in the mobile application is not sufficient security.
+5. Critical Business Rules
+5.1 Annual Subscription
+Registration must remain free.
+The authorized institution must configure the subscription price before payments are collected.
+The plan must clearly list the courses included in the subscription.
+Subscription activation must follow successful payment verification.
+Pending, rejected, expired, or unpaid subscriptions must not unlock protected learning materials.
+The application must show the subscription status and applicable dates.
+Renewal and expiry behavior must be confirmed and tested before launch.
+5.2 Payment Verification
+Student selects an approved payment method.
+Application displays institution-approved instructions.
+Student submits the required payment reference or evidence, if required.
+Payment remains pending until reviewed.
+Authorized administrator approves or rejects the payment.
+The system records the decision, responsible administrator, and timestamp.
+If approved, the system activates the appropriate subscription according to the approved rules.
+The student receives a status notification.
+The application must not display fabricated account numbers, payment confirmations, or transaction records.
+5.3 Questions and Answers
+Students must be able to see the status of their own questions.
+Teachers must be able to identify questions they are authorized to answer.
+A reply must be associated with the correct question.
+A reply notification must go to the relevant student, not unrelated students.
+Notification failure must not erase the saved question or answer.
+Voice-question recording, upload, and transcription must be treated as separate features requiring implementation and testing.
+5.4 Exams and Results
+Real exam questions must be approved by the institution.
+Scoring rules and exam timing must be defined before implementation.
+The system must prevent unauthorized access to protected answers.
+Repeated submission, interrupted connectivity, and duplicate requests must be handled safely.
+Any ranking or prize decision must use approved data and rules.
+6. Final Implementation Checklist
+A. Institutional Approval
+Confirm the official institution name and branding.
+Confirm the approved languages.
+Approve the academic-year and course structure.
+Approve subscription benefits and included courses.
+Set the subscription price through an authorized decision.
+Approve payment methods and official payment instructions.
+Approve subscription start, expiry, and renewal rules.
+Approve teachers, administrators, and their permissions.
+Approve privacy, student data, and content policies.
+Approve real lesson and examination content.
+B. User Interface and Accessibility
+Complete all approved screens.
+Verify all four languages.
+hayyeVerify Arabic right-to-left layout.
+Test readability, touch targets, forms, and navigation.
+Include clear loading, empty, error, and retry states.
+Ensure demo information is not shown as real institutional data.
+Verify the About Us information and authorized photographs.
+C. Backend and Data
+Implement authentication and secure password handling.
+Implement role-based access control.
+Create and test the approved database schema.
+Implement courses, years, enrollments, and monthly materials.
+Implement subscription and payment records.
+Implement manual payment review and audit history.
+Implement Q&A and answer records.
+Implement exams, attempts, results, and reporting.
+Implement announcements and notification records.
+Implement backup and recovery procedures.
+D. Notifications
+Implement the in-app notification inbox.
+Implement unread counts and read/unread status.
+Notify the relevant student when a teacher replies.
+Notify designated teachers or administrators of new questions.
+Implement approved learning-material and exam announcements.
+Configure device push notifications where supported.
+Test notification permissions, delivery failures, and retries.
+Ensure private questions and payment details are not exposed in public notifications.
+E. Payments, Privacy, and Compliance
+Verify the institution's payment instructions.
+Test pending, approved, rejected, and duplicate payment cases.
+Confirm that protected content remains locked before approval.
+Review applicable Google Play and Apple App Store payment rules.
+Obtain appropriate consent for data collection and notifications.
+Review privacy policy, retention, and deletion procedures.
+Review ad-provider policies and content controls if advertising is enabled.
+Ensure sponsorship and donation claims are accurate.
+F. Testing and Release
+Complete unit, integration, and end-to-end tests.
+Test supported Android and iPhone devices.
+Test weak internet, offline access, and recovery.
+Test account permissions and security boundaries.
+Test accessibility and language switching.
+Complete institutional user-acceptance testing.
+Fix all release-blocking defects.
+Confirm backups and restoration.
+Prepare app-store descriptions, screenshots, privacy disclosures, and support contact.
+Obtain final institutional approval.
+Launch to a limited pilot group before wider release, if approved.
+7. Release Acceptance Criteria
+The MVP should not be declared ready for production until:
+Registration and sign-in work reliably.
+Students can select the appropriate year and courses.
+Subscription and payment states are accurate.
+Unapproved payments cannot unlock protected content.
+Authorized students can access published lessons and archives.
+Questions and teacher replies are saved and correctly associated.
+Q&A notifications are tested and delivered through configured channels.
+Assessments and results follow approved rules.
+Administrators can perform their approved tasks securely.
+Privacy, backup, recovery, and platform compliance checks are complete.
+Critical defects are resolved.
+The institution formally accepts the release.
+8. Deferred Features
+If time or budget is limited, the institution may approve a staged release. Possible later features include advanced analytics, automated voice transcription, richer offline synchronization, expanded advertising controls, and advanced sponsorship reporting.
+Any deferral must be documented with the responsible approver, reason, target release, and impact on students.
+9. Final Sign-Off
+Role
+Name
+Decision
+Date
+Institutional representative
+To be confirmed
+Pending
+Pending
+Project manager
+To be assigned
+Pending
+Pending
+Technical lead
+To be assigned
+Pending
+Pending
+Testing lead
+To be assigned
+Pending
+Pending
+10. Project Status
+This document completes the proposed requirements-traceability and release-readiness plan for the current documentation set. It does not indicate that development, testing, deployment, payment integration, or app-store publication has been completed.
+Recommended next step: Review the eight-document package with the institution and approve the remaining business decisions before implementation begins.
+

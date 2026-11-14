@@ -1,0 +1,627 @@
+﻿API Specification and Business Logic
+Project: MAADDAA HARAASHII SHEEKH ADAM TUULADocument: API Specification and Business LogicVersion: 1.0Status: Proposed Technical Design — Not Yet Implemented
+1. Purpose
+This document defines the proposed Application Programming Interface (API) and core business logic for the MAADDAA HARAASHII SHEEKH ADAM TUULA mobile application.
+The API will connect the mobile application to the backend services responsible for user accounts, academic content, annual subscriptions, payment verification, questions and answers, examinations, notifications, reporting, and administration.
+The endpoints and JSON examples in this document are illustrative proposals. They are not evidence of an existing or deployed API.
+2. General API Standards
+2.1 Base URL
+Production base URL:
+https://api.example.org/v1
+The actual production domain must be selected and configured before implementation. The example domain must not be used as a production endpoint.
+2.2 Request and Response Format
+Protocol: HTTPS.
+Data format: JSON.
+Character encoding: UTF-8.
+API version: /v1.
+Dates and timestamps: ISO 8601, stored in UTC where appropriate.
+Authentication: short-lived access tokens and securely managed refresh tokens.
+Pagination: cursor-based or page-based pagination, selected consistently during implementation.
+2.3 Standard Response
+Example successful response:
+{
+  "success": true,
+  "data": {
+    "id": "example-id"
+  },
+  "message": "Request completed successfully"
+}
+Example error response:
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Please check the submitted information",
+    "details": {
+      "phone_number": "Invalid phone number"
+    }
+  }
+}
+The application must display clear, localized messages rather than exposing internal server errors.
+3. User Roles and Permissions
+3.1 Student
+A student can:
+Register and sign in.
+Select an academic year and available courses.
+View introductory information and subscription details.
+Submit payment information.
+View payment and subscription status.
+Access authorized learning materials.
+Submit questions and read teacher answers.
+Take available practice examinations and authorized formal examinations.
+View permitted results and progress.
+Receive and manage notifications.
+Update permitted profile settings.
+3.2 Teacher
+A teacher can:
+View assigned courses and academic groups.
+Review questions relevant to assigned courses.
+Submit answers to student questions.
+Upload or propose learning materials, subject to publication permissions.
+Create examination drafts where authorized.
+View permitted student progress and results.
+Publish announcements when authorized.
+3.3 Administrator
+An administrator with the appropriate permissions can:
+Manage students, teachers, and roles.
+Configure academic years and courses.
+Configure annual subscription prices and benefits.
+Review and approve or reject payments.
+Publish and archive learning materials.
+Manage examinations and results.
+Manage announcements and notifications.
+View reports and audit records.
+Configure sponsorship and advertising settings where permitted.
+Administrative actions must be protected by role-based permissions. Not every administrator should automatically have access to every sensitive operation.
+4. Authentication and Account Management
+4.1 Register an Account
+Endpoint: POST /auth/register
+Purpose: Create a student account.
+Example request:
+{
+  "full_name": "Example Student",
+  "phone_number": "+251900000000",
+  "password": "user-provided-password",
+  "preferred_language": "om"
+}
+The phone number is an illustrative example and is not a real account.
+Business rules:
+Full name, phone number, and password are required.
+Phone numbers must be validated and normalized.
+Duplicate accounts must be handled safely.
+Passwords must be securely hashed by the backend.
+The server must not store passwords in plain text.
+Phone verification should be implemented if the selected authentication provider supports it.
+Registration does not automatically grant access to paid learning materials.
+The student must separately select an academic year and courses.
+Example response:
+{
+  "success": true,
+  "data": {
+    "user_id": "user-example-id",
+    "account_status": "active",
+    "subscription_status": "not_subscribed"
+  },
+  "message": "Account created successfully"
+}
+4.2 Sign In
+Endpoint: POST /auth/login
+Example request:
+{
+  "phone_number": "+251900000000",
+  "password": "user-provided-password"
+}
+Example response:
+{
+  "success": true,
+  "data": {
+    "access_token": "example-access-token",
+    "refresh_token": "example-refresh-token",
+    "expires_in": 900,
+    "user": {
+      "id": "user-example-id",
+      "full_name": "Example Student",
+      "role": "student"
+    }
+  }
+}
+Tokens shown above are placeholders, not valid credentials.
+Business rules:
+Authentication failures must not reveal whether a particular phone number is registered.
+Login attempts must be rate-limited.
+Access tokens must expire.
+Refresh tokens must be protected and revocable.
+Signing out must invalidate or revoke the applicable refresh session.
+4.3 Current User
+Endpoint: GET /users/me
+Returns the authenticated user's profile, role, language preference, academic year, and other permitted profile information.
+4.4 Update Profile
+Endpoint: PATCH /users/me
+Permitted fields may include full name and preferred language. Sensitive changes, such as changing a phone number, may require re-verification.
+5. Academic Years and Course Registration
+5.1 List Academic Years
+Endpoint: GET /academic-years
+Returns active academic years or levels, such as Year 1, Year 2, and Year 3.
+The actual academic-year structure must be configured by the institution.
+5.2 List Courses for an Academic Year
+Endpoint: GET /academic-years/{year_id}/courses
+Returns courses assigned to the selected academic year.
+Possible course names include Qur'an, Safiinaa, Mukhtasar, Shujaa, Hadith, and Aqidaa. The final list and year-to-course mapping must be confirmed by the institution.
+5.3 Register for Courses
+Endpoint: POST /student/enrollments
+Example request:
+{
+  "academic_year_id": "year-example-id",
+  "course_ids": [
+    "course-example-1",
+    "course-example-2"
+  ]
+}
+Business rules:
+The selected academic year must be active.
+Each course must belong to that year or otherwise be explicitly permitted.
+Duplicate enrollments must be prevented.
+The server must verify the user's identity and eligibility.
+Enrollment alone must not unlock paid content.
+Changes to course selection must follow institution-defined rules.
+6. Annual Subscription Management
+6.1 Subscription Plan
+Endpoint: GET /subscription-plans
+Returns the available subscription plans, including:
+Plan name.
+Annual price.
+Currency.
+Included courses.
+Benefits.
+Active status.
+Applicable terms and conditions.
+The annual price has not yet been decided. An authorized administrator must configure the approved price and currency before launch.
+6.2 View Current Subscription
+Endpoint: GET /subscriptions/me
+Possible statuses:
+not_subscribed
+pending_payment
+pending_verification
+active
+rejected
+expired
+cancelled
+The final status model must be implemented consistently across the app and backend.
+6.3 Create Subscription Request
+Endpoint: POST /subscriptions
+Example request:
+{
+  "plan_id": "annual-plan-example-id",
+  "academic_year_id": "year-example-id"
+}
+Business rules:
+The account can be created without payment.
+Subscription terms and price must be displayed before the student proceeds.
+The subscription request must record the selected plan and price at the time of purchase.
+The server must calculate the applicable price; it must not trust a price supplied by the mobile client.
+The subscription request does not immediately activate paid access.
+Paid access becomes available only after the required payment verification and approval.
+6.4 Subscription Period
+The proposed rule is that the subscription period begins when an administrator approves the payment.
+The institution must confirm:
+Whether the subscription lasts exactly 12 months from approval.
+How leap years and end dates are handled.
+Whether a student can renew before expiration.
+Whether renewal extends the current period or starts after expiration.
+What happens when a payment is approved late.
+Whether a grace period is permitted.
+Until these rules are confirmed, the backend must not assume a final expiration policy.
+7. Payments and Manual Verification
+7.1 Supported Payment Methods
+Potential methods, subject to institutional approval and technical feasibility:
+Telebirr.
+CBE Birr.
+Bank transfer.
+Cash recorded by an authorized administrator.
+Actual payment-provider integration must be assessed separately. This API design does not establish that any provider has been connected.
+7.2 Submit Payment Information
+Endpoint: POST /payments
+Example request:
+{
+  "subscription_id": "subscription-example-id",
+  "payment_method": "bank_transfer",
+  "amount": 0,
+  "currency": "ETB",
+  "transaction_reference": "USER-PROVIDED-REFERENCE"
+}
+The zero amount is only a placeholder illustrating the structure; it is not the subscription price.
+Business rules:
+The backend must retrieve the approved amount from the subscription plan.
+The submitted amount must be checked against the expected amount.
+The student may submit a transaction reference and permitted supporting evidence.
+Sensitive payment information must not be exposed to other students.
+The payment begins in a pending state.
+Submission alone does not activate the subscription.
+Duplicate submissions must be detected and reviewed safely.
+7.3 Payment Status
+Endpoint: GET /payments/{payment_id}
+Possible statuses:
+pending
+under_review
+approved
+rejected
+cancelled
+The response must include only payment information the authenticated user is authorized to see.
+7.4 Administrator Payment Review
+Endpoint: GET /admin/payments?status=pending
+Lists payment requests the administrator is authorized to review.
+Endpoint: POST /admin/payments/{payment_id}/approve
+Example request:
+{
+  "review_note": "Payment verified"
+}
+Endpoint: POST /admin/payments/{payment_id}/reject
+Example request:
+{
+  "review_note": "The transaction reference could not be verified"
+}
+Business rules:
+Only authorized administrators may approve or reject payments.
+The reviewer must verify the payment according to institutional procedures.
+The backend must record the reviewer, timestamp, decision, and reason where applicable.
+Repeated approval requests must not create duplicate subscriptions or duplicate subscription periods.
+Approval and subscription activation must be processed as one consistent business operation.
+Rejected payments must not unlock paid content.
+The student must receive an in-app notification of the decision.
+Any financial correction or reversal must be audited.
+8. Learning Materials and Monthly Archives
+8.1 List Lessons
+Endpoint: GET /courses/{course_id}/lessons?month=1
+Returns lessons for a selected course and month.
+Each lesson may contain:
+Lesson title.
+Description.
+Course and academic year.
+Month number.
+Content type.
+Publication status.
+Teacher or author.
+Publication date.
+Permitted attachments.
+8.2 View Lesson Details
+Endpoint: GET /lessons/{lesson_id}
+Returns lesson metadata and authorized content references.
+8.3 Retrieve Lesson Files
+Endpoint: GET /lessons/{lesson_id}/files
+Returns permitted file metadata and secure access links.
+Business rules:
+Draft or unpublished content must not be visible to ordinary students.
+Paid content must remain locked unless the student has an active, valid subscription covering that content.
+Archived months remain available according to the institution's access policy.
+Expired subscriptions must not gain new paid access merely because materials were previously downloaded.
+If offline access is permitted, the institution must define whether downloaded files remain accessible after subscription expiration.
+Files must be validated and scanned where appropriate.
+Large videos should use an appropriate streaming or file-delivery service rather than being embedded directly in API responses.
+8.3 Content Publication
+Endpoint: POST /admin/lessons
+Creates a lesson draft for an authorized administrator or teacher.
+Endpoint: POST /admin/lessons/{lesson_id}/publish
+Publishes a lesson after required validation.
+Publication must trigger notifications only for the intended students, course, and academic year.
+9. Student Questions and Teacher Answers
+9.1 Submit a Question
+Endpoint: POST /questions
+Example request:
+{
+  "course_id": "course-example-id",
+  "lesson_id": "lesson-example-id",
+  "question_text": "Please explain this lesson in more detail.",
+  "input_type": "text"
+}
+For voice questions, the proposed workflow is to upload a supported audio file through a secure upload mechanism and then submit its file reference with the question. Actual audio recording and upload must be implemented separately.
+Business rules:
+The student must be authenticated.
+The student must be authorized to ask questions about the selected course.
+Question text must be validated and length-limited.
+Uploaded audio must have an allowed file type and size.
+Questions must be stored with their student, course, and submission time.
+The system must notify the appropriate assigned teacher or administrator.
+The student must be able to see the question's status.
+9.2 List Student Questions
+Endpoint: GET /questions/me
+Returns the authenticated student's questions and permitted answers.
+9.3 Teacher Question Queue
+Endpoint: GET /teacher/questions?status=pending
+Returns questions assigned to or accessible by the authenticated teacher.
+9.4 Answer a Question
+Endpoint: POST /teacher/questions/{question_id}/answers
+Example request:
+{
+  "answer_text": "Here is the explanation of the lesson..."
+}
+Business rules:
+Teachers may answer only questions within their authorized scope.
+The answer must be linked to the correct question and teacher.
+The system must store the answer timestamp.
+The student must receive an in-app notification when an answer is published.
+A notification must not be sent to unrelated students.
+Edits and deletions must follow institution-defined rules and be audited where appropriate.
+10. Notifications
+10.1 Notification Types
+The system should support:
+question_answered
+new_question_for_teacher
+new_learning_material
+exam_announced
+exam_result_published
+meeting_announced
+payment_approved
+payment_rejected
+subscription_expiring
+general_announcement
+10.2 List Notifications
+Endpoint: GET /notifications?unread_only=false
+Returns notifications belonging to the authenticated user.
+10.3 Mark a Notification as Read
+Endpoint: PATCH /notifications/{notification_id}/read
+The backend must confirm that the notification belongs to the authenticated user.
+10.4 Mark All as Read
+Endpoint: POST /notifications/read-all
+Marks the authenticated user's eligible notifications as read.
+10.5 Push Notifications
+Device push notifications may be delivered through a supported push provider.
+Requirements:
+The app requests device notification permission appropriately.
+Device tokens are stored securely and associated with the correct account.
+Tokens can be revoked or replaced.
+Notifications are sent only to intended recipients.
+Sensitive payment or personal information must not appear unnecessarily on lock screens.
+Failed deliveries must be handled without losing the in-app notification.
+The app must retain a central notification inbox even when push notifications are disabled.
+Push notifications require backend integration, internet connectivity, and appropriate device permissions. They are not implemented merely by designing a notification screen.
+11. Examinations and Results
+11.1 List Available Exams
+Endpoint: GET /courses/{course_id}/exams
+Returns examinations available to the authenticated student.
+11.2 Get Exam Details
+Endpoint: GET /exams/{exam_id}
+Returns the exam's permitted instructions, duration, opening time, closing time, and question format.
+Correct answers and marking keys must not be exposed before the examination is submitted and the institution permits their release.
+11.3 Start an Exam
+Endpoint: POST /exams/{exam_id}/attempts
+The backend verifies eligibility and creates an examination attempt.
+11.4 Submit an Exam
+Endpoint: POST /exam-attempts/{attempt_id}/submit
+Example request:
+{
+  "answers": [
+    {
+      "question_id": "question-example-1",
+      "selected_option_id": "option-example-2"
+    }
+  ]
+}
+Business rules:
+The student must be authorized to take the exam.
+The backend must validate the examination schedule and attempt rules.
+Answers must be validated against the actual exam questions.
+Duplicate submissions must be handled safely.
+The backend must calculate scores using the configured marking rules.
+Automatic marking should be used only for supported question types.
+Questions requiring teacher judgment must support manual marking.
+Results must be visible only to authorized users.
+Result publication must trigger a notification when appropriate.
+11.5 Results and Progress
+Endpoint: GET /students/me/results
+Returns the student's permitted examination results.
+Endpoint: GET /students/me/progress
+Returns available course progress and other approved performance indicators.
+Rankings and prizes must be calculated using transparent, institution-approved rules. The system must not invent rankings when required data is missing.
+12. Announcements
+12.1 List Announcements
+Endpoint: GET /announcements
+The API may support filtering by academic year, course, announcement type, and publication status.
+12.2 Create Announcement
+Endpoint: POST /admin/announcements
+Example request:
+{
+  "title": "Monthly Learning Materials",
+  "body": "The new monthly materials are available.",
+  "target_type": "course",
+  "target_id": "course-example-id"
+}
+Business rules:
+Only authorized users may publish announcements.
+Drafts must not be visible as published announcements.
+The server must determine the eligible recipients.
+Notifications must follow the selected target audience.
+Published announcements should retain their publication timestamp and author.
+13. Sponsorship and Advertising
+13.1 Sponsorship Enquiries
+Endpoint: POST /sponsorship-enquiries
+May accept:
+Sponsor type.
+Contact name.
+Organization, if applicable.
+Contact details.
+Support category.
+Message.
+The system should not promise that a contribution has been received merely because an enquiry was submitted.
+13.2 Advertising Configuration
+Endpoint: GET /app-config/advertising
+Returns permitted advertising settings, if advertising is enabled.
+Requirements:
+Advertisements must comply with applicable platform policies.
+Religious relevance cannot be guaranteed for every advertisement served by a third-party network.
+The institution must review available content controls and advertising settings.
+Ads must not disrupt examinations or interfere with lesson reading.
+Privacy, consent, and applicable data-protection requirements must be addressed.
+Advertising must be disabled or adjusted if required by the institution's policies or applicable platform rules.
+The use of third-party advertising and external payments for digital learning content must be reviewed against current Google Play and Apple App Store requirements before implementation.
+14. Reports and Administration
+14.1 Student Report
+Endpoint: GET /admin/reports/students
+Possible filters:
+Academic year.
+Course.
+Registration status.
+Subscription status.
+14.2 Payment Report
+Endpoint: GET /admin/reports/payments
+Possible filters:
+Date range.
+Payment status.
+Payment method.
+Academic year.
+Reports must distinguish submitted, pending, approved, and rejected payments.
+14.3 Examination Report
+Endpoint: GET /admin/reports/exams
+May include:
+Number of attempts.
+Pass rates.
+Score distributions.
+Course-level performance.
+Eligible ranking information.
+Only authorized administrators may access reports containing identifiable student information.
+14.4 Audit Log
+Important actions must be recorded, including:
+Payment approval or rejection.
+Subscription changes.
+Role changes.
+Content publication or removal.
+Exam-result changes.
+Administrative account changes.
+Audit logs must be protected against unauthorized modification.
+15. Access-Control Rules
+The backend—not the mobile interface alone—must enforce all access rules.
+A request to access paid content should verify:
+The user is authenticated.
+The requested content exists and is published.
+The user's role permits the requested action.
+The user is enrolled or otherwise eligible.
+The user's subscription is active.
+The subscription covers the requested content.
+Any additional course or academic-year restrictions are satisfied.
+If access is denied, the API should return a consistent error, such as:
+{
+  "success": false,
+  "error": {
+    "code": "SUBSCRIPTION_REQUIRED",
+    "message": "An active subscription is required to access this content."
+  }
+}
+The app may then display the subscription screen.
+16. Standard Error Codes
+The API should define and document consistent error codes, including:
+VALIDATION_ERROR
+UNAUTHENTICATED
+PERMISSION_DENIED
+RESOURCE_NOT_FOUND
+DUPLICATE_REQUEST
+SUBSCRIPTION_REQUIRED
+SUBSCRIPTION_EXPIRED
+PAYMENT_PENDING
+PAYMENT_REJECTED
+EXAM_NOT_AVAILABLE
+EXAM_ALREADY_SUBMITTED
+RATE_LIMIT_EXCEEDED
+INTERNAL_SERVER_ERROR
+Appropriate HTTP status codes should accompany these errors. Internal debugging details and stack traces must not be exposed to clients.
+17. Offline and Unreliable Connectivity
+The app should support limited connectivity through:
+Local caching of authorized learning materials.
+A visible indicator when the device is offline.
+Draft storage for questions and other supported actions.
+Retry handling for failed requests.
+Synchronization when connectivity returns.
+Duplicate-request protection for submissions.
+Important restrictions:
+The app must not display an unconfirmed payment as approved.
+Cached subscription information must not override the backend's current authorization decision when the server is reachable.
+Examination submissions must have a clearly defined recovery process if connectivity fails.
+The institution must decide which materials may be stored offline and for how long.
+For operations that may be retried, the client and server should use idempotency keys or equivalent duplicate-prevention mechanisms where appropriate.
+18. Security and Privacy
+Minimum requirements:
+HTTPS for all production API traffic.
+Secure password hashing.
+Role-based authorization.
+Rate limiting for authentication and sensitive endpoints.
+Input validation and output encoding.
+Secure file-upload validation.
+Protection against unauthorized access to student records.
+Safe token storage on mobile devices.
+Limited retention of sensitive data.
+Auditing of administrative and financial actions.
+Backup and recovery procedures.
+Monitoring for unusual activity.
+A documented process for reporting and responding to security incidents.
+The institution must approve its privacy notice, data-retention rules, and user-support procedures before public release.
+19. Testing Requirements
+The implementation must include tests for:
+Authentication
+Successful registration and sign-in.
+Invalid credentials.
+Duplicate registration.
+Expired and revoked tokens.
+Rate-limited requests.
+Subscriptions and Payments
+Free account registration.
+Correct annual price retrieval.
+Payment submission.
+Pending payment access restrictions.
+Authorized approval and rejection.
+Duplicate approval prevention.
+Subscription expiration.
+Renewal behavior.
+Learning Content
+Correct course and month filtering.
+Published and unpublished lessons.
+Access to archived content.
+Subscription-based access restrictions.
+Offline-cache behavior.
+Questions and Notifications
+Student question submission.
+Teacher access restrictions.
+Answer submission.
+Correct student notification.
+Read/unread state changes.
+Prevention of cross-user notification access.
+Examinations
+Exam eligibility.
+Valid answer submission.
+Duplicate-submission prevention.
+Automatic and manual marking.
+Result permissions and publication notifications.
+Administration
+Role-based permissions.
+Audit records.
+Reports with the correct filters.
+Unauthorized access rejection.
+20. Acceptance Criteria
+The API specification can be considered implemented when:
+Students can register and sign in securely.
+Academic years and their courses are served from the backend.
+Annual subscription plans can be configured by authorized administrators.
+Payments remain pending until verified and approved.
+Subscription approval grants the correct access for the approved period.
+Students can access permitted lessons and monthly archives.
+Teachers can answer questions within their assigned permissions.
+The correct student receives a notification when their question is answered.
+Examinations and results follow the approved eligibility and marking rules.
+Administrative operations are permission-controlled and audited.
+API errors are consistent and safely handled.
+Tests cover critical payment, subscription, access-control, and notification workflows.
+21. Open Decisions Before Implementation
+The institution and development team must confirm:
+Final subscription price and currency.
+Exact subscription duration and renewal rules.
+Approved payment methods and verification procedures.
+Whether external payment methods are permitted for the intended app-store distribution model.
+Final academic-year structure and course mapping.
+Teacher assignment and approval workflows.
+Examination rules, marking, and ranking policies.
+Offline content and examination restrictions.
+Notification delivery provider.
+Hosting, database, file storage, and production domain.
+Privacy, data-retention, and support policies.
+Sponsorship and advertising rules.
+22. Implementation Status
+This document defines a proposed API contract and business logic for development.
+It does not mean that the API endpoints, database, authentication, payments, push notifications, or production services already exist. Each component must be implemented, tested, secured, and deployed before it can be used by the mobile application.
+
