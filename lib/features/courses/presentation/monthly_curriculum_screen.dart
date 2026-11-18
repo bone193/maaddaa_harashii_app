@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/course_model.dart';
 import '../../../core/models/lesson_model.dart';
+import '../../../core/widgets/auth_required_dialog.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../subscriptions/presentation/student_subscription_screen.dart';
 import '../providers/courses_provider.dart';
@@ -12,8 +13,13 @@ import 'lesson_details_screen.dart';
 
 class MonthlyCurriculumScreen extends StatefulWidget {
   final CourseModel course;
+  final bool guestOnly;
 
-  const MonthlyCurriculumScreen({super.key, required this.course});
+  const MonthlyCurriculumScreen({
+    super.key,
+    required this.course,
+    this.guestOnly = false,
+  });
 
   @override
   State<MonthlyCurriculumScreen> createState() =>
@@ -46,8 +52,10 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
   Widget build(BuildContext context) {
     final coursesProv = context.watch<CoursesProvider>();
     final authProv = context.watch<AuthProvider>();
-    final isSubscribed = authProv.currentUser?.isSubscribed ?? false;
-    final isAdmin = authProv.currentUser?.isAdmin ?? false;
+    final isVisitor = widget.guestOnly || authProv.isVisitor;
+    final isSubscribed =
+        !isVisitor && (authProv.currentUser?.isSubscribed ?? false);
+    final isAdmin = !isVisitor && (authProv.currentUser?.isAdmin ?? false);
 
     // Get up-to-date course instance from provider if available
     final liveCourse =
@@ -131,7 +139,11 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
                             lesson.accessLevel ==
                             LessonAccessLevel.subscriptionRequired;
                         final isLocked =
-                            isPaidLesson && !isSubscribed && !isAdmin;
+                            !isAdmin &&
+                            (isVisitor
+                                ? lesson.accessLevel !=
+                                      LessonAccessLevel.publicFree
+                                : isPaidLesson && !isSubscribed);
 
                         return _buildLessonCard(
                           context: context,
@@ -652,7 +664,12 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
     );
   }
 
-  void _showLockedDialog(BuildContext context) {
+  Future<void> _showLockedDialog(BuildContext context) async {
+    if (widget.guestOnly || context.read<AuthProvider>().isVisitor) {
+      await AuthRequiredDialog.show(context);
+      return;
+    }
+
     final loc = AppLocalizations.of(context);
     showDialog(
       context: context,

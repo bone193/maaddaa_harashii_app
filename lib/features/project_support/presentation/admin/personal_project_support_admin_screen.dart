@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/config/supabase_config.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../auth/providers/auth_provider.dart';
+import '../../../../core/models/user_model.dart';
 import '../../../../core/models/project_support_models.dart';
 import '../../providers/project_support_admin_provider.dart';
 
@@ -33,6 +36,25 @@ class _PersonalProjectSupportAdminScreenState
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
+    final user = context.watch<AuthProvider>().currentUser;
+    if (user?.role != UserRole.admin && !SupabaseConfig.demoDataEnabled) {
+      return Scaffold(
+        appBar: AppBar(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          title: const Text('Bulchiinsa Deeggarsa Pirojektii Dhuunfaa'),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              loc.translate('accessDeniedAdmin'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
     final adminProv = context.watch<ProjectSupportAdminProvider>();
 
     return Scaffold(

@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+
+import '../../../core/config/supabase_config.dart';
 import '../../../core/models/community_report_model.dart';
 import '../../../core/models/user_model.dart';
 import 'audit_log_service.dart';
@@ -7,7 +9,7 @@ class ModerationService {
   static final ModerationService _instance = ModerationService._internal();
   factory ModerationService() => _instance;
   ModerationService._internal() {
-    _initializeDemoReports();
+    if (SupabaseConfig.demoDataEnabled) _initializeDemoReports();
   }
 
   final AuditLogService _auditLogService = AuditLogService();
@@ -17,9 +19,12 @@ class ModerationService {
   final Map<String, List<String>> _userDisciplinaryRecords = {};
   final Set<String> _suspendedUserIds = {};
 
-  List<CommunityReportModel> get reports => List.unmodifiable(_reports);
+  List<CommunityReportModel> get reports =>
+      SupabaseConfig.demoDataEnabled ? List.unmodifiable(_reports) : const [];
   List<CommunityReportModel> get pendingReports =>
-      _reports.where((r) => r.status == ReportStatus.pending).toList();
+      SupabaseConfig.demoDataEnabled
+      ? _reports.where((r) => r.status == ReportStatus.pending).toList()
+      : const [];
 
   void _initializeDemoReports() {
     if (_reports.isNotEmpty) return;
@@ -68,6 +73,7 @@ class ModerationService {
     required ReportCategory category,
     required String reason,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final report = CommunityReportModel(
       id: 'rep_${DateTime.now().millisecondsSinceEpoch}',
       contentId: contentId,
@@ -107,6 +113,7 @@ class ModerationService {
     required ModerationActionType action,
     required String notes,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final index = _reports.indexWhere((r) => r.id == reportId);
     if (index == -1) return false;
 
@@ -155,6 +162,7 @@ class ModerationService {
     required String studentId,
     required String appealReason,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final index = _reports.indexWhere((r) => r.id == reportId);
     if (index == -1) return false;
 
@@ -185,6 +193,7 @@ class ModerationService {
     required bool approveAppeal,
     required String adminNotes,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final index = _reports.indexWhere((r) => r.id == reportId);
     if (index == -1) return false;
 
@@ -210,8 +219,10 @@ class ModerationService {
     return true;
   }
 
-  bool isUserSuspended(String userId) => _suspendedUserIds.contains(userId);
+  bool isUserSuspended(String userId) =>
+      SupabaseConfig.demoDataEnabled && _suspendedUserIds.contains(userId);
 
-  List<String> getUserWarnings(String userId) =>
-      _userDisciplinaryRecords[userId] ?? [];
+  List<String> getUserWarnings(String userId) => SupabaseConfig.demoDataEnabled
+      ? (_userDisciplinaryRecords[userId] ?? [])
+      : const [];
 }

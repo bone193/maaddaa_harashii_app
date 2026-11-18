@@ -20,7 +20,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
-  UserRole _selectedRole = UserRole.student;
 
   @override
   void dispose() {
@@ -36,7 +35,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             fullName: _nameController.text.trim(),
             phoneNumber: _phoneController.text.trim(),
             password: _passwordController.text.trim(),
-            role: _selectedRole,
+            role: UserRole.student,
           );
       if (success && mounted) {
         Navigator.of(context).pushAndRemoveUntil(
@@ -119,36 +118,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Role Selector (Student or Teacher)
-              Text(
-                loc.translate('role'),
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: RadioListTile<UserRole>(
-                      title: Text(loc.translate('student')),
-                      value: UserRole.student,
-                      groupValue: _selectedRole,
-                      activeColor: AppColors.primary,
-                      contentPadding: EdgeInsets.zero,
-                      onChanged: (val) => setState(() => _selectedRole = val!),
-                    ),
-                  ),
-                  Expanded(
-                    child: RadioListTile<UserRole>(
-                      title: Text(loc.translate('teacher')),
-                      value: UserRole.teacher,
-                      groupValue: _selectedRole,
-                      activeColor: AppColors.primary,
-                      contentPadding: EdgeInsets.zero,
-                      onChanged: (val) => setState(() => _selectedRole = val!),
-                    ),
-                  ),
-                ],
-              ),
+              // Public registration creates student accounts only. Teacher
+              // access is granted through the trusted admin workflow.
               const SizedBox(height: 24),
 
               CustomButton(

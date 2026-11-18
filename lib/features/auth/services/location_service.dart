@@ -11,7 +11,7 @@ class LocationService {
   SupabaseClient? get _client => SupabaseConfig.client;
 
   /// Fetches only administrator-activated Kebeles.
-  /// If Supabase is not configured yet, provides fallback active kebeles.
+  /// Demo locations are available only when explicitly enabled for local work.
   Future<List<KebeleModel>> getActiveKebeles() async {
     final client = _client;
     if (SupabaseConfig.isConfigured && client != null) {
@@ -31,7 +31,7 @@ class LocationService {
         rethrow;
       }
     }
-    return kDebugMode ? _fallbackKebeles : [];
+    return SupabaseConfig.demoDataEnabled ? _fallbackKebeles : [];
   }
 
   /// Fetches only administrator-activated Villages belonging strictly to [kebeleId].
@@ -59,7 +59,7 @@ class LocationService {
       }
     }
 
-    return kDebugMode
+    return SupabaseConfig.demoDataEnabled
         ? _fallbackVillages
               .where((v) => v.kebeleId == kebeleId && v.isActive)
               .toList()
@@ -86,7 +86,7 @@ class LocationService {
         rethrow;
       }
     }
-    return kDebugMode ? _fallbackLevels : [];
+    return SupabaseConfig.demoDataEnabled ? _fallbackLevels : [];
   }
 
   Future<List<AcademicYearModel>> getActiveAcademicYears() async {
@@ -107,7 +107,7 @@ class LocationService {
         rethrow;
       }
     }
-    return kDebugMode ? _fallbackAcademicYears : [];
+    return SupabaseConfig.demoDataEnabled ? _fallbackAcademicYears : [];
   }
 
   // --- Fallback Starter Data (used before Supabase credentials are inserted or offline) ---

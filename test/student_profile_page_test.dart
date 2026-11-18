@@ -21,20 +21,26 @@ import 'package:maaddaa_harashii_app/features/profile/services/profile_service.d
 import 'package:maaddaa_harashii_app/features/subscriptions/providers/subscription_provider.dart';
 import 'package:provider/provider.dart';
 
+import 'test_bootstrap.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  enableDemoFixturesForTest();
 
   group('STUDENT PROFILE - MODEL & ID GENERATION TESTS', () {
-    test('StudentProfileModel generates student ID matching MH-YYYY-NNNN format', () {
-      final id1 = StudentProfileModel.generateStudentId(2026, 1);
-      expect(id1, 'MH-2026-0001');
+    test(
+      'StudentProfileModel generates student ID matching MH-YYYY-NNNN format',
+      () {
+        final id1 = StudentProfileModel.generateStudentId(2026, 1);
+        expect(id1, 'MH-2026-0001');
 
-      final id42 = StudentProfileModel.generateStudentId(2026, 42);
-      expect(id42, 'MH-2026-0042');
+        final id42 = StudentProfileModel.generateStudentId(2026, 42);
+        expect(id42, 'MH-2026-0042');
 
-      final id1234 = StudentProfileModel.generateStudentId(2026, 1234);
-      expect(id1234, 'MH-2026-1234');
-    });
+        final id1234 = StudentProfileModel.generateStudentId(2026, 1234);
+        expect(id1234, 'MH-2026-1234');
+      },
+    );
 
     test('StudentProfileModel serializes and deserializes cleanly with all profile attributes', () {
       final prefs = NotificationPreferencesModel(
@@ -78,23 +84,26 @@ void main() {
       expect(fromJson.notificationPreferences.meetingAnnouncements, true);
     });
 
-    test('NotificationPreferencesModel toggles and copyWith work as expected', () {
-      final initial = NotificationPreferencesModel();
-      expect(initial.learningMaterials, true);
-      expect(initial.qaReplies, true);
-      expect(initial.examAnnouncements, true);
-      expect(initial.meetingAnnouncements, true);
-      expect(initial.paymentNotifications, true);
-      expect(initial.generalAnnouncements, true);
+    test(
+      'NotificationPreferencesModel toggles and copyWith work as expected',
+      () {
+        final initial = NotificationPreferencesModel();
+        expect(initial.learningMaterials, true);
+        expect(initial.qaReplies, true);
+        expect(initial.examAnnouncements, true);
+        expect(initial.meetingAnnouncements, true);
+        expect(initial.paymentNotifications, true);
+        expect(initial.generalAnnouncements, true);
 
-      final updated = initial.copyWith(
-        learningMaterials: false,
-        paymentNotifications: false,
-      );
-      expect(updated.learningMaterials, false);
-      expect(updated.paymentNotifications, false);
-      expect(updated.qaReplies, true); // unmutated
-    });
+        final updated = initial.copyWith(
+          learningMaterials: false,
+          paymentNotifications: false,
+        );
+        expect(updated.learningMaterials, false);
+        expect(updated.paymentNotifications, false);
+        expect(updated.qaReplies, true); // unmutated
+      },
+    );
 
     test('ProfileChangeRequestModel tracks status and reason properly', () {
       final req = ProfileChangeRequestModel(
@@ -161,36 +170,46 @@ void main() {
       final submitSuccess = await service.submitChangeRequest(newReq);
       expect(submitSuccess, true);
 
-      final updatedRequests = await service.getStudentChangeRequests('test-std-1');
+      final updatedRequests = await service.getStudentChangeRequests(
+        'test-std-1',
+      );
       expect(updatedRequests.length, requests.length + 1);
     });
 
-    test('ProfileProvider manages live state and updates preferences', () async {
-      final provider = ProfileProvider();
-      await provider.loadProfile('test-std-2');
+    test(
+      'ProfileProvider manages live state and updates preferences',
+      () async {
+        final provider = ProfileProvider();
+        await provider.loadProfile('test-std-2');
 
-      expect(provider.profile, isNotNull);
-      expect(provider.profile!.accountStatus, 'Active');
+        expect(provider.profile, isNotNull);
+        expect(provider.profile!.accountStatus, 'Active');
 
-      // Update avatar
-      final avatarSuccess = await provider.selectAvatar('avatar_student_gold');
-      expect(avatarSuccess, true);
-      expect(provider.profile?.avatarPreset, 'avatar_student_gold');
+        // Update avatar
+        final avatarSuccess = await provider.selectAvatar(
+          'avatar_student_gold',
+        );
+        expect(avatarSuccess, true);
+        expect(provider.profile?.avatarPreset, 'avatar_student_gold');
 
-      // Update notification preferences
-      final updatedPrefs = NotificationPreferencesModel(
-        learningMaterials: true,
-        qaReplies: false,
-        examAnnouncements: true,
-        meetingAnnouncements: false,
-        paymentNotifications: true,
-        generalAnnouncements: true,
-      );
-      final prefSuccess = await provider.updatePreferences(updatedPrefs);
-      expect(prefSuccess, true);
-      expect(provider.profile!.notificationPreferences.qaReplies, false);
-      expect(provider.profile!.notificationPreferences.meetingAnnouncements, false);
-    });
+        // Update notification preferences
+        final updatedPrefs = NotificationPreferencesModel(
+          learningMaterials: true,
+          qaReplies: false,
+          examAnnouncements: true,
+          meetingAnnouncements: false,
+          paymentNotifications: true,
+          generalAnnouncements: true,
+        );
+        final prefSuccess = await provider.updatePreferences(updatedPrefs);
+        expect(prefSuccess, true);
+        expect(provider.profile!.notificationPreferences.qaReplies, false);
+        expect(
+          provider.profile!.notificationPreferences.meetingAnnouncements,
+          false,
+        );
+      },
+    );
 
     test('ProfileProvider validates password change requirements', () async {
       final provider = ProfileProvider();
@@ -212,13 +231,14 @@ void main() {
       );
       expect(mismatched, false);
 
-      // Valid change
+      // A valid password still requires the authenticated backend; local
+      // validation must not pretend that the password was changed.
       final valid = await provider.changePassword(
         currentPassword: 'password123',
         newPassword: 'securePassword2026',
         confirmPassword: 'securePassword2026',
       );
-      expect(valid, true);
+      expect(valid, false);
     });
   });
 
@@ -249,72 +269,93 @@ void main() {
       );
     }
 
-    testWidgets('ProfileScreen renders identity header, student ID, and account status', (tester) async {
-      await tester.pumpWidget(createTestApp(child: const ProfileScreen()));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'ProfileScreen renders identity header, student ID, and account status',
+      (tester) async {
+        await tester.pumpWidget(createTestApp(child: const ProfileScreen()));
+        await tester.pumpAndSettle();
 
-      // Verify Student ID Number widget exists
-      expect(find.textContaining('MH-2026'), findsWidgets);
+        // Verify Student ID Number widget exists
+        expect(find.textContaining('MH-2026'), findsWidgets);
 
-      // Verify Personal Info card
-      expect(find.textContaining('Odeeffannoo Dhuunfaa'), findsOneWidget);
+        // Verify Personal Info card
+        expect(find.textContaining('Odeeffannoo Dhuunfaa'), findsOneWidget);
 
-      // Verify Academic Records card
-      expect(find.textContaining('Odeeffannoo Barnootaa'), findsOneWidget);
+        // Verify Academic Records card
+        expect(find.textContaining('Odeeffannoo Barnootaa'), findsOneWidget);
 
-      // Verify Subscription card
-      expect(find.textContaining('Miseensummaa'), findsWidgets);
+        // Verify Subscription card
+        expect(find.textContaining('Miseensummaa'), findsWidgets);
 
-      // Verify Settings options
-      expect(find.textContaining('Suuraa fi Mallattoo Profaayilii'), findsOneWidget);
-      expect(find.textContaining('Jecha Icchiitii Jijjiiri'), findsOneWidget);
-      expect(find.textContaining('Afaan Appii'), findsOneWidget);
-      expect(find.textContaining('Qindaa\'ina Beeksisaa'), findsOneWidget);
+        // Verify Settings options
+        expect(
+          find.textContaining('Suuraa fi Mallattoo Profaayilii'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Jecha Icchiitii Jijjiiri'), findsOneWidget);
+        expect(find.textContaining('Afaan Appii'), findsOneWidget);
+        expect(find.textContaining('Qindaa\'ina Beeksisaa'), findsOneWidget);
 
-      // Verify Logout button
-      expect(find.textContaining('Herrega Keessaa Ba\'i'), findsOneWidget);
-    });
+        // Verify Logout button
+        expect(find.textContaining('Herrega Keessaa Ba\'i'), findsOneWidget);
+      },
+    );
 
-    testWidgets('ChangePasswordDialog validates matching passwords and shows form', (tester) async {
-      await tester.pumpWidget(createTestApp(
-        child: Builder(
-          builder: (context) => ElevatedButton(
-            onPressed: () => ChangePasswordDialog.show(context),
-            child: const Text('Open Password Dialog'),
+    testWidgets(
+      'ChangePasswordDialog validates matching passwords and shows form',
+      (tester) async {
+        await tester.pumpWidget(
+          createTestApp(
+            child: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => ChangePasswordDialog.show(context),
+                child: const Text('Open Password Dialog'),
+              ),
+            ),
           ),
-        ),
-      ));
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Open Password Dialog'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Password Dialog'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Jecha Icchiitii Jijjiiri'), findsOneWidget);
-      expect(find.byType(TextField), findsNWidgets(3)); // Current, New, Confirm
-      expect(find.text('Jecha Icchiitii Haaromsi'), findsOneWidget);
-    });
+        expect(find.text('Jecha Icchiitii Jijjiiri'), findsOneWidget);
+        expect(
+          find.byType(TextField),
+          findsNWidgets(3),
+        ); // Current, New, Confirm
+        expect(find.text('Jecha Icchiitii Haaromsi'), findsOneWidget);
+      },
+    );
 
-    testWidgets('NotificationPreferencesDialog presents all 6 interactive switches', (tester) async {
-      await tester.pumpWidget(createTestApp(
-        child: Builder(
-          builder: (context) => ElevatedButton(
-            onPressed: () => NotificationPreferencesDialog.show(context),
-            child: const Text('Open Preferences'),
+    testWidgets(
+      'NotificationPreferencesDialog presents all 6 interactive switches',
+      (tester) async {
+        await tester.pumpWidget(
+          createTestApp(
+            child: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () => NotificationPreferencesDialog.show(context),
+                child: const Text('Open Preferences'),
+              ),
+            ),
           ),
-        ),
-      ));
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Open Preferences'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Preferences'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Qindaa\'ina Beeksisaa'), findsOneWidget);
-      // Verify all 6 Switch widgets are present
-      expect(find.byType(Switch), findsNWidgets(6));
-      expect(find.text('Filannoo Olkaa\'i'), findsOneWidget);
-    });
+        expect(find.text('Qindaa\'ina Beeksisaa'), findsOneWidget);
+        // Verify all 6 Switch widgets are present
+        expect(find.byType(Switch), findsNWidgets(6));
+        expect(find.text('Filannoo Olkaa\'i'), findsOneWidget);
+      },
+    );
 
-    testWidgets('EditProfileDialog allows picking preset Islamic avatars', (tester) async {
+    testWidgets('EditProfileDialog allows picking preset Islamic avatars', (
+      tester,
+    ) async {
       final sampleProfile = StudentProfileModel(
         id: 'std-test',
         fullName: 'Ahmad Tuula',
@@ -323,14 +364,16 @@ void main() {
         avatarPreset: 'avatar_student_green',
       );
 
-      await tester.pumpWidget(createTestApp(
-        child: Builder(
-          builder: (context) => ElevatedButton(
-            onPressed: () => EditProfileDialog.show(context, sampleProfile),
-            child: const Text('Open Edit Profile'),
+      await tester.pumpWidget(
+        createTestApp(
+          child: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => EditProfileDialog.show(context, sampleProfile),
+              child: const Text('Open Edit Profile'),
+            ),
           ),
         ),
-      ));
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Open Edit Profile'));

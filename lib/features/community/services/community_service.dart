@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+
+import '../../../core/config/supabase_config.dart';
 import '../../../core/models/community_comment_model.dart';
 import '../../../core/models/community_post_model.dart';
 import '../../../core/models/community_reaction_model.dart';
@@ -11,7 +13,7 @@ class CommunityService {
   static final CommunityService _instance = CommunityService._internal();
   factory CommunityService() => _instance;
   CommunityService._internal() {
-    _initializeDemoPosts();
+    if (SupabaseConfig.demoDataEnabled) _initializeDemoPosts();
   }
 
   final AuditLogService _auditLogService = AuditLogService();
@@ -19,11 +21,15 @@ class CommunityService {
 
   final List<CommunityPostModel> _posts = [];
   final Map<String, List<CommunityCommentModel>> _commentsByPostId = {};
-  final Map<String, CommunityReactionModel> _userReactions = {}; // '${postId}_${userId}' -> reaction
+  final Map<String, CommunityReactionModel> _userReactions =
+      {}; // '${postId}_${userId}' -> reaction
   final Set<String> _savedPostIds = {}; // current student's saved post IDs
 
-  List<CommunityPostModel> get allPosts => List.unmodifiable(_posts);
-  Set<String> get savedPostIds => Set.unmodifiable(_savedPostIds);
+  List<CommunityPostModel> get allPosts =>
+      SupabaseConfig.demoDataEnabled ? List.unmodifiable(_posts) : const [];
+  Set<String> get savedPostIds => SupabaseConfig.demoDataEnabled
+      ? Set.unmodifiable(_savedPostIds)
+      : const {};
 
   void _initializeDemoPosts() {
     if (_posts.isNotEmpty) return;
@@ -32,9 +38,9 @@ class CommunityService {
     // 1. Pinned Achievement Post (DEMO)
     final post1 = CommunityPostModel(
       id: 'post_01',
-      title: 'Milkaa\'ina Qormaata Ji\'aa: Barattoota Qabxii Ol\'aanaa Galmeessan',
-      description:
-          'Barattoonni keenya qormaata barnoota Aqidah fi Fiqh ji\'a darbe keessatti qabxii fakkeenya gaarii ta\'e fidan galatoomaa. Rabbiin beekumsa qabatamaa fi barakaa isiniif haa dabalu.',
+      title:
+          'Milkaa\'ina Qormaata Ji\'aa: Barattoota Qabxii Ol\'aanaa Galmeessan',
+      description: 'Barattoonni keenya qormaata barnoota Aqidah fi Fiqh ji\'a darbe keessatti qabxii fakkeenya gaarii ta\'e fidan galatoomaa. Rabbiin beekumsa qabatamaa fi barakaa isiniif haa dabalu.',
       mediaUrls: [
         'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=800&auto=format&fit=crop&q=80',
       ],
@@ -72,8 +78,7 @@ class CommunityService {
     final post2 = CommunityPostModel(
       id: 'post_02',
       title: 'Ergaa Guyyaa: Barbaacha Beekumsaa fi Obsa',
-      description:
-          'Imalli barumsaa obsa guddaa barbaada. Guyyaa guyyaan darsii tokko qalbiin dhaggeeffachuun jireenya keessan qajeelcha. "Nama karaa beekumsa ittiin barbaadu deeme Rabbiin karaa jannataa isaaf laaffisa." — Hadiisa',
+      description: 'Imalli barumsaa obsa guddaa barbaada. Guyyaa guyyaan darsii tokko qalbiin dhaggeeffachuun jireenya keessan qajeelcha. "Nama karaa beekumsa ittiin barbaadu deeme Rabbiin karaa jannataa isaaf laaffisa." — Hadiisa',
       mediaType: CommunityMediaType.textOnly,
       authorId: 'teacher_01',
       authorName: 'Ustaz Kemal Ahmed',
@@ -100,8 +105,7 @@ class CommunityService {
     final post3 = CommunityPostModel(
       id: 'post_03',
       title: 'Fakkiiwwan Darsii Tajweed fi Seerota Qiraatii',
-      description:
-          'Makhraja fi Sifaata qubeewwanii haala salphaan qophaa\'an fakkii kanaan ilaalaa qoradhaa. Kitaaba Tajweed keessatti fuula 14 irratti argama.',
+      description: 'Makhraja fi Sifaata qubeewwanii haala salphaan qophaa\'an fakkii kanaan ilaalaa qoradhaa. Kitaaba Tajweed keessatti fuula 14 irratti argama.',
       mediaUrls: [
         'https://images.unsplash.com/photo-1542816417-0983c9c9ad53?w=800&auto=format&fit=crop&q=80',
       ],
@@ -132,8 +136,7 @@ class CommunityService {
     final post4 = CommunityPostModel(
       id: 'post_04',
       title: 'Viidiyoo Gabaabaa: Haala Salaataa Sirrii Akka Sunnaatti',
-      description:
-          'Rukuu\'a fi Sujuuda keessatti dogoggoroota yeroo baay\'ee mul\'atan fi sirreeffama isaanii viidiyoo kana keessatti ilaalaa.',
+      description: 'Rukuu\'a fi Sujuuda keessatti dogoggoroota yeroo baay\'ee mul\'atan fi sirreeffama isaanii viidiyoo kana keessatti ilaalaa.',
       mediaUrls: [
         'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
       ],
@@ -163,8 +166,7 @@ class CommunityService {
     final post5 = CommunityPostModel(
       id: 'post_draft_01',
       title: 'Gabaasa Sagantaa Qajeelfama Ramadaanaa',
-      description:
-          'Barsiisotaan kan qophaa\'e qajeelfama soomaa fi sagantaa darsii dabalataa Ramadaanaaf ta\'u.',
+      description: 'Barsiisotaan kan qophaa\'e qajeelfama soomaa fi sagantaa darsii dabalataa Ramadaanaaf ta\'u.',
       mediaType: CommunityMediaType.textOnly,
       authorId: 'teacher_02',
       authorName: 'Ustaz Fuad Ibrahim',
@@ -229,6 +231,7 @@ class CommunityService {
     String? searchQuery,
     String sortBy = 'newest', // 'newest' or 'popular'
   }) {
+    if (!SupabaseConfig.demoDataEnabled) return const [];
     final publishedPosts = _posts.where((p) {
       if (p.status != CommunityPostStatus.published) return false;
 
@@ -291,6 +294,7 @@ class CommunityService {
 
   /// Get pending approvals for Admin / Senior Teacher
   List<CommunityPostModel> getPendingApprovals() {
+    if (!SupabaseConfig.demoDataEnabled) return const [];
     return _posts
         .where((p) => p.status == CommunityPostStatus.pendingApproval)
         .toList();
@@ -298,8 +302,10 @@ class CommunityService {
 
   /// Get drafts and scheduled posts
   List<CommunityPostModel> getDraftsAndScheduled({String? authorId}) {
+    if (!SupabaseConfig.demoDataEnabled) return const [];
     return _posts.where((p) {
-      final isDraftOrSched = p.status == CommunityPostStatus.draft ||
+      final isDraftOrSched =
+          p.status == CommunityPostStatus.draft ||
           p.status == CommunityPostStatus.scheduled;
       if (!isDraftOrSched) return false;
       if (authorId != null && p.authorId != authorId) return false;
@@ -313,6 +319,9 @@ class CommunityService {
     required String userId,
     required CommunityReactionType reactionType,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) {
+      throw StateError('Community reactions require an available backend.');
+    }
     final postIndex = _posts.indexWhere((p) => p.id == postId);
     if (postIndex == -1) throw Exception('Post not found');
 
@@ -323,7 +332,8 @@ class CommunityService {
     final newCounts = Map<CommunityReactionType, int>.from(post.reactionsCount);
     CommunityReactionType? updatedUserReaction;
 
-    if (existingReaction != null && existingReaction.reactionType == reactionType) {
+    if (existingReaction != null &&
+        existingReaction.reactionType == reactionType) {
       // Tap again on the same reaction -> REMOVE IT
       _userReactions.remove(key);
       newCounts[reactionType] = (newCounts[reactionType] ?? 1) - 1;
@@ -360,6 +370,7 @@ class CommunityService {
 
   /// Increment View Count
   void incrementViewCount(String postId) {
+    if (!SupabaseConfig.demoDataEnabled) return;
     final index = _posts.indexWhere((p) => p.id == postId);
     if (index != -1) {
       _posts[index] = _posts[index].copyWith(
@@ -370,6 +381,7 @@ class CommunityService {
 
   /// Toggle Save/Bookmark Post
   bool toggleSavePost(String postId) {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     if (_savedPostIds.contains(postId)) {
       _savedPostIds.remove(postId);
       _updatePostSavedState(postId, false);
@@ -389,11 +401,13 @@ class CommunityService {
   }
 
   List<CommunityPostModel> getSavedPosts() {
+    if (!SupabaseConfig.demoDataEnabled) return const [];
     return _posts.where((p) => _savedPostIds.contains(p.id)).toList();
   }
 
   /// Get Comments for a Post
   List<CommunityCommentModel> getComments(String postId) {
+    if (!SupabaseConfig.demoDataEnabled) return const [];
     final list = _commentsByPostId[postId] ?? [];
     return list.where((c) => !c.isDeleted && !c.isModerated).toList();
   }
@@ -407,6 +421,9 @@ class CommunityService {
     required String content,
     String? userAvatarUrl,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) {
+      throw StateError('Community comments require an available backend.');
+    }
     final comment = CommunityCommentModel(
       id: 'comm_${DateTime.now().millisecondsSinceEpoch}',
       postId: postId,
@@ -438,9 +455,12 @@ class CommunityService {
     required String userId,
     required String newContent,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final list = _commentsByPostId[postId];
     if (list == null) return false;
-    final index = list.indexWhere((c) => c.id == commentId && c.userId == userId);
+    final index = list.indexWhere(
+      (c) => c.id == commentId && c.userId == userId,
+    );
     if (index == -1) return false;
 
     list[index] = list[index].copyWith(
@@ -458,6 +478,7 @@ class CommunityService {
     required String userId,
     bool isAdminAction = false,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final list = _commentsByPostId[postId];
     if (list == null) return false;
     final index = list.indexWhere(
@@ -498,7 +519,11 @@ class CommunityService {
     DateTime? scheduledAt,
     CommunityAchievementDetails? achievement,
   }) async {
-    final canPublishDirectly = authorRole == UserRole.admin ||
+    if (!SupabaseConfig.demoDataEnabled) {
+      throw StateError('Community posting requires an available backend.');
+    }
+    final canPublishDirectly =
+        authorRole == UserRole.admin ||
         _staffService.hasPermission(
           authorId,
           StaffPermission.publishCommunityPostsDirectly,
@@ -507,8 +532,8 @@ class CommunityService {
     final status = (!canPublishDirectly || submitForApproval)
         ? CommunityPostStatus.pendingApproval
         : (scheduledAt != null && scheduledAt.isAfter(DateTime.now()))
-            ? CommunityPostStatus.scheduled
-            : CommunityPostStatus.published;
+        ? CommunityPostStatus.scheduled
+        : CommunityPostStatus.published;
 
     final newPost = CommunityPostModel(
       id: 'post_${DateTime.now().millisecondsSinceEpoch}',
@@ -525,7 +550,9 @@ class CommunityService {
       audienceReferenceName: audienceReferenceName,
       language: language,
       createdAt: DateTime.now(),
-      publishedAt: status == CommunityPostStatus.published ? DateTime.now() : null,
+      publishedAt: status == CommunityPostStatus.published
+          ? DateTime.now()
+          : null,
       scheduledAt: scheduledAt,
       status: status,
       achievement: achievement,
@@ -558,6 +585,7 @@ class CommunityService {
     required UserRole approverRole,
     String? notes,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final index = _posts.indexWhere((p) => p.id == postId);
     if (index == -1) return false;
 
@@ -591,6 +619,7 @@ class CommunityService {
     required UserRole reviewerRole,
     required String rejectionReason,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final index = _posts.indexWhere((p) => p.id == postId);
     if (index == -1) return false;
 
@@ -621,6 +650,7 @@ class CommunityService {
     required String adminId,
     required String adminName,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final index = _posts.indexWhere((p) => p.id == postId);
     if (index == -1) return false;
 
@@ -647,6 +677,7 @@ class CommunityService {
     required String adminName,
     required String reason,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final index = _posts.indexWhere((p) => p.id == postId);
     if (index == -1) return false;
 

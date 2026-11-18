@@ -1,11 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_localizations.dart';
-import '../../../../core/models/lesson_model.dart';
-import 'audio_player_screen.dart';
-import 'pdf_reader_screen.dart';
-import '../providers/audio_player_provider.dart';
 import '../services/download_service.dart';
 
 class OfflineDownloadsScreen extends StatefulWidget {
@@ -22,7 +17,6 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
   Widget build(BuildContext context) {
     final downloadService = DownloadService();
     final loc = AppLocalizations.of(context);
-    final audioProv = context.watch<AudioPlayerProvider>();
 
     return AnimatedBuilder(
       animation: downloadService,
@@ -241,11 +235,8 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
                                       color: AppColors.primary,
                                       size: 28,
                                     ),
-                                    onPressed: () => _openDownloadedResource(
-                                      context,
-                                      item,
-                                      audioProv,
-                                    ),
+                                    onPressed: () =>
+                                        _openDownloadedResource(context),
                                   ),
                                   // Remove download
                                   IconButton(
@@ -368,54 +359,18 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
     );
   }
 
-  void _openDownloadedResource(
-    BuildContext context,
-    DownloadItem item,
-    AudioPlayerProvider audioProv,
-  ) {
-    // Construct lesson model for offline opening
-    final lesson = LessonModel(
-      id: item.lessonId,
-      courseId: 'downloaded',
-      title: item.title,
-      description: 'Darsii buufame (Offline lesson)',
-      lessonNumber: 1,
-      duration: '28:40',
-      hasAudio: item.resourceType == 'audio',
-      hasPdf: item.resourceType == 'pdf',
-      hasText: true,
-      audioStorageUrl: item.localPath,
-      pdfStorageUrl: item.localPath,
+  void _openDownloadedResource(BuildContext context) {
+    // Persisted local downloads do not contain a trusted server entitlement.
+    // Do not reconstruct an authorized LessonModel from a local path. The
+    // signed/offline entitlement contract must be implemented before opening
+    // protected content after expiry or suspension can be supported safely.
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Qabiyyee offline kana banuuf mirkaneessi server irraa barbaachisa.',
+        ),
+      ),
     );
-
-    if (item.resourceType == 'audio') {
-      audioProv.playLesson(
-        lesson: lesson,
-        courseId: 'downloaded',
-        courseTitle: item.courseTitle ?? 'Darsii Sarara Malee',
-        instructor: item.instructor ?? 'Sheekh Adam Tuulaa',
-      );
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => AudioPlayerScreen(
-            courseId: 'downloaded',
-            courseTitle: item.courseTitle ?? 'Darsii Sarara Malee',
-            instructor: item.instructor ?? 'Sheekh Adam Tuulaa',
-            lesson: lesson,
-          ),
-        ),
-      );
-    } else {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => PdfReaderScreen(
-            courseId: 'downloaded',
-            courseTitle: item.courseTitle ?? 'Kitaaba Sarara Malee',
-            lesson: lesson,
-          ),
-        ),
-      );
-    }
   }
 
   void _confirmClearAll(

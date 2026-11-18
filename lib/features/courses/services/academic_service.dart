@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'dart:typed_data';
 
 import '../../../core/config/supabase_config.dart';
@@ -113,6 +114,7 @@ class AcademicService {
           storagePath: 'https://audio.maaddaaharashii.org/aqidah/lesson1.mp3',
           duration: '28:40',
           publicationStatus: PublicationStatus.published,
+          accessLevel: LessonAccessLevel.publicFree,
           hasText: true,
           hasPdf: true,
           hasAudio: true,
@@ -477,11 +479,14 @@ class AcademicService {
     ),
   ];
 
-  /// Fetch active academic levels from Supabase or fallback
+  /// Fetch active academic levels from Supabase. Local fixtures require an
+  /// explicit debug/test opt-in and are never an authorization source.
   Future<List<AcademicLevelModel>> fetchAcademicLevels() async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
-      return _demoLevels.where((l) => l.isActive).toList();
+      return SupabaseConfig.demoDataEnabled
+          ? _demoLevels.where((l) => l.isActive).toList()
+          : [];
     }
 
     try {
@@ -498,32 +503,47 @@ class AcademicService {
           .toList();
     } catch (e) {
       debugPrint('⚠️ Error fetching academic levels: $e');
-      return _demoLevels.where((l) => l.isActive).toList();
+      return SupabaseConfig.demoDataEnabled
+          ? _demoLevels.where((l) => l.isActive).toList()
+          : [];
     }
   }
 
   /// Fetch courses strictly assigned to a student's registered academic level
   Future<List<CourseModel>> fetchCoursesForAcademicLevel(
     String? academicLevelId, {
+    String? academicYearId,
+    String? academicYearName,
+    bool requireAcademicYear = false,
+    bool publicOnly = false,
     bool isAdmin = false,
   }) async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
-      if (!kDebugMode || SupabaseConfig.isConfigured) return [];
+      if (!SupabaseConfig.demoDataEnabled) return [];
       if (isAdmin) {
         return _demoCourses;
       }
-      if (academicLevelId == null || academicLevelId.isEmpty) {
-        return _demoCourses.where((c) => c.academicLevelId == 'al_01').toList();
+      if (requireAcademicYear &&
+          (academicYearId == null || academicYearId.isEmpty) &&
+          (academicYearName == null || academicYearName.trim().isEmpty)) {
+        return [];
       }
-      return _demoCourses
-          .where(
-            (c) =>
-                c.academicLevelId == academicLevelId ||
+      return _filterPublicCourses(
+        _filterCoursesForStudent(
+          _demoCourses.where((c) {
+            if (academicLevelId == null || academicLevelId.isEmpty) {
+              return c.academicLevelId == 'al_01';
+            }
+            return c.academicLevelId == academicLevelId ||
                 c.academicLevelId == 'LEVEL_1' ||
-                c.academicLevelId == 'al_01',
-          )
-          .toList();
+                c.academicLevelId == 'al_01';
+          }).toList(),
+          academicYearId: academicYearId,
+          academicYearName: academicYearName,
+        ),
+        publicOnly: publicOnly,
+      );
     }
 
     try {
@@ -539,19 +559,45 @@ class AcademicService {
       final data = await query.order('created_at', ascending: true);
 
       final List<CourseModel> courses = [];
+      if (!isAdmin &&
+          requireAcademicYear &&
+          (academicYearId == null || academicYearId.isEmpty) &&
+          (academicYearName == null || academicYearName.trim().isEmpty)) {
+        return [];
+      }
       for (final item in (data as List<dynamic>)) {
         final courseMap = item as Map<String, dynamic>;
+        final course = CourseModel.fromJson(courseMap);
+        if (!isAdmin &&
+            !_courseMatchesAcademicYear(
+              course,
+              academicYearId: academicYearId,
+              academicYearName: academicYearName,
+            )) {
+          continue;
+        }
         final courseId = courseMap['id'] as String;
 
         // Fetch lessons for course
-        final lessonsData = await client
+        var lessonsQuery = client
             .from('lessons')
             .select(
               'id, course_id, month_number, lesson_number, title, description, '
               'content_type, duration, publication_status, published_at, access_level',
             )
-            .eq('course_id', courseId)
-            .eq('publication_status', 'published')
+            .eq('course_id', courseId);
+
+        // Students see only published lessons. Administrators must also see
+        // archived/draft rows so new lesson numbering cannot collide with a
+        // row that was hidden from the published-only list.
+        if (!isAdmin) {
+          lessonsQuery = lessonsQuery.eq('publication_status', 'published');
+        }
+        if (publicOnly) {
+          lessonsQuery = lessonsQuery.eq('access_level', 'public_free');
+        }
+
+        final lessonsData = await lessonsQuery
             .order('month_number', ascending: true)
             .order('lesson_number', ascending: true);
 
@@ -559,41 +605,125 @@ class AcademicService {
             .map((l) => LessonModel.fromJson(l as Map<String, dynamic>))
             .toList();
 
-        courses.add(CourseModel.fromJson(courseMap).copyWith(lessons: lessons));
+        if (publicOnly && lessons.isEmpty) continue;
+
+        courses.add(course.copyWith(lessons: lessons));
       }
 
-      if (courses.isEmpty && kDebugMode) {
-        return _demoCourses
-            .where(
-              (c) =>
-                  isAdmin ||
-                  academicLevelId == null ||
-                  c.academicLevelId == academicLevelId ||
-                  c.academicLevelId == 'al_01',
-            )
-            .toList();
+      if (courses.isEmpty && SupabaseConfig.demoDataEnabled) {
+        return _filterPublicCourses(
+          _filterCoursesForStudent(
+            _demoCourses
+                .where(
+                  (c) =>
+                      isAdmin ||
+                      academicLevelId == null ||
+                      c.academicLevelId == academicLevelId ||
+                      c.academicLevelId == 'al_01',
+                )
+                .toList(),
+            academicYearId: academicYearId,
+            academicYearName: academicYearName,
+          ),
+          publicOnly: publicOnly,
+        );
       }
       return courses;
     } catch (e) {
       debugPrint('Course query failed (${e.runtimeType}).');
-      if (!kDebugMode) return [];
+      if (!SupabaseConfig.demoDataEnabled) return [];
       if (isAdmin) {
         return _demoCourses;
       }
-      return _demoCourses
-          .where(
-            (c) =>
-                academicLevelId == null ||
-                c.academicLevelId == academicLevelId ||
-                c.academicLevelId == 'al_01',
-          )
-          .toList();
+      return _filterPublicCourses(
+        _filterCoursesForStudent(
+          _demoCourses
+              .where(
+                (c) =>
+                    academicLevelId == null ||
+                    c.academicLevelId == academicLevelId ||
+                    c.academicLevelId == 'al_01',
+              )
+              .toList(),
+          academicYearId: academicYearId,
+          academicYearName: academicYearName,
+        ),
+        publicOnly: publicOnly,
+      );
     }
+  }
+
+  List<CourseModel> _filterPublicCourses(
+    List<CourseModel> courses, {
+    required bool publicOnly,
+  }) {
+    if (!publicOnly) return courses;
+    return courses
+        .map(
+          (course) => course.copyWith(
+            lessons: course.lessons
+                .where(
+                  (lesson) =>
+                      lesson.publicationStatus == PublicationStatus.published &&
+                      lesson.accessLevel == LessonAccessLevel.publicFree,
+                )
+                .toList(),
+          ),
+        )
+        .where((course) => course.lessons.isNotEmpty)
+        .toList();
+  }
+
+  List<CourseModel> _filterCoursesForStudent(
+    List<CourseModel> courses, {
+    String? academicYearId,
+    String? academicYearName,
+  }) {
+    if ((academicYearId == null || academicYearId.isEmpty) &&
+        (academicYearName == null || academicYearName.trim().isEmpty)) {
+      return courses;
+    }
+    return courses
+        .where(
+          (course) => _courseMatchesAcademicYear(
+            course,
+            academicYearId: academicYearId,
+            academicYearName: academicYearName,
+          ),
+        )
+        .toList();
+  }
+
+  bool _courseMatchesAcademicYear(
+    CourseModel course, {
+    String? academicYearId,
+    String? academicYearName,
+  }) {
+    final requestedId = academicYearId?.trim();
+    final requestedName = academicYearName?.trim();
+    final courseId = course.academicYearId?.trim();
+
+    // Prefer the stable UUID whenever both sides have it. Legacy courses
+    // without the UUID fall back to the existing academic_year label.
+    if (requestedId != null && requestedId.isNotEmpty) {
+      if (courseId != null && courseId.isNotEmpty) {
+        return courseId == requestedId;
+      }
+      return requestedName != null &&
+          requestedName.isNotEmpty &&
+          course.academicYear.trim().toLowerCase() ==
+              requestedName.toLowerCase();
+    }
+
+    return requestedName == null ||
+        requestedName.isEmpty ||
+        course.academicYear.trim().toLowerCase() == requestedName.toLowerCase();
   }
 
   /// Secure Lesson Content fetcher with Access Guard
   Future<SecureLessonResult> getSecureLessonContent({
     required String lessonId,
+    required LessonModel metadata,
     required bool isStudentSubscribed,
     required bool isAdminOrTeacher,
   }) async {
@@ -606,19 +736,10 @@ class AcademicService {
       );
     }
 
-    late final LessonModel metadata;
-    try {
-      final data = await client
-          .from('lessons')
-          .select(
-            'id, course_id, month_number, lesson_number, title, description, '
-            'content_type, duration, publication_status, published_at, access_level',
-          )
-          .eq('id', lessonId)
-          .single();
-      metadata = LessonModel.fromJson(data);
-    } catch (e) {
-      debugPrint('Lesson metadata query failed (${e.runtimeType}).');
+    // Metadata must come from the already-authorized lesson listing. Do not
+    // perform a second direct table lookup here: the server-side RPC is the
+    // only boundary allowed to return protected lesson fields.
+    if (metadata.id != lessonId) {
       return SecureLessonResult.failure('Darsiin hin argamne.');
     }
 
@@ -645,10 +766,49 @@ class AcademicService {
     }
   }
 
+  /// Resolve a protected lesson media path only after the lesson RPC has
+  /// authorized the current user. Production media must be a path inside the
+  /// private lesson-media bucket; fixture URLs are allowed only in explicit
+  /// demo/test mode.
+  Future<String?> getAuthorizedLessonMediaUrl(LessonModel lesson) async {
+    if (!lesson.isAuthorized) return null;
+
+    final rawPath = lesson.storagePath?.trim();
+    if (rawPath == null || rawPath.isEmpty) return null;
+
+    final parsed = Uri.tryParse(rawPath);
+    if (parsed != null && parsed.hasScheme) {
+      return SupabaseConfig.demoDataEnabled && parsed.scheme == 'https'
+          ? rawPath
+          : null;
+    }
+
+    final expectedPrefix = 'lessons/${lesson.id}/';
+    if (!rawPath.startsWith(expectedPrefix) ||
+        rawPath.contains('..') ||
+        rawPath.contains('?') ||
+        rawPath.contains('#')) {
+      return null;
+    }
+
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) return null;
+
+    try {
+      return await client.storage
+          .from('lesson-media')
+          .createSignedUrl(rawPath, 3600);
+    } catch (e) {
+      debugPrint('Authorized lesson media URL unavailable (${e.runtimeType}).');
+      return null;
+    }
+  }
+
   /// Administrator: Create a new Course
   Future<bool> createCourse(CourseModel course) async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
       _demoCourses.add(course);
       return true;
     }
@@ -658,6 +818,8 @@ class AcademicService {
       // model also contains local/demo progress fields and must not be sent.
       await client.from('courses').insert({
         'academic_level_id': course.academicLevelId,
+        if (course.academicYearId != null && course.academicYearId!.isNotEmpty)
+          'academic_year_id': course.academicYearId,
         'title': course.title,
         'description': course.description,
         'instructor': course.instructor,
@@ -678,6 +840,7 @@ class AcademicService {
   Future<String?> createLesson(LessonModel lesson) async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return null;
       final courseIdx = _demoCourses.indexWhere((c) => c.id == lesson.courseId);
       if (courseIdx != -1) {
         final updatedLessons = List<LessonModel>.from(
@@ -693,21 +856,25 @@ class AcademicService {
     try {
       // UUIDs and timestamps are generated by PostgreSQL. Exclude local-only
       // model fields and the client-generated demo ID.
-      final inserted = await client.from('lessons').insert({
-        'course_id': lesson.courseId,
-        'month_number': lesson.monthNumber,
-        'lesson_number': lesson.lessonNumber,
-        'title': lesson.title,
-        'description': lesson.description,
-        'content_type': lesson.contentType.toDbString(),
-        'content_text': lesson.contentText,
-        'storage_path': lesson.storagePath,
-        'external_url': lesson.externalUrl,
-        'duration': lesson.duration,
-        'publication_status': lesson.publicationStatus.toDbString(),
-        'published_at': lesson.publishedAt?.toIso8601String(),
-        'access_level': lesson.accessLevel.toDbString(),
-      }).select('id').single();
+      final inserted = await client
+          .from('lessons')
+          .insert({
+            'course_id': lesson.courseId,
+            'month_number': lesson.monthNumber,
+            'lesson_number': lesson.lessonNumber,
+            'title': lesson.title,
+            'description': lesson.description,
+            'content_type': lesson.contentType.toDbString(),
+            'content_text': lesson.contentText,
+            'storage_path': lesson.storagePath,
+            'external_url': lesson.externalUrl,
+            'duration': lesson.duration,
+            'publication_status': lesson.publicationStatus.toDbString(),
+            'published_at': lesson.publishedAt?.toIso8601String(),
+            'access_level': lesson.accessLevel.toDbString(),
+          })
+          .select('id')
+          .single();
       return inserted['id']?.toString();
     } catch (e) {
       debugPrint('⚠️ Error creating lesson: $e');
@@ -724,13 +891,23 @@ class AcademicService {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) return false;
     try {
-      final path = 'lessons/$lessonId/$fileName';
-      await client.storage.from('lesson-media').uploadBinary(
+      final safeFileName = fileName
+          .split(RegExp(r'[\\/]'))
+          .last
+          .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+      if (safeFileName.isEmpty || lessonId.isEmpty) return false;
+      final path = 'lessons/$lessonId/$safeFileName';
+      await client.storage
+          .from('lesson-media')
+          .uploadBinary(
             path,
             bytes,
             fileOptions: FileOptions(contentType: contentType, upsert: true),
           );
-      await client.from('lessons').update({'storage_path': path}).eq('id', lessonId);
+      await client
+          .from('lessons')
+          .update({'storage_path': path})
+          .eq('id', lessonId);
       return true;
     } catch (e) {
       debugPrint('⚠️ Error uploading lesson file: $e');
@@ -745,6 +922,7 @@ class AcademicService {
   ) async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
       for (int i = 0; i < _demoCourses.length; i++) {
         final course = _demoCourses[i];
         final lIdx = course.lessons.indexWhere((l) => l.id == lessonId);

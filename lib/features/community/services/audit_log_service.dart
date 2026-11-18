@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+
+import '../../../core/config/supabase_config.dart';
 import '../../../core/models/audit_log_model.dart';
 import '../../../core/models/user_model.dart';
 
@@ -6,12 +8,13 @@ class AuditLogService {
   static final AuditLogService _instance = AuditLogService._internal();
   factory AuditLogService() => _instance;
   AuditLogService._internal() {
-    _initializeDemoLogs();
+    if (SupabaseConfig.demoDataEnabled) _initializeDemoLogs();
   }
 
   final List<AuditLogModel> _logs = [];
 
-  List<AuditLogModel> get logs => List.unmodifiable(_logs);
+  List<AuditLogModel> get logs =>
+      SupabaseConfig.demoDataEnabled ? List.unmodifiable(_logs) : const [];
 
   void _initializeDemoLogs() {
     if (_logs.isNotEmpty) return;
@@ -66,7 +69,8 @@ class AuditLogService {
         entityId: 'rep_01',
         previousValue: 'pending',
         newValue: 'actionTaken',
-        reason: 'Yaada hin malle balleessuun akeekkachiisni barataaf kennameera.',
+        reason:
+            'Yaada hin malle balleessuun akeekkachiisni barataaf kennameera.',
         timestamp: now.subtract(const Duration(days: 3)),
       ),
     ]);
@@ -85,6 +89,7 @@ class AuditLogService {
     String? reason,
     Map<String, dynamic>? metadata,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) return;
     final entry = AuditLogModel(
       id: 'audit_${DateTime.now().millisecondsSinceEpoch}',
       userId: userId,
@@ -100,7 +105,9 @@ class AuditLogService {
       metadata: metadata,
     );
     _logs.insert(0, entry);
-    debugPrint('🔒 [AuditLogService] Recorded: $action on $entityType:$entityId by $userName');
+    debugPrint(
+      '🔒 [AuditLogService] Recorded: $action on $entityType:$entityId by $userName',
+    );
   }
 
   /// Get filtered logs for institutional oversight
@@ -109,11 +116,16 @@ class AuditLogService {
     String? entityTypeFilter,
     String? searchQuery,
   }) {
+    if (!SupabaseConfig.demoDataEnabled) return const [];
     return _logs.where((log) {
-      if (actionFilter != null && actionFilter.isNotEmpty && log.action != actionFilter) {
+      if (actionFilter != null &&
+          actionFilter.isNotEmpty &&
+          log.action != actionFilter) {
         return false;
       }
-      if (entityTypeFilter != null && entityTypeFilter.isNotEmpty && log.entityType != entityTypeFilter) {
+      if (entityTypeFilter != null &&
+          entityTypeFilter.isNotEmpty &&
+          log.entityType != entityTypeFilter) {
         return false;
       }
       if (searchQuery != null && searchQuery.isNotEmpty) {

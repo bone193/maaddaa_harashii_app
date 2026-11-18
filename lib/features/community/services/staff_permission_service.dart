@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/models/staff_permission_model.dart';
 import '../../../core/models/user_model.dart';
 import 'audit_log_service.dart';
@@ -8,7 +8,7 @@ class StaffPermissionService {
       StaffPermissionService._internal();
   factory StaffPermissionService() => _instance;
   StaffPermissionService._internal() {
-    _initializeDemoStaff();
+    if (SupabaseConfig.demoDataEnabled) _initializeDemoStaff();
   }
 
   final AuditLogService _auditLogService = AuditLogService();
@@ -82,6 +82,7 @@ class StaffPermissionService {
 
   /// Check whether a user has a specific permission
   bool hasPermission(String userId, StaffPermission permission) {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final staff = _staffList.firstWhere(
       (s) => s.id == userId,
       orElse: () => StaffMemberModel(
@@ -103,6 +104,7 @@ class StaffPermissionService {
     required Set<StaffPermission> newPermissions,
     required String reason,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final index = _staffList.indexWhere((s) => s.id == teacherId);
     if (index == -1) return false;
 
@@ -133,6 +135,7 @@ class StaffPermissionService {
     required String reason,
     String? reassignDraftsToTeacherId,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final index = _staffList.indexWhere((s) => s.id == teacherId);
     if (index == -1) return false;
 

@@ -5,8 +5,10 @@ import 'package:maaddaa_harashii_app/core/models/notification_preference_model.d
 import 'package:maaddaa_harashii_app/core/models/user_device_token_model.dart';
 import 'package:maaddaa_harashii_app/features/notifications/services/announcements_service.dart';
 import 'package:maaddaa_harashii_app/features/notifications/services/notifications_service.dart';
+import 'test_bootstrap.dart';
 
 void main() {
+  enableDemoFixturesForTest();
   group('Notification Model & Categories Tests', () {
     test('NotificationModel serializes and deserializes properly', () {
       final json = {

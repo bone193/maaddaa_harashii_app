@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/models/analytics_report_model.dart';
 import '../../../core/models/announcement_model.dart';
 import '../../../core/models/announcement_read_model.dart';
@@ -41,23 +42,38 @@ class AdminManagementProvider with ChangeNotifier {
   AdminOverviewModel? get overview => _overview;
 
   List<CommunityPostModel> get pendingCommunityApprovals =>
-      _communityService.getPendingApprovals();
+      _localDataAllowed ? _communityService.getPendingApprovals() : const [];
 
   List<CommunityPostModel> get allCommunityPosts =>
-      _communityService.allPosts;
+      _localDataAllowed ? _communityService.allPosts : const [];
 
-  List<StaffMemberModel> get staffList => _cloudStaff ?? _staffService.staffList;
+  bool get _localDataAllowed =>
+      SupabaseConfig.demoDataEnabled || SupabaseConfig.isBackendReady;
+
+  List<StaffMemberModel> get staffList =>
+      _cloudStaff ?? (SupabaseConfig.demoDataEnabled ? _staffService.staffList : const []);
 
   List<CommunityReportModel> get pendingReports =>
-      _moderationService.pendingReports;
+      _localDataAllowed ? _moderationService.pendingReports : const [];
 
   List<CommunityReportModel> get allReports =>
-      _moderationService.reports;
+      _localDataAllowed ? _moderationService.reports : const [];
 
   /// Load all admin data
   Future<void> loadDashboardData() async {
     _isLoading = true;
     notifyListeners();
+
+    if (!_localDataAllowed) {
+      _announcements = [];
+      _overview = null;
+      _cloudStaff = null;
+      _analyticsReport = null;
+      _auditLogs = [];
+      _isLoading = false;
+      notifyListeners();
+      return;
+    }
 
     _announcements = await _announcementsService.getAdminAnnouncements();
     _overview = await _overviewService.load();
@@ -78,6 +94,7 @@ class AdminManagementProvider with ChangeNotifier {
     required UserRole adminRole,
     String? notes,
   }) async {
+    if (!_localDataAllowed) return false;
     final success = await _communityService.approvePost(
       postId: postId,
       approverId: adminId,
@@ -98,6 +115,7 @@ class AdminManagementProvider with ChangeNotifier {
     required UserRole adminRole,
     required String reason,
   }) async {
+    if (!_localDataAllowed) return false;
     final success = await _communityService.rejectPost(
       postId: postId,
       reviewerId: adminId,
@@ -116,6 +134,7 @@ class AdminManagementProvider with ChangeNotifier {
     required String adminId,
     required String adminName,
   }) async {
+    if (!_localDataAllowed) return false;
     final res = await _communityService.togglePinPost(
       postId: postId,
       adminId: adminId,
@@ -131,6 +150,7 @@ class AdminManagementProvider with ChangeNotifier {
     required String adminName,
     required String reason,
   }) async {
+    if (!_localDataAllowed) return false;
     final res = await _communityService.removePost(
       postId: postId,
       adminId: adminId,
@@ -156,6 +176,7 @@ class AdminManagementProvider with ChangeNotifier {
     bool requiresAcknowledgement = false,
     DateTime? acknowledgementDeadline,
   }) async {
+    if (!_localDataAllowed) return null;
     final result = await _announcementsService.createAnnouncement(
       title: title,
       message: message,
@@ -173,18 +194,21 @@ class AdminManagementProvider with ChangeNotifier {
   }
 
   Future<bool> archiveAnnouncement(String id) async {
+    if (!_localDataAllowed) return false;
     final res = await _announcementsService.archiveAnnouncement(id);
     if (res) await loadDashboardData();
     return res;
   }
 
   Future<bool> reactivateAnnouncement(String id) async {
+    if (!_localDataAllowed) return false;
     final res = await _announcementsService.reactivateAnnouncement(id);
     if (res) await loadDashboardData();
     return res;
   }
 
   List<AnnouncementReadRecord> getAnnouncementReadRecords(String announcementId) {
+    if (!_localDataAllowed) return const [];
     return _announcementsService.getReadRecords(announcementId);
   }
 
@@ -197,6 +221,7 @@ class AdminManagementProvider with ChangeNotifier {
     required Set<StaffPermission> newPermissions,
     required String reason,
   }) async {
+    if (!_localDataAllowed) return false;
     final res = _cloudStaff != null
         ? await _teacherAdminService.savePermissions(
             teacherId: teacherId,
@@ -225,6 +250,7 @@ class AdminManagementProvider with ChangeNotifier {
     required String reason,
     String? reassignDraftsToTeacherId,
   }) async {
+    if (!_localDataAllowed) return false;
     final res = _cloudStaff != null
         ? await _teacherAdminService.setAccountStatus(
             teacherId: teacherId,
@@ -253,7 +279,7 @@ class AdminManagementProvider with ChangeNotifier {
     required String status,
     String? reason,
   }) async {
-    if (_cloudStaff == null) return false;
+    if (!_localDataAllowed || _cloudStaff == null) return false;
     final result = await _teacherAdminService.setVerification(
       teacherId: teacherId,
       adminId: adminId,
@@ -272,7 +298,7 @@ class AdminManagementProvider with ChangeNotifier {
     required String courseId,
     required String adminId,
   }) async {
-    if (_cloudStaff == null) return false;
+    if (!_localDataAllowed || _cloudStaff == null) return false;
     return _teacherAdminService.assignCourse(
       teacherId: teacherId,
       courseId: courseId,
@@ -294,6 +320,7 @@ class AdminManagementProvider with ChangeNotifier {
     required ModerationActionType action,
     required String notes,
   }) async {
+    if (!_localDataAllowed) return false;
     final res = await _moderationService.resolveReport(
       reportId: reportId,
       moderatorId: moderatorId,
@@ -315,6 +342,7 @@ class AdminManagementProvider with ChangeNotifier {
     required bool approveAppeal,
     required String adminNotes,
   }) async {
+    if (!_localDataAllowed) return false;
     final res = await _moderationService.resolveAppeal(
       reportId: reportId,
       adminId: adminId,
@@ -333,6 +361,7 @@ class AdminManagementProvider with ChangeNotifier {
     required String exporterName,
     required UserRole exporterRole,
   }) async {
+    if (!_localDataAllowed) return '';
     return _analyticsService.exportReportCsv(
       exporterId: exporterId,
       exporterName: exporterName,
@@ -345,6 +374,7 @@ class AdminManagementProvider with ChangeNotifier {
     required String exporterName,
     required UserRole exporterRole,
   }) async {
+    if (!_localDataAllowed) return '';
     return _analyticsService.exportReportPdf(
       exporterId: exporterId,
       exporterName: exporterName,
@@ -357,6 +387,7 @@ class AdminManagementProvider with ChangeNotifier {
     required String exporterName,
     required UserRole exporterRole,
   }) async {
+    if (!_localDataAllowed) return '';
     return _analyticsService.exportReportXlsx(
       exporterId: exporterId,
       exporterName: exporterName,
@@ -371,6 +402,11 @@ class AdminManagementProvider with ChangeNotifier {
     String? entityTypeFilter,
     String? searchQuery,
   }) {
+    if (!_localDataAllowed) {
+      _auditLogs = [];
+      notifyListeners();
+      return;
+    }
     _auditLogs = _auditLogService.getFilteredLogs(
       actionFilter: actionFilter,
       entityTypeFilter: entityTypeFilter,

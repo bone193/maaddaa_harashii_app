@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/models/content_block_model.dart';
 import '../../../core/models/lesson_model.dart';
+import '../../../core/widgets/auth_required_dialog.dart';
+import '../../../core/widgets/protected_content_gate.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../providers/courses_provider.dart';
 import '../services/download_service.dart';
@@ -39,7 +42,20 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
     _loadBookmark();
   }
 
+  Future<bool> _requireAuthenticated() async {
+    if (SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady) {
+      return true;
+    }
+    if (!context.read<AuthProvider>().isVisitor) return true;
+    await AuthRequiredDialog.show(context);
+    return false;
+  }
+
   void _loadBookmark() async {
+    if (context.read<AuthProvider>().isVisitor &&
+        !(SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady)) {
+      return;
+    }
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
     final progress = await _learningService.getLessonProgress(
       studentId: studentId,
@@ -53,6 +69,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
   }
 
   void _toggleBookmark() async {
+    if (!await _requireAuthenticated()) return;
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
     final newStatus = await _learningService.toggleBookmark(
       studentId: studentId,
@@ -78,6 +95,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
   }
 
   void _downloadText() async {
+    if (!await _requireAuthenticated()) return;
     final status = _downloadService.getStatus(widget.lesson.id, 'text');
     if (status == DownloadStatus.downloaded) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -121,6 +139,9 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.lesson.isAuthorized) {
+      return ProtectedContentGate(lessonTitle: widget.lesson.title);
+    }
     final coursesProv = context.watch<CoursesProvider>();
     final isCompleted = coursesProv.isLessonCompleted(widget.lesson.id);
     final downloadStatus = _downloadService.getStatus(widget.lesson.id, 'text');

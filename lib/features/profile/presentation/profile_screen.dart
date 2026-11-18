@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/preset_avatars.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/language_provider.dart';
 import '../../../core/models/student_profile_model.dart';
@@ -40,9 +41,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadIntroVideoPreference();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authProv = context.read<AuthProvider>();
-      final studentId = authProv.currentUser?.id ?? 'demo-student-id';
+      final studentId = authProv.currentUser?.id;
+      if (studentId == null && !SupabaseConfig.demoDataEnabled) return;
       context.read<ProfileProvider>().loadProfile(
-        studentId,
+        studentId ?? 'demo-student-id',
         authProv.currentProfile,
       );
     });
@@ -278,15 +280,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
         profileProv.profile ??
         authProv.currentProfile ??
         StudentProfileModel(
-          id: user?.id ?? 'demo-student-id',
-          fullName: user?.fullName ?? 'Barataa',
-          phoneNumber: user?.phoneNumber ?? '+251911223344',
-          studentIdNumber: user?.studentIdNumber ?? 'MH-2026-0001',
-          accountStatus: 'Active',
+          id: user?.id ?? '',
+          fullName: user?.fullName ?? '',
+          phoneNumber: user?.phoneNumber ?? '',
+          studentIdNumber: user?.studentIdNumber ?? '',
+          accountStatus: user == null ? 'Unknown' : 'Active',
           avatarPreset: 'avatar_student_green',
-          kebeleName: 'Ganda 01 (Tuula Magaalaa)',
-          villageName: 'Mandhee A',
-          academicLevelName: 'Sadarkaa 1ffaa - Bu\'uura',
+          kebeleName: '',
+          villageName: '',
+          academicLevelName: '',
         );
 
     final isSubscribed = user?.isSubscribed ?? false;

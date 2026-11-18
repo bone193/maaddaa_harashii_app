@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/exam_model.dart';
 import '../../../core/models/user_model.dart';
@@ -31,9 +32,13 @@ class _ExamsListScreenState extends State<ExamsListScreen>
     _tabController = TabController(length: 3, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authProv = context.read<AuthProvider>();
-      final studentId = authProv.currentUser?.id ?? 'demo-student-id';
       context.read<ExamProvider>().loadExams();
-      context.read<ExamProvider>().loadStudentAttempts(studentId);
+      final studentId = authProv.currentUser?.id;
+      if (studentId != null || SupabaseConfig.demoDataEnabled) {
+        context.read<ExamProvider>().loadStudentAttempts(
+          studentId ?? 'demo-student-id',
+        );
+      }
     });
   }
 
@@ -293,9 +298,14 @@ class _ExamsListScreenState extends State<ExamsListScreen>
                               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                             ),
                             onPressed: () {
+                              if (user == null &&
+                                  !SupabaseConfig.demoDataEnabled) {
+                                return;
+                              }
                               examProv.startExam(
                                 exam: exam,
-                                studentId: user?.id ?? 'demo-student-id',
+                                studentId:
+                                    user?.id ?? 'demo-student-id',
                                 studentName: user?.fullName ?? 'Barataa',
                               );
                               Navigator.of(context).push(
@@ -320,6 +330,10 @@ class _ExamsListScreenState extends State<ExamsListScreen>
                               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
                             ),
                             onPressed: () {
+                              if (user == null &&
+                                  !SupabaseConfig.demoDataEnabled) {
+                                return;
+                              }
                               Navigator.of(context).push(
                                 MaterialPageRoute(
                                   builder: (_) => ExamAttemptsHistoryScreen(
@@ -497,6 +511,10 @@ class _ExamsListScreenState extends State<ExamsListScreen>
                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                         ),
                         onPressed: () {
+                          if (user == null &&
+                              !SupabaseConfig.demoDataEnabled) {
+                            return;
+                          }
                           examProv.startExam(
                             exam: exam,
                             studentId: user?.id ?? 'demo-student-id',

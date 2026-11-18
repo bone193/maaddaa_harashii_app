@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../core/config/supabase_config.dart';
 import '../../../core/models/announcement_model.dart';
 import '../../../core/models/announcement_read_model.dart';
@@ -50,6 +51,10 @@ class AnnouncementsService {
     required String studentName,
     String? academicLevelName,
   }) async {
+    if ((!SupabaseConfig.isConfigured || _client == null) &&
+        !SupabaseConfig.demoDataEnabled) {
+      return;
+    }
     final alreadyRead = _readRecords.any(
       (r) => r.announcementId == announcementId && r.studentId == studentId,
     );
@@ -79,6 +84,10 @@ class AnnouncementsService {
     required String studentId,
     required String studentName,
   }) async {
+    if ((!SupabaseConfig.isConfigured || _client == null) &&
+        !SupabaseConfig.demoDataEnabled) {
+      return false;
+    }
     final idx = _readRecords.indexWhere(
       (r) => r.announcementId == announcementId && r.studentId == studentId,
     );
@@ -128,6 +137,10 @@ class AnnouncementsService {
 
   /// Get read records for tracking by Admin / Teacher
   List<AnnouncementReadRecord> getReadRecords(String announcementId) {
+    if ((!SupabaseConfig.isConfigured || _client == null) &&
+        !SupabaseConfig.demoDataEnabled) {
+      return [];
+    }
     return _readRecords
         .where((r) => r.announcementId == announcementId)
         .toList();
@@ -135,6 +148,10 @@ class AnnouncementsService {
 
   /// Reactivate an expired or archived announcement
   Future<bool> reactivateAnnouncement(String announcementId) async {
+    if ((!SupabaseConfig.isConfigured || _client == null) &&
+        !SupabaseConfig.demoDataEnabled) {
+      return false;
+    }
     final idx = _demoAnnouncements.indexWhere((a) => a.id == announcementId);
     if (idx != -1) {
       _demoAnnouncements[idx] = _demoAnnouncements[idx].copyWith(
@@ -155,7 +172,10 @@ class AnnouncementsService {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
-      return _demoAnnouncements.where((a) => a.status == AnnouncementStatus.published).toList();
+      if (!SupabaseConfig.demoDataEnabled) return [];
+      return _demoAnnouncements
+          .where((a) => a.status == AnnouncementStatus.published)
+          .toList();
     }
 
     try {
@@ -197,6 +217,7 @@ class AnnouncementsService {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return [];
       return _demoAnnouncements;
     }
 
@@ -229,6 +250,7 @@ class AnnouncementsService {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return null;
       final model = AnnouncementModel(
         id: 'announcement-${DateTime.now().millisecondsSinceEpoch}',
         title: title,
@@ -239,7 +261,9 @@ class AnnouncementsService {
         audienceReferenceName: audienceReferenceName,
         status: status,
         scheduledAt: scheduledAt,
-        publishedAt: status == AnnouncementStatus.published ? DateTime.now() : null,
+        publishedAt: status == AnnouncementStatus.published
+            ? DateTime.now()
+            : null,
         createdAt: DateTime.now(),
       );
       _demoAnnouncements.insert(0, model);
@@ -284,6 +308,7 @@ class AnnouncementsService {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
       final idx = _demoAnnouncements.indexWhere((a) => a.id == announcementId);
       if (idx != -1) {
         _demoAnnouncements[idx] = _demoAnnouncements[idx].copyWith(
@@ -296,22 +321,16 @@ class AnnouncementsService {
 
     try {
       // Call PostgreSQL function `public.broadcast_announcement`
-      await client.rpc('broadcast_announcement', params: {
-        'p_announcement_id': announcementId,
-      });
+      await client.rpc(
+        'broadcast_announcement',
+        params: {'p_announcement_id': announcementId},
+      );
       return true;
     } catch (e) {
       debugPrint('❌ [AnnouncementsService] Broadcast error: $e');
-      // Fallback update status if RPC fails
-      try {
-        await client.from('announcements').update({
-          'status': 'published',
-          'published_at': DateTime.now().toIso8601String(),
-        }).eq('id', announcementId);
-        return true;
-      } catch (_) {
-        return false;
-      }
+      // Publication must remain server-authoritative; do not bypass the RPC
+      // with a direct client update after an authorization failure.
+      return false;
     }
   }
 
@@ -320,6 +339,7 @@ class AnnouncementsService {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
       final idx = _demoAnnouncements.indexWhere((a) => a.id == announcementId);
       if (idx != -1) {
         _demoAnnouncements[idx] = _demoAnnouncements[idx].copyWith(
@@ -330,9 +350,10 @@ class AnnouncementsService {
     }
 
     try {
-      await client.from('announcements').update({
-        'status': 'archived',
-      }).eq('id', announcementId);
+      await client
+          .from('announcements')
+          .update({'status': 'archived'})
+          .eq('id', announcementId);
       return true;
     } catch (e) {
       debugPrint('❌ [AnnouncementsService] Archive error: $e');
@@ -345,6 +366,7 @@ class AnnouncementsService {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
       _demoAnnouncements.removeWhere((a) => a.id == announcementId);
       return true;
     }
@@ -363,8 +385,7 @@ class AnnouncementsService {
     AnnouncementModel(
       id: 'demo-anc-1',
       title: 'Baga Ganna Haaraa Ittiin Isin Gahe!',
-      message:
-          'Darsiin Aqiidaa fi Fiqhii ji\'a haaraa barattoota kaffaltii mirkaneeffatan hundaaf banameera. Qophii gahaa godhaa.',
+      message: 'Darsiin Aqiidaa fi Fiqhii ji\'a haaraa barattoota kaffaltii mirkaneeffatan hundaaf banameera. Qophii gahaa godhaa.',
       createdBy: 'admin-001',
       audienceType: AnnouncementAudienceType.all,
       status: AnnouncementStatus.published,
@@ -374,8 +395,7 @@ class AnnouncementsService {
     AnnouncementModel(
       id: 'demo-anc-2',
       title: 'Qormaata Semisteera 1ffaa',
-      message:
-          'Qormaanni Sadarkaa 1ffaa fi 2ffaa torban dhufu eegala. Qabxii fi darsiiwwan hordofaa.',
+      message: 'Qormaanni Sadarkaa 1ffaa fi 2ffaa torban dhufu eegala. Qabxii fi darsiiwwan hordofaa.',
       createdBy: 'admin-001',
       audienceType: AnnouncementAudienceType.academicLevel,
       audienceReferenceId: 'lvl1',
@@ -387,8 +407,7 @@ class AnnouncementsService {
     AnnouncementModel(
       id: 'demo-anc-3',
       title: 'Sagantaa Deebii Gaaffilee Barsiisaa',
-      message:
-          'Sheekh Daawud Mohammed Shune gaaffilee barattoonni ergan hundaaf deebii kennaniiru.',
+      message: 'Sheekh Daawud Mohammed Shune gaaffilee barattoonni ergan hundaaf deebii kennaniiru.',
       createdBy: 'admin-001',
       audienceType: AnnouncementAudienceType.all,
       status: AnnouncementStatus.published,

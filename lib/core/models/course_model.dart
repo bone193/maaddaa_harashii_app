@@ -3,6 +3,10 @@ import 'lesson_model.dart';
 class CourseModel {
   final String id;
   final String academicLevelId;
+  /// Stable database identity for the academic year assigned to this course.
+  /// Kept nullable so older course rows that only have `academic_year` remain
+  /// readable while the database rollout is being reconciled.
+  final String? academicYearId;
   final String title;
   final String instructor;
   final String description;
@@ -22,6 +26,7 @@ class CourseModel {
   CourseModel({
     required this.id,
     this.academicLevelId = '',
+    this.academicYearId,
     required this.title,
     required this.instructor,
     required this.description,
@@ -80,6 +85,7 @@ class CourseModel {
   CourseModel copyWith({
     String? id,
     String? academicLevelId,
+    String? academicYearId,
     String? title,
     String? instructor,
     String? description,
@@ -96,6 +102,7 @@ class CourseModel {
     return CourseModel(
       id: id ?? this.id,
       academicLevelId: academicLevelId ?? this.academicLevelId,
+      academicYearId: academicYearId ?? this.academicYearId,
       title: title ?? this.title,
       instructor: instructor ?? this.instructor,
       description: description ?? this.description,
@@ -117,6 +124,8 @@ class CourseModel {
       academicLevelId: json['academic_level_id']?.toString() ??
           json['academicLevelId']?.toString() ??
           '',
+      academicYearId: json['academic_year_id']?.toString() ??
+          json['academicYearId']?.toString(),
       title: json['title'] as String? ?? '',
       instructor:
           json['instructor'] as String? ?? 'Sheikh Dawid Mohammed Shune',
@@ -147,6 +156,7 @@ class CourseModel {
     return {
       'id': id,
       'academic_level_id': academicLevelId,
+      if (academicYearId != null) 'academic_year_id': academicYearId,
       'title': title,
       'instructor': instructor,
       'description': description,

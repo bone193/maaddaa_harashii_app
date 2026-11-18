@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/language_provider.dart';
 import '../../../core/models/announcement_model.dart';
@@ -40,7 +41,10 @@ class _UnifiedAdminDashboardScreenState
     super.initState();
     _tabController = TabController(length: 6, vsync: this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AdminManagementProvider>().loadDashboardData();
+      final user = context.read<AuthProvider>().currentUser;
+      if (user?.role == UserRole.admin || SupabaseConfig.demoDataEnabled) {
+        context.read<AdminManagementProvider>().loadDashboardData();
+      }
     });
   }
 
@@ -261,6 +265,25 @@ class _UnifiedAdminDashboardScreenState
     final adminProv = context.watch<AdminManagementProvider>();
     final authProv = context.watch<AuthProvider>();
     final user = authProv.currentUser;
+
+    if (user?.role != UserRole.admin && !SupabaseConfig.demoDataEnabled) {
+      return Scaffold(
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF0F172A),
+          foregroundColor: Colors.white,
+          title: Text(loc.translate('unifiedAdminDashboardTitle')),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              loc.translate('accessDeniedAdmin'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
 
     return Directionality(
       textDirection: langProv.textDirection,

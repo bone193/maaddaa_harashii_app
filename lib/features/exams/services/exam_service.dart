@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../core/config/supabase_config.dart';
 import '../../../core/models/exam_model.dart';
 import '../../../core/models/notification_model.dart';
@@ -22,7 +23,9 @@ class ExamService {
       MockExamInitialData.generateInitialQuestionBank();
 
   ExamService() {
-    // Seed initial demo student attempts so history and rankings are immediately visible
+    if (!SupabaseConfig.demoDataEnabled) return;
+
+    // Seed initial demo student attempts only for explicit local fixtures.
     _attempts.add(
       ExamAttemptModel(
         id: 'attempt_seed_01',
@@ -34,7 +37,9 @@ class ExamService {
         examType: ExamType.mock,
         attemptNumber: 1,
         startedAt: DateTime.now().subtract(const Duration(days: 3, hours: 2)),
-        submittedAt: DateTime.now().subtract(const Duration(days: 3, hours: 1, minutes: 48)),
+        submittedAt: DateTime.now().subtract(
+          const Duration(days: 3, hours: 1, minutes: 48),
+        ),
         score: 8,
         totalPossible: 10,
         isPassed: true,
@@ -61,7 +66,9 @@ class ExamService {
         examType: ExamType.officialMonthly,
         attemptNumber: 1,
         startedAt: DateTime.now().subtract(const Duration(days: 1)),
-        submittedAt: DateTime.now().subtract(const Duration(days: 1, minutes: 25)),
+        submittedAt: DateTime.now().subtract(
+          const Duration(days: 1, minutes: 25),
+        ),
         score: 42,
         totalPossible: 50,
         isPassed: true,
@@ -69,8 +76,7 @@ class ExamService {
         incorrectCount: 0,
         unansweredCount: 0,
         status: AttemptStatus.resultsPublished,
-        teacherFeedback:
-            'Masha Allah, hubannoo gaarii qabda. Qabxii barreeffamaa irratti yaada qulqulluu kenniteetta. Itti fufi!',
+        teacherFeedback: 'Masha Allah, hubannoo gaarii qabda. Qabxii barreeffamaa irratti yaada qulqulluu kenniteetta. Itti fufi!',
         gradedBy: 'teacher_dawid',
         gradedAt: DateTime.now().subtract(const Duration(hours: 12)),
         rank: 1,
@@ -86,7 +92,9 @@ class ExamService {
     final client = _client;
     if (SupabaseConfig.isConfigured && client != null) {
       try {
-        var query = client.from('exams').select('*, questions:exam_questions(*)');
+        var query = client
+            .from('exams')
+            .select('*, questions:exam_questions(*)');
         if (type != null) {
           query = query.eq('type', type.name);
         }
@@ -101,6 +109,7 @@ class ExamService {
       }
     }
 
+    if (!SupabaseConfig.demoDataEnabled) return const [];
     if (type == null) return List.unmodifiable(_exams);
     return _exams.where((e) => e.type == type).toList();
   }
@@ -124,6 +133,8 @@ class ExamService {
       return null;
     }
 
+    if (!SupabaseConfig.demoDataEnabled) return null;
+
     try {
       return _exams.firstWhere((e) => e.id == id);
     } catch (_) {
@@ -142,6 +153,10 @@ class ExamService {
     required Map<String, StudentAnswerModel> answers,
     required DateTime startedAt,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled && !SupabaseConfig.isConfigured) {
+      throw StateError('Mock exam submission requires an available backend.');
+    }
+
     final submittedAt = DateTime.now();
 
     int correctCount = 0;
@@ -162,7 +177,9 @@ class ExamService {
           marksAwarded: 0,
         );
         if (question.chapterOrLesson != null &&
-            !learningRecommendations.contains('Qoradhu: ${question.chapterOrLesson}')) {
+            !learningRecommendations.contains(
+              'Qoradhu: ${question.chapterOrLesson}',
+            )) {
           learningRecommendations.add('Qoradhu: ${question.chapterOrLesson}');
         }
         continue;
@@ -210,7 +227,9 @@ class ExamService {
         ? exam.totalMarks
         : exam.questions.fold<int>(0, (s, q) => s + q.marks);
 
-    final percentage = totalPossible > 0 ? (marksObtained / totalPossible) * 100 : 0.0;
+    final percentage = totalPossible > 0
+        ? (marksObtained / totalPossible) * 100
+        : 0.0;
     final isPassed = percentage >= exam.passingScore;
 
     // Determine attempt number for this student & exam
@@ -242,17 +261,20 @@ class ExamService {
       rank: 1,
     );
 
-    // Save locally
-    _attempts.insert(0, attempt);
-
-    // Persist to Supabase if configured
+    // Persist to Supabase if configured. Cloud failures must not be reported as
+    // a successful locally-created attempt.
     final client = _client;
-    if (SupabaseConfig.isConfigured && client != null) {
+    if (SupabaseConfig.isConfigured) {
+      if (client == null) {
+        throw StateError('Mock exam backend is unavailable.');
+      }
       try {
         await client.from('exam_attempts').insert(attempt.toJson());
       } catch (e) {
-        debugPrint('⚠️ [ExamService] Supabase insert mock attempt error: $e');
+        throw StateError('Mock exam could not be saved to the backend.');
       }
+    } else {
+      _attempts.insert(0, attempt);
     }
 
     // In-app notification confirming completion
@@ -280,6 +302,12 @@ class ExamService {
     required Map<String, StudentAnswerModel> answers,
     required DateTime startedAt,
   }) async {
+    if (!SupabaseConfig.demoDataEnabled && !SupabaseConfig.isConfigured) {
+      throw StateError(
+        'Official exam submission requires an available backend.',
+      );
+    }
+
     final submittedAt = DateTime.now();
 
     int correctCount = 0;
@@ -359,18 +387,23 @@ class ExamService {
       incorrectCount: incorrectCount,
       unansweredCount: unansweredCount,
       status: initialStatus,
-      learningRecommendations: const ['Qabxiin barreeffamaa barsiisaan ilaabamaa jira.'],
+      learningRecommendations: const [
+        'Qabxiin barreeffamaa barsiisaan ilaabamaa jira.',
+      ],
     );
 
-    _attempts.insert(0, attempt);
-
     final client = _client;
-    if (SupabaseConfig.isConfigured && client != null) {
+    if (SupabaseConfig.isConfigured) {
+      if (client == null) {
+        throw StateError('Official exam backend is unavailable.');
+      }
       try {
         await client.from('exam_attempts').insert(attempt.toJson());
       } catch (e) {
-        debugPrint('⚠️ [ExamService] Supabase insert official attempt error: $e');
+        throw StateError('Official exam could not be saved to the backend.');
       }
+    } else {
+      _attempts.insert(0, attempt);
     }
 
     try {
@@ -399,7 +432,10 @@ class ExamService {
     final client = _client;
     if (SupabaseConfig.isConfigured && client != null) {
       try {
-        var query = client.from('exam_attempts').select().eq('student_id', studentId);
+        var query = client
+            .from('exam_attempts')
+            .select()
+            .eq('student_id', studentId);
         if (examId != null) query = query.eq('exam_id', examId);
         if (examType != null) query = query.eq('exam_type', examType.name);
         final res = await query.order('started_at', ascending: false);
@@ -412,6 +448,8 @@ class ExamService {
       }
       return const [];
     }
+
+    if (!SupabaseConfig.demoDataEnabled) return const [];
 
     return _attempts.where((a) {
       if (a.studentId != studentId) return false;
@@ -449,13 +487,16 @@ class ExamService {
       return const [];
     }
 
+    if (!SupabaseConfig.demoDataEnabled) return const [];
+
     return _questionBank.where((q) {
       if (courseId != null && q.courseId != courseId) return false;
       if (type != null && q.questionType != type) return false;
       if (difficulty != null && q.difficulty != difficulty) return false;
       if (query != null && query.trim().isNotEmpty) {
         final qLower = query.toLowerCase();
-        final match = q.questionText.toLowerCase().contains(qLower) ||
+        final match =
+            q.questionText.toLowerCase().contains(qLower) ||
             q.subjectTopic.toLowerCase().contains(qLower);
         if (!match) return false;
       }
@@ -474,6 +515,7 @@ class ExamService {
         return false;
       }
     }
+    if (!SupabaseConfig.demoDataEnabled) return false;
     _questionBank.insert(0, question);
     return true;
   }
@@ -482,13 +524,17 @@ class ExamService {
     final client = _client;
     if (SupabaseConfig.isConfigured && client != null) {
       try {
-        await client.from('question_bank').update(question.toJson()).eq('id', question.id);
+        await client
+            .from('question_bank')
+            .update(question.toJson())
+            .eq('id', question.id);
         return true;
       } catch (e) {
         debugPrint('⚠️ [ExamService] Supabase updateQuestionInBank error: $e');
         return false;
       }
     }
+    if (!SupabaseConfig.demoDataEnabled) return false;
     final idx = _questionBank.indexWhere((q) => q.id == question.id);
     if (idx != -1) _questionBank[idx] = question;
     return true;
@@ -501,10 +547,13 @@ class ExamService {
         await client.from('question_bank').delete().eq('id', questionId);
         return true;
       } catch (e) {
-        debugPrint('⚠️ [ExamService] Supabase deleteQuestionFromBank error: $e');
+        debugPrint(
+          '⚠️ [ExamService] Supabase deleteQuestionFromBank error: $e',
+        );
         return false;
       }
     }
+    if (!SupabaseConfig.demoDataEnabled) return false;
     _questionBank.removeWhere((q) => q.id == questionId);
     return true;
   }
@@ -513,7 +562,9 @@ class ExamService {
   // TEACHER GRADING QUEUE
   // ==============================================================
 
-  Future<List<ExamAttemptModel>> getPendingGradingAttempts({String? courseId}) async {
+  Future<List<ExamAttemptModel>> getPendingGradingAttempts({
+    String? courseId,
+  }) async {
     final client = _client;
     if (SupabaseConfig.isConfigured && client != null) {
       try {
@@ -527,10 +578,14 @@ class ExamService {
         }
         return const [];
       } catch (e) {
-        debugPrint('⚠️ [ExamService] Supabase getPendingGradingAttempts error: $e');
+        debugPrint(
+          '⚠️ [ExamService] Supabase getPendingGradingAttempts error: $e',
+        );
         return const [];
       }
     }
+
+    if (!SupabaseConfig.demoDataEnabled) return const [];
 
     return _attempts
         .where((a) => a.status == AttemptStatus.awaitingTeacherGrading)
@@ -550,11 +605,15 @@ class ExamService {
       // attempt when the remote record is unavailable.
       return false;
     }
+    if (!SupabaseConfig.demoDataEnabled) return false;
+
     final idx = _attempts.indexWhere((a) => a.id == attemptId);
     if (idx == -1) return false;
 
     final current = _attempts[idx];
-    final updatedAnswers = Map<String, StudentAnswerModel>.from(current.answers);
+    final updatedAnswers = Map<String, StudentAnswerModel>.from(
+      current.answers,
+    );
 
     int totalScore = 0;
     updatedAnswers.forEach((qId, ans) {

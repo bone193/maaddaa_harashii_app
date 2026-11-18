@@ -18,7 +18,11 @@ import 'deggersa_screen.dart';
 import 'home_dashboard_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
-  const MainNavigationScreen({super.key});
+  /// Keeps the visitor route student-facing even if an old authenticated
+  /// session is restored while the route is being opened.
+  final bool guestOnly;
+
+  const MainNavigationScreen({super.key, this.guestOnly = false});
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -99,6 +103,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final langProv = context.watch<LanguageProvider>();
     final loc = AppLocalizations.of(context);
     final authProv = context.watch<AuthProvider>();
+    final isGuestView = widget.guestOnly || authProv.isVisitor;
     final user = authProv.currentUser;
     final profileProv = context.watch<ProfileProvider>();
     final notifProv = context.watch<NotificationsProvider>();
@@ -132,11 +137,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     // 5 Destinations: 1. Fuula Ijo, 2. Koorsoota, 3. Deggersa, 4. Beeksisa, 5. Profaayilii
     final screens = [
       HomeDashboardScreen(
+        guestOnly: isGuestView,
         onNavigateTab: (idx) => setState(() => _currentIndex = idx),
       ),
-      const CoursesListScreen(),
+      CoursesListScreen(guestOnly: isGuestView),
       const DeggersaScreen(),
-      const BeeksisaScreen(),
+      BeeksisaScreen(guestOnly: isGuestView),
       const ProfileScreen(),
     ];
 

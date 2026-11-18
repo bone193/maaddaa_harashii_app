@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../core/config/supabase_config.dart';
 import '../../../core/models/notification_model.dart';
 
@@ -18,6 +19,7 @@ class NotificationsService {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return [];
       return _getDemoNotifications(
         category: category,
         unreadOnly: unreadOnly,
@@ -61,6 +63,7 @@ class NotificationsService {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return 0;
       return _demoNotifications.where((n) => !n.isRead).length;
     }
 
@@ -83,6 +86,7 @@ class NotificationsService {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
       final idx = _demoNotifications.indexWhere((n) => n.id == notificationId);
       if (idx != -1) {
         _demoNotifications[idx] = _demoNotifications[idx].copyWith(
@@ -94,10 +98,13 @@ class NotificationsService {
     }
 
     try {
-      await client.from('notifications').update({
-        'is_read': true,
-        'read_at': DateTime.now().toIso8601String(),
-      }).eq('id', notificationId);
+      await client
+          .from('notifications')
+          .update({
+            'is_read': true,
+            'read_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', notificationId);
       return true;
     } catch (e) {
       debugPrint('❌ [NotificationsService] Failed to mark as read: $e');
@@ -110,6 +117,7 @@ class NotificationsService {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
       for (int i = 0; i < _demoNotifications.length; i++) {
         _demoNotifications[i] = _demoNotifications[i].copyWith(
           isRead: true,
@@ -120,10 +128,14 @@ class NotificationsService {
     }
 
     try {
-      await client.from('notifications').update({
-        'is_read': true,
-        'read_at': DateTime.now().toIso8601String(),
-      }).eq('recipient_user_id', userId).eq('is_read', false);
+      await client
+          .from('notifications')
+          .update({
+            'is_read': true,
+            'read_at': DateTime.now().toIso8601String(),
+          })
+          .eq('recipient_user_id', userId)
+          .eq('is_read', false);
       return true;
     } catch (e) {
       debugPrint('❌ [NotificationsService] Failed to mark all as read: $e');
@@ -136,6 +148,7 @@ class NotificationsService {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
       _demoNotifications.removeWhere((n) => n.id == notificationId);
       return true;
     }
@@ -161,6 +174,7 @@ class NotificationsService {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
       final newNotif = NotificationModel(
         id: 'notif-${DateTime.now().millisecondsSinceEpoch}',
         recipientUserId: recipientUserId,
@@ -227,7 +241,9 @@ class NotificationsService {
           )
           .subscribe();
 
-      debugPrint('📡 [NotificationsService] Subscribed to Realtime notifications for $userId');
+      debugPrint(
+        '📡 [NotificationsService] Subscribed to Realtime notifications for $userId',
+      );
     } catch (e) {
       debugPrint('⚠️ [NotificationsService] Realtime subscription error: $e');
     }
@@ -239,7 +255,9 @@ class NotificationsService {
       try {
         _client?.removeChannel(_realtimeChannel!);
         _realtimeChannel = null;
-        debugPrint('🔌 [NotificationsService] Unsubscribed from Realtime notifications');
+        debugPrint(
+          '🔌 [NotificationsService] Unsubscribed from Realtime notifications',
+        );
       } catch (_) {}
     }
   }
@@ -250,8 +268,7 @@ class NotificationsService {
       id: 'demo-notif-1',
       recipientUserId: 'student_001',
       title: 'Deebii Gaaffii: Sheekh Daawud Mohammed Shune',
-      message:
-          'Gaaffii keessan kan waa\'ee "Bu\'uuraalee Tawhiidaa" irratti dhiheessitaniif deebiin kennameera. Seenaa ilaalaa.',
+      message: 'Gaaffii keessan kan waa\'ee "Bu\'uuraalee Tawhiidaa" irratti dhiheessitaniif deebiin kennameera. Seenaa ilaalaa.',
       category: NotificationCategory.qaReply,
       relatedEntityType: 'question',
       relatedEntityId: 'q-101',
@@ -262,8 +279,7 @@ class NotificationsService {
       id: 'demo-notif-2',
       recipientUserId: 'student_001',
       title: 'Barnoota Haaraa: Darsii Fiqhii Kutaa 4ffaa',
-      message:
-          'Koorsoota keessatti darsiin "Sharxiiwwan Salaataa" jedhu barattoota Sadarkaa 1ffaaf banameera.',
+      message: 'Koorsoota keessatti darsiin "Sharxiiwwan Salaataa" jedhu barattoota Sadarkaa 1ffaaf banameera.',
       category: NotificationCategory.learningMaterial,
       relatedEntityType: 'course',
       relatedEntityId: 'c-201',
@@ -274,8 +290,7 @@ class NotificationsService {
       id: 'demo-notif-3',
       recipientUserId: 'student_001',
       title: 'Qormaata Semisteera 1ffaa',
-      message:
-          'Qormaanni Fiqhii fi Seenaa Islaamaa Guyyaa Dilbata dhufu sa\'aatii 3:00 irratti eegala. Qophii godhaa.',
+      message: 'Qormaanni Fiqhii fi Seenaa Islaamaa Guyyaa Dilbata dhufu sa\'aatii 3:00 irratti eegala. Qophii godhaa.',
       category: NotificationCategory.examMeeting,
       relatedEntityType: 'exam',
       relatedEntityId: 'ex-301',
@@ -286,8 +301,7 @@ class NotificationsService {
       id: 'demo-notif-4',
       recipientUserId: 'student_001',
       title: 'Kaffaltii Mirkanaa\'e (Payment Approved)',
-      message:
-          'Kaffaltiin waggaa 500 ETB milkaa\'inaan mirkanaa\'ee miseensummaan keessan guyyaa 365\'f haaromeera.',
+      message: 'Kaffaltiin waggaa 500 ETB milkaa\'inaan mirkanaa\'ee miseensummaan keessan guyyaa 365\'f haaromeera.',
       category: NotificationCategory.payment,
       relatedEntityType: 'payment',
       relatedEntityId: 'sub-401',
@@ -299,8 +313,7 @@ class NotificationsService {
       id: 'demo-notif-5',
       recipientUserId: 'student_001',
       title: 'Beeksisa Dhaabbataa: Baga Ganna Haaraa Geessan',
-      message:
-          'Sagantaan barnoota amantii Islaamaa MAADDAA HARAASHII SHEEKH ADAM TUULA barattoota hundaaf banameera.',
+      message: 'Sagantaan barnoota amantii Islaamaa MAADDAA HARAASHII SHEEKH ADAM TUULA barattoota hundaaf banameera.',
       category: NotificationCategory.announcement,
       relatedEntityType: 'announcement',
       relatedEntityId: 'anc-501',
@@ -328,7 +341,9 @@ class NotificationsService {
 
     final from = (page - 1) * pageSize;
     if (from >= filtered.length) return [];
-    final to = (from + pageSize > filtered.length) ? filtered.length : from + pageSize;
+    final to = (from + pageSize > filtered.length)
+        ? filtered.length
+        : from + pageSize;
     return filtered.sublist(from, to);
   }
 }

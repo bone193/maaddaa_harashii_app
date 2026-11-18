@@ -162,11 +162,10 @@ class LessonModel {
   }
 
   // Backward compatibility getters
-  String get audioUrl =>
-      audioStorageUrl ??
-      storagePath ??
-      externalUrl ??
-      'https://audio.maaddaaharashii.org/lesson_$id.mp3';
+  /// Returns only a server-provided media source. There is deliberately no
+  /// client-generated fallback URL because it could bypass lesson
+  /// authorization for an otherwise protected lesson.
+  String? get audioUrl => audioStorageUrl ?? storagePath ?? externalUrl;
 
   String? get pdfUrl =>
       pdfStorageUrl ??

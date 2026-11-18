@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import 'dart:typed_data';
+
 import '../../../core/models/academic_level_model.dart';
 import '../../../core/models/course_model.dart';
 import '../../../core/models/lesson_model.dart';
@@ -17,6 +19,8 @@ class CoursesProvider with ChangeNotifier {
   bool _isLoading = false;
   bool _isOffline = false;
   String? _currentAcademicLevelId;
+  String? _currentAcademicYearId;
+  String? _currentAcademicYearName;
   String _selectedAcademicYear = '2026/2027';
   int _selectedMonth = 1;
   String? _errorMessage;
@@ -30,12 +34,16 @@ class CoursesProvider with ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get isOffline => _isOffline;
   String? get currentAcademicLevelId => _currentAcademicLevelId;
+  String? get currentAcademicYearId => _currentAcademicYearId;
+  String? get currentAcademicYearName => _currentAcademicYearName;
   String get selectedAcademicYear => _selectedAcademicYear;
   int get selectedMonth => _selectedMonth;
   String? get errorMessage => _errorMessage;
 
   CoursesProvider() {
-    loadAcademicData();
+    // Before authentication is restored, expose only public-free metadata.
+    // Authenticated students/admins reload with their own authorized scope.
+    loadAcademicData(publicOnly: true);
   }
 
   void setOfflineMode(bool offline) {
@@ -51,10 +59,16 @@ class CoursesProvider with ChangeNotifier {
   /// Initial load or reload for a student's registered academic level
   Future<void> loadAcademicData({
     String? academicLevelId,
+    String? academicYearId,
+    String? academicYearName,
+    bool requireAcademicYear = false,
+    bool publicOnly = false,
     bool isAdmin = false,
   }) async {
     _isLoading = true;
     _currentAcademicLevelId = academicLevelId;
+    _currentAcademicYearId = academicYearId;
+    _currentAcademicYearName = academicYearName;
     _errorMessage = null;
     notifyListeners();
 
@@ -62,6 +76,10 @@ class CoursesProvider with ChangeNotifier {
       _academicLevels = await _academicService.fetchAcademicLevels();
       _courses = await _academicService.fetchCoursesForAcademicLevel(
         academicLevelId,
+        academicYearId: academicYearId,
+        academicYearName: academicYearName,
+        requireAcademicYear: requireAcademicYear,
+        publicOnly: publicOnly,
         isAdmin: isAdmin,
       );
     } catch (e) {
@@ -75,9 +93,11 @@ class CoursesProvider with ChangeNotifier {
   /// Get courses belonging to currently selected month
   List<CourseModel> get coursesForSelectedMonth {
     return _courses
-        .where((c) =>
-            c.monthIndex == _selectedMonth ||
-            c.lessons.any((l) => l.monthNumber == _selectedMonth))
+        .where(
+          (c) =>
+              c.monthIndex == _selectedMonth ||
+              c.lessons.any((l) => l.monthNumber == _selectedMonth),
+        )
         .toList();
   }
 
@@ -135,7 +155,8 @@ class CoursesProvider with ChangeNotifier {
     required bool isCompleted,
   }) async {
     // Update local state immediately for responsive UI
-    final existing = _progressMap[lessonId] ??
+    final existing =
+        _progressMap[lessonId] ??
         StudentLessonProgressModel(
           studentId: studentId,
           courseId: courseId,
@@ -175,8 +196,9 @@ class CoursesProvider with ChangeNotifier {
     final course = getCourseById(courseId);
     if (course == null) return 0.0;
 
-    final monthLessons =
-        course.lessons.where((l) => l.monthNumber == monthNumber).toList();
+    final monthLessons = course.lessons
+        .where((l) => l.monthNumber == monthNumber)
+        .toList();
     if (monthLessons.isEmpty) return 0.0;
 
     int completedCount = 0;
@@ -189,7 +211,10 @@ class CoursesProvider with ChangeNotifier {
   }
 
   /// Load private note for a lesson
-  Future<StudentNoteModel?> loadStudentNote(String studentId, String lessonId) async {
+  Future<StudentNoteModel?> loadStudentNote(
+    String studentId,
+    String lessonId,
+  ) async {
     if (_notesMap.containsKey(lessonId)) {
       return _notesMap[lessonId];
     }
@@ -229,7 +254,9 @@ class CoursesProvider with ChangeNotifier {
         return a.lessonNumber.compareTo(b.lessonNumber);
       });
 
-    final currentIndex = sortedLessons.indexWhere((l) => l.id == currentLessonId);
+    final currentIndex = sortedLessons.indexWhere(
+      (l) => l.id == currentLessonId,
+    );
     if (currentIndex > 0) {
       return sortedLessons[currentIndex - 1];
     }
@@ -249,7 +276,9 @@ class CoursesProvider with ChangeNotifier {
         return a.lessonNumber.compareTo(b.lessonNumber);
       });
 
-    final currentIndex = sortedLessons.indexWhere((l) => l.id == currentLessonId);
+    final currentIndex = sortedLessons.indexWhere(
+      (l) => l.id == currentLessonId,
+    );
     if (currentIndex >= 0 && currentIndex < sortedLessons.length - 1) {
       return sortedLessons[currentIndex + 1];
     }
@@ -259,11 +288,13 @@ class CoursesProvider with ChangeNotifier {
   /// Request access to secure lesson content
   Future<SecureLessonResult> requestLessonAccess({
     required String lessonId,
+    required LessonModel metadata,
     required bool isStudentSubscribed,
     required bool isAdminOrTeacher,
   }) async {
     return _academicService.getSecureLessonContent(
       lessonId: lessonId,
+      metadata: metadata,
       isStudentSubscribed: isStudentSubscribed,
       isAdminOrTeacher: isAdminOrTeacher,
     );
@@ -303,11 +334,15 @@ class CoursesProvider with ChangeNotifier {
   }
 
   Future<bool> adminAddLesson(LessonModel lesson) async {
+    return (await adminCreateLesson(lesson)) != null;
+  }
+
+  Future<String?> adminCreateLesson(LessonModel lesson) async {
     final id = await _academicService.createLesson(lesson);
     if (id != null) {
       await loadAcademicData(isAdmin: true);
     }
-    return id != null;
+    return id;
   }
 
   Future<bool> adminUploadLessonFile({
@@ -316,11 +351,11 @@ class CoursesProvider with ChangeNotifier {
     required Uint8List bytes,
     String? contentType,
   }) => _academicService.uploadLessonFile(
-        lessonId: lessonId,
-        fileName: fileName,
-        bytes: bytes,
-        contentType: contentType,
-      );
+    lessonId: lessonId,
+    fileName: fileName,
+    bytes: bytes,
+    contentType: contentType,
+  );
 
   Future<bool> adminToggleLessonStatus(
     String lessonId,

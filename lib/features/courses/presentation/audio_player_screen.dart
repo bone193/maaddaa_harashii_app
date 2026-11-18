@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
-import '../../../core/localization/app_localizations.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/models/lesson_model.dart';
+import '../../../core/localization/app_localizations.dart';
+import '../../../core/widgets/auth_required_dialog.dart';
+import '../../../core/widgets/protected_content_gate.dart';
 import '../../../core/models/student_note_model.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../providers/audio_player_provider.dart';
 import '../providers/courses_provider.dart';
+import '../services/academic_service.dart';
 import '../services/download_service.dart';
 import '../services/learning_service.dart';
 
@@ -35,6 +39,8 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen>
   late final LearningService _learningService;
   bool _isBookmarked = false;
   late AnimationController _waveController;
+  bool _isLoadingMedia = true;
+  String? _mediaError;
 
   @override
   void initState() {
@@ -48,23 +54,57 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen>
       duration: const Duration(milliseconds: 1200),
     )..repeat(reverse: true);
 
-    // Initialize or bind playback to app-wide AudioPlayerProvider
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final audioProv = context.read<AudioPlayerProvider>();
-      final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
-      if (audioProv.currentLesson?.id != widget.lesson.id) {
-        audioProv.playLesson(
-          lesson: widget.lesson,
-          courseId: widget.courseId,
-          courseTitle: widget.courseTitle,
-          instructor: widget.instructor,
-          studentId: studentId,
-        );
-      }
+      _prepareAudioPlayback();
     });
   }
 
+  Future<bool> _requireAuthenticated() async {
+    if (SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady) {
+      return true;
+    }
+    if (!context.read<AuthProvider>().isVisitor) return true;
+    await AuthRequiredDialog.show(context);
+    return false;
+  }
+
+  Future<void> _prepareAudioPlayback() async {
+    final mediaUrl = await AcademicService().getAuthorizedLessonMediaUrl(
+      widget.lesson,
+    );
+    if (!mounted) return;
+    if (mediaUrl == null || mediaUrl.trim().isEmpty) {
+      setState(() {
+        _isLoadingMedia = false;
+        _mediaError = 'Sagalee dhugaa lesson kanaaf hin argamne.';
+      });
+      return;
+    }
+
+    final resolvedLesson = widget.lesson.copyWith(
+      storagePath: mediaUrl,
+      audioStorageUrl: mediaUrl,
+    );
+    final audioProv = context.read<AudioPlayerProvider>();
+    final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
+    if (audioProv.currentLesson?.id != widget.lesson.id) {
+      await audioProv.playLesson(
+        lesson: resolvedLesson,
+        courseId: widget.courseId,
+        courseTitle: widget.courseTitle,
+        instructor: widget.instructor,
+        studentId: studentId,
+        mediaUrl: mediaUrl,
+      );
+    }
+    if (mounted) setState(() => _isLoadingMedia = false);
+  }
+
   void _loadBookmark() async {
+    if (context.read<AuthProvider>().isVisitor &&
+        !(SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady)) {
+      return;
+    }
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
     final progress = await _learningService.getLessonProgress(
       studentId: studentId,
@@ -84,6 +124,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen>
   }
 
   void _downloadAudio() async {
+    if (!await _requireAuthenticated()) return;
     final status = _downloadService.getStatus(widget.lesson.id, 'audio');
     if (status == DownloadStatus.downloaded) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -120,6 +161,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen>
   }
 
   void _toggleBookmark() async {
+    if (!await _requireAuthenticated()) return;
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
     final newStatus = await _learningService.toggleBookmark(
       studentId: studentId,
@@ -263,6 +305,11 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen>
   }
 
   void _openQuickNotesSheet() {
+    _openQuickNotesSheetAfterAuth();
+  }
+
+  Future<void> _openQuickNotesSheetAfterAuth() async {
+    if (!await _requireAuthenticated()) return;
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
     final coursesProv = context.read<CoursesProvider>();
     final existingNote = coursesProv.getNoteForLesson(widget.lesson.id);
@@ -369,6 +416,31 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.lesson.isAuthorized) {
+      return ProtectedContentGate(lessonTitle: widget.lesson.title);
+    }
+    if (_isLoadingMedia) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF0F172A),
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (_mediaError != null) {
+      return Scaffold(
+        backgroundColor: const Color(0xFF0F172A),
+        appBar: AppBar(title: const Text('Audio')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              _mediaError!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        ),
+      );
+    }
     final audioProv = context.watch<AudioPlayerProvider>();
     final loc = AppLocalizations.of(context);
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';

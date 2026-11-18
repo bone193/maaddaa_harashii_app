@@ -38,6 +38,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
   Future<void> _authorizeLesson() async {
     final result = await context.read<CoursesProvider>().requestLessonAccess(
       lessonId: widget.lesson.id,
+      metadata: widget.lesson,
       // These values are deliberately not used as a security boundary. The
       // database RPC decides access from the lesson policy and subscription.
       isStudentSubscribed: false,

@@ -8,8 +8,10 @@ import 'package:maaddaa_harashii_app/features/auth/providers/auth_provider.dart'
 import 'package:maaddaa_harashii_app/features/auth/services/location_service.dart';
 import 'package:maaddaa_harashii_app/features/auth/services/supabase_auth_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'test_bootstrap.dart';
 
 void main() {
+  enableDemoFixturesForTest();
   group('Location Models & Service Tests', () {
     test('Academic year model preserves authoritative period metadata', () {
       final year = AcademicYearModel.fromJson({

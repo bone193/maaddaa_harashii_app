@@ -11,7 +11,9 @@ import '../../notifications/presentation/admin_announcements_screen.dart';
 import '../../notifications/services/announcements_service.dart';
 
 class BeeksisaScreen extends StatefulWidget {
-  const BeeksisaScreen({super.key});
+  final bool guestOnly;
+
+  const BeeksisaScreen({super.key, this.guestOnly = false});
 
   @override
   State<BeeksisaScreen> createState() => _BeeksisaScreenState();
@@ -79,7 +81,9 @@ class _BeeksisaScreenState extends State<BeeksisaScreen> {
     final loc = AppLocalizations.of(context);
     final authProv = context.watch<AuthProvider>();
     final user = authProv.currentUser;
-    final bool isAdmin = user != null && user.role == UserRole.admin;
+    final bool isAdmin = !widget.guestOnly &&
+        user != null &&
+        user.role == UserRole.admin;
 
     return Directionality(
       textDirection: langProv.textDirection,

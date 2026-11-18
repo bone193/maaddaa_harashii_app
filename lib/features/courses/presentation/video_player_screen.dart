@@ -3,13 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/models/lesson_model.dart';
 import '../../../core/models/student_note_model.dart';
+import '../../../core/widgets/auth_required_dialog.dart';
+import '../../../core/widgets/protected_content_gate.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../providers/courses_provider.dart';
 import '../services/download_service.dart';
+import '../services/academic_service.dart';
 import '../services/learning_service.dart';
 import 'ask_lesson_question_dialog.dart';
 
@@ -43,14 +48,85 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   late final LearningService _learningService;
   final TextEditingController _noteController = TextEditingController();
   bool _isNoteSaved = false;
+  late final bool _useFixturePreview;
+  VideoPlayerController? _videoController;
+  String? _mediaError;
+  bool _isLoadingMedia = true;
 
   @override
   void initState() {
     super.initState();
     _downloadService = DownloadService();
     _learningService = LearningService();
+    _useFixturePreview =
+        SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady;
     _parseDuration();
     _loadNote();
+    if (_useFixturePreview) {
+      _isLoadingMedia = false;
+    } else {
+      _loadVideoMedia();
+    }
+  }
+
+  Future<bool> _requireAuthenticated() async {
+    if (_useFixturePreview) return true;
+    if (!context.read<AuthProvider>().isVisitor) return true;
+    await AuthRequiredDialog.show(context);
+    return false;
+  }
+
+  Future<void> _loadVideoMedia() async {
+    final url = await AcademicService().getAuthorizedLessonMediaUrl(
+      widget.lesson,
+    );
+    if (!mounted) return;
+    if (url == null || url.isEmpty) {
+      setState(() {
+        _isLoadingMedia = false;
+        _mediaError = 'Viidiyoo dhugaa lesson kanaaf hin argamne.';
+      });
+      return;
+    }
+
+    try {
+      final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+      await controller.initialize();
+      controller.addListener(_handleVideoValue);
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      _videoController = controller;
+      _totalSeconds = controller.value.duration.inMilliseconds / 1000.0;
+      setState(() => _isLoadingMedia = false);
+    } catch (e) {
+      setState(() {
+        _isLoadingMedia = false;
+        _mediaError = 'Viidiyoo faayila banuun hin milkoofne.';
+      });
+    }
+  }
+
+  void _handleVideoValue() {
+    final controller = _videoController;
+    if (!mounted || controller == null || !controller.value.isInitialized) {
+      return;
+    }
+    final position = controller.value.position.inMilliseconds / 1000.0;
+    final duration = controller.value.duration.inMilliseconds / 1000.0;
+    if (controller.value.isPlaying != _isPlaying ||
+        (position - _currentSeconds).abs() > 0.4) {
+      setState(() {
+        _isPlaying = controller.value.isPlaying;
+        _currentSeconds = position.clamp(0.0, duration);
+        _totalSeconds = duration;
+      });
+    }
+    if (controller.value.position >= controller.value.duration &&
+        controller.value.duration > Duration.zero) {
+      _onVideoFinished();
+    }
   }
 
   void _parseDuration() {
@@ -64,6 +140,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   }
 
   void _loadNote() async {
+    if (context.read<AuthProvider>().isVisitor && !_useFixturePreview) return;
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
     final note = await _learningService.getStudentNote(
       studentId: studentId,
@@ -78,6 +155,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   void dispose() {
     _playbackTimer?.cancel();
     _noteController.dispose();
+    _videoController?.removeListener(_handleVideoValue);
+    _videoController?.dispose();
     if (_isFullscreen) {
       SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     }
@@ -85,6 +164,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   }
 
   void _togglePlayPause() {
+    if (!_useFixturePreview) {
+      final controller = _videoController;
+      if (controller == null) return;
+      if (controller.value.isPlaying) {
+        controller.pause();
+      } else {
+        controller.play();
+      }
+      return;
+    }
     setState(() {
       _isPlaying = !_isPlaying;
       if (_isPlaying) {
@@ -126,9 +215,14 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   }
 
   void _seekTo(double value) {
+    if (!_useFixturePreview) {
+      _videoController?.seekTo(Duration(milliseconds: (value * 1000).round()));
+      return;
+    }
     setState(() {
       _currentSeconds = value.clamp(0.0, _totalSeconds);
     });
+    if (context.read<AuthProvider>().isVisitor && !_useFixturePreview) return;
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
     _learningService.updateLessonPosition(
       studentId: studentId,
@@ -153,6 +247,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   }
 
   void _onVideoFinished() {
+    if (context.read<AuthProvider>().isVisitor && !_useFixturePreview) return;
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
     context.read<CoursesProvider>().markLessonCompleted(
       studentId: studentId,
@@ -178,6 +273,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   }
 
   void _downloadVideo() async {
+    if (!await _requireAuthenticated()) return;
     final status = _downloadService.getStatus(widget.lesson.id, 'video');
     if (status == DownloadStatus.downloaded) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -211,6 +307,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   void _saveNote() async {
     final text = _noteController.text.trim();
     if (text.isEmpty) return;
+    if (!await _requireAuthenticated()) return;
 
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
     final note = StudentNoteModel(
@@ -238,6 +335,23 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.lesson.isAuthorized) {
+      return ProtectedContentGate(lessonTitle: widget.lesson.title);
+    }
+    if (_isLoadingMedia) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_mediaError != null && !_useFixturePreview) {
+      return Scaffold(
+        appBar: AppBar(title: Text(widget.lesson.title)),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(_mediaError!, textAlign: TextAlign.center),
+          ),
+        ),
+      );
+    }
     final downloadStatus = _downloadService.getStatus(
       widget.lesson.id,
       'video',
@@ -552,6 +666,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   }
 
   Widget _buildVideoPlayerStage() {
+    if (!_useFixturePreview) return _buildActualVideoPlayerStage();
     return AspectRatio(
       aspectRatio: 16 / 9,
       child: Container(
@@ -739,6 +854,81 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildActualVideoPlayerStage() {
+    final controller = _videoController;
+    if (controller == null || !controller.value.isInitialized) {
+      return const AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return AspectRatio(
+      aspectRatio: controller.value.aspectRatio,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          VideoPlayer(controller),
+          if (!controller.value.isPlaying)
+            GestureDetector(
+              onTap: _togglePlayPause,
+              child: Container(
+                width: 60,
+                height: 60,
+                decoration: const BoxDecoration(
+                  color: Colors.black54,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 38,
+                ),
+              ),
+            ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              color: Colors.black54,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: _togglePlayPause,
+                    color: Colors.white,
+                    icon: Icon(
+                      controller.value.isPlaying
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                    ),
+                  ),
+                  Expanded(
+                    child: VideoProgressIndicator(
+                      controller,
+                      allowScrubbing: true,
+                      colors: const VideoProgressColors(
+                        playedColor: AppColors.primary,
+                        bufferedColor: Colors.white54,
+                        backgroundColor: Colors.white24,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: _toggleFullscreen,
+                    color: Colors.white,
+                    icon: const Icon(Icons.fullscreen_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

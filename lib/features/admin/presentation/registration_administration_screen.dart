@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/models/academic_year_model.dart';
 import '../../../core/models/kebele_model.dart';
 import '../../../core/models/student_profile_model.dart';
+import '../../../core/models/user_model.dart';
 import '../../../core/models/village_model.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../services/registration_admin_service.dart';
@@ -48,6 +50,15 @@ class _RegistrationAdministrationScreenState
   }
 
   Future<_RegistrationAdminData> _load({String query = ''}) async {
+    final user = context.read<AuthProvider>().currentUser;
+    if (user?.role != UserRole.admin && !SupabaseConfig.demoDataEnabled) {
+      return const _RegistrationAdminData(
+        kebeles: <KebeleModel>[],
+        villages: <VillageModel>[],
+        years: <AcademicYearModel>[],
+        students: <StudentProfileModel>[],
+      );
+    }
     final results = await Future.wait([
       _service.fetchKebeles(),
       _service.fetchVillages(),
@@ -264,6 +275,25 @@ class _RegistrationAdministrationScreenState
 
   @override
   Widget build(BuildContext context) {
+    final user = context.watch<AuthProvider>().currentUser;
+    if (user?.role != UserRole.admin && !SupabaseConfig.demoDataEnabled) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Registration Administration'),
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              'Administrator permission required to access this screen.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('Registration Administration'),
@@ -346,18 +376,32 @@ class _RegistrationAdministrationScreenState
                           final student = data.students[index - 1];
                           return ListTile(
                             leading: CircleAvatar(
-                              child: Text(student.fullName.isEmpty ? '?' : student.fullName[0].toUpperCase()),
+                              child: Text(
+                                student.fullName.isEmpty
+                                    ? '?'
+                                    : student.fullName[0].toUpperCase(),
+                              ),
                             ),
                             title: Text(student.fullName),
                             subtitle: Text(
                               '${student.phoneNumber} • ${student.academicYearName ?? 'Year not set'} • ${student.accountStatus}',
                             ),
                             trailing: PopupMenuButton<String>(
-                              onSelected: (status) => _changeStudentStatus(student, status),
+                              onSelected: (status) =>
+                                  _changeStudentStatus(student, status),
                               itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'active', child: Text('Activate')),
-                                PopupMenuItem(value: 'suspended', child: Text('Suspend')),
-                                PopupMenuItem(value: 'deactivated', child: Text('Deactivate')),
+                                PopupMenuItem(
+                                  value: 'active',
+                                  child: Text('Activate'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'suspended',
+                                  child: Text('Suspend'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'deactivated',
+                                  child: Text('Deactivate'),
+                                ),
                               ],
                             ),
                             onTap: () => _showStudentDetails(student),
@@ -375,7 +419,10 @@ class _RegistrationAdministrationScreenState
     );
   }
 
-  Future<void> _changeStudentStatus(StudentProfileModel student, String status) async {
+  Future<void> _changeStudentStatus(
+    StudentProfileModel student,
+    String status,
+  ) async {
     try {
       final adminId = context.read<AuthProvider>().currentUser?.id;
       if (adminId == null || adminId.isEmpty) {
@@ -407,7 +454,10 @@ class _RegistrationAdministrationScreenState
           'Account: ${student.accountStatus}',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
         ],
       ),
     );

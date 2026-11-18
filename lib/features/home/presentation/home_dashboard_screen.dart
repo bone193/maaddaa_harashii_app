@@ -28,8 +28,9 @@ import '../../subscriptions/providers/subscription_provider.dart';
 
 class HomeDashboardScreen extends StatelessWidget {
   final Function(int)? onNavigateTab;
+  final bool guestOnly;
 
-  const HomeDashboardScreen({super.key, this.onNavigateTab});
+  const HomeDashboardScreen({super.key, this.onNavigateTab, this.guestOnly = false});
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +42,7 @@ class HomeDashboardScreen extends StatelessWidget {
 
     final user = authProv.currentUser;
     final liveProfile = profileProv.profile ?? authProv.currentProfile;
-    final isAdmin = user?.role == UserRole.admin;
+    final isAdmin = !guestOnly && user?.role == UserRole.admin;
     final isSubscribed = user?.isSubscribed ?? false;
 
     // Student identity details from unified profile source (Section 3)

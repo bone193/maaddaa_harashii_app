@@ -14,7 +14,9 @@ import 'monthly_archive_screen.dart';
 import 'monthly_curriculum_screen.dart';
 
 class CoursesListScreen extends StatefulWidget {
-  const CoursesListScreen({super.key});
+  final bool guestOnly;
+
+  const CoursesListScreen({super.key, this.guestOnly = false});
 
   @override
   State<CoursesListScreen> createState() => _CoursesListScreenState();
@@ -27,9 +29,18 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authProv = context.read<AuthProvider>();
       final levelId = authProv.currentProfile?.academicLevelId;
-      final isAdmin = authProv.currentUser?.role == UserRole.admin;
+      final yearId = authProv.currentProfile?.academicYearId;
+      final yearName = authProv.currentProfile?.academicYearName;
+      final isGuestView = widget.guestOnly || authProv.isVisitor;
+      final isAdmin = !isGuestView &&
+          authProv.currentUser?.role == UserRole.admin;
       context.read<CoursesProvider>().loadAcademicData(
         academicLevelId: levelId,
+        academicYearId: yearId,
+        academicYearName: yearName,
+        requireAcademicYear: !isGuestView &&
+            authProv.currentUser?.role == UserRole.student,
+        publicOnly: isGuestView,
         isAdmin: isAdmin,
       );
     });
@@ -92,7 +103,8 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
     final coursesProv = context.watch<CoursesProvider>();
     final authProv = context.watch<AuthProvider>();
     final user = authProv.currentUser;
-    final isSubscribed = user?.isSubscribed ?? false;
+    final isGuestView = widget.guestOnly || authProv.isVisitor;
+    final isSubscribed = !isGuestView && (user?.isSubscribed ?? false);
 
     // Filter courses for currently selected month
     final courses = coursesProv.coursesForSelectedMonth;
@@ -355,6 +367,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                         context,
                         course,
                         isSubscribed,
+                        isGuestView,
                         loc,
                         index,
                       );
@@ -370,6 +383,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
     BuildContext context,
     CourseModel course,
     bool isSubscribed,
+    bool isGuestView,
     AppLocalizations loc,
     int index,
   ) {
@@ -652,7 +666,10 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                           Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) =>
-                                  MonthlyCurriculumScreen(course: course),
+                                  MonthlyCurriculumScreen(
+                                    course: course,
+                                    guestOnly: isGuestView,
+                                  ),
                             ),
                           );
                         },

@@ -13,9 +13,11 @@ import 'package:maaddaa_harashii_app/features/courses/services/academic_service.
 import 'package:maaddaa_harashii_app/features/courses/services/download_service.dart';
 import 'package:maaddaa_harashii_app/features/courses/services/learning_service.dart';
 import 'package:provider/provider.dart';
+import 'test_bootstrap.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  enableDemoFixturesForTest();
 
   group('STUDENT LEARNING MODULE (v1.0) - MODEL & SERVICE TESTS', () {
     test(
@@ -168,6 +170,7 @@ void main() {
           resourceType: 'audio',
           title: 'Sagalee Darsii',
           authorizedByBackend: true,
+          url: 'https://example.com/audio.mp3',
         );
 
         expect(
@@ -432,7 +435,9 @@ void main() {
               home: TextReaderScreen(
                 courseId: course.id,
                 courseTitle: course.title,
-                lesson: lesson1,
+                // Reader content is opened only after the server-authorized
+                // lesson payload has been received.
+                lesson: lesson1.copyWith(isAuthorized: true),
               ),
             ),
           ),

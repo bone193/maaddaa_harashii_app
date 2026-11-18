@@ -34,6 +34,7 @@ void main() {
     audioStorageUrl: 'https://example.com/audio1.mp3',
     pdfStorageUrl: 'https://example.com/book1.pdf',
     pdfPageCount: 5,
+    isAuthorized: true,
   );
 
   Widget createTestApp({required Widget child}) {
@@ -102,6 +103,7 @@ void main() {
           resourceType: 'audio',
           title: 'Darsii Sagalee',
           authorizedByBackend: true,
+          url: 'https://example.com/audio.mp3',
           courseTitle: 'Usuul Al-Thalaatha',
         );
 
@@ -110,6 +112,15 @@ void main() {
         expect(service.getStatus(testId, 'audio'), DownloadStatus.downloaded);
         expect(service.downloadedCount, greaterThan(0));
         expect(service.formattedTotalStorageUsed, contains('MB'));
+
+        final missingSource = await service.startDownload(
+          lessonId: 'l_missing_source',
+          resourceType: 'audio',
+          title: 'Missing source',
+          authorizedByBackend: true,
+        );
+        expect(missingSource, isFalse);
+        expect(service.isDownloaded('l_missing_source', 'audio'), isFalse);
 
         service.removeDownload(testId, 'audio');
         expect(service.isDownloaded(testId, 'audio'), isFalse);
@@ -258,6 +269,25 @@ void main() {
         // Filter chips
         expect(find.text('Audio'), findsOneWidget);
         expect(find.text('PDF / Kitaaba'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'PdfReaderScreen fails closed without server authorization',
+      (tester) async {
+        await tester.pumpWidget(
+          createTestApp(
+            child: PdfReaderScreen(
+              courseId: 'c_01',
+              courseTitle: 'Usuul Al-Thalaatha',
+              lesson: sampleLesson.copyWith(isAuthorized: false),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+        expect(find.textContaining('Fuula 1 / 5'), findsNothing);
       },
     );
   });

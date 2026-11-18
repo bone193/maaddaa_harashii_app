@@ -19,6 +19,9 @@ dependencies:
   intl: ^0.20.2
   supabase_flutter: ^2.8.4
   file_picker: ^8.1.2
+  just_audio: ^0.9.46
+  syncfusion_flutter_pdfviewer: ^28.2.12
+  video_player: ^2.9.2
 
 # file_picker accepts this lifecycle range, while newer releases require
 # Android API 36 inside the plugin module. This version remains compatible

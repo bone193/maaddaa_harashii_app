@@ -199,6 +199,12 @@ class DownloadService with ChangeNotifier {
     String? fileSize,
   }) async {
     if (!authorizedByBackend) return false;
+    // Text can be reconstructed from an authorized lesson payload. Binary
+    // media must have a server-provided source; never mark a missing source
+    // as downloaded or substitute a client-generated URL.
+    if (resourceType != 'text' && (url == null || url.trim().isEmpty)) {
+      return false;
+    }
     final key = _buildKey(lessonId, resourceType);
 
     // If already downloaded, do not re-download

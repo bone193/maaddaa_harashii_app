@@ -19,6 +19,8 @@ import 'package:maaddaa_harashii_app/features/qa/providers/qa_provider.dart';
 import 'package:maaddaa_harashii_app/features/subscriptions/providers/subscription_provider.dart';
 import 'package:provider/provider.dart';
 
+import 'test_bootstrap.dart';
+
 Future<Widget> _createTestApp({
   required Widget child,
   Size screenSize = const Size(390, 844),
@@ -69,6 +71,7 @@ Future<Widget> _createTestApp({
 }
 
 void main() {
+  enableDemoFixturesForTest();
   group('MASTER PROMPT — Modern Student Home Dashboard Tests', () {
     test('Section 2: Brand Identity and High-Contrast Color System', () {
       expect(AppColors.primary, const Color(0xFF087A45)); // Deep Islamic green
@@ -212,7 +215,10 @@ void main() {
         expect(find.text('Kaffaltii Online'), findsOneWidget);
 
         // Check Detailed Progress Report / Haala Barnootaa at the bottom
-        expect(find.text('Gabaasa Bal\'aa (Detailed Progress Report)'), findsOneWidget);
+        expect(
+          find.text('Gabaasa Bal\'aa (Detailed Progress Report)'),
+          findsOneWidget,
+        );
       },
     );
 
@@ -273,5 +279,22 @@ void main() {
         expect(find.text('Profaayilii'), findsOneWidget); // Profile
       },
     );
+
+    testWidgets('Guest-only home hides administrator shortcuts', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        await _createTestApp(
+          child: const HomeDashboardScreen(guestOnly: true),
+          screenSize: const Size(390, 844),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Unified Management Dashboard'), findsNothing);
+      expect(find.text('Learning Content Management'), findsNothing);
+      expect(find.text('Admin Payment Dashboard'), findsNothing);
+      expect(find.text('Bulchiinsa Beeksisaa (Admin Manager)'), findsNothing);
+    });
   });
 }

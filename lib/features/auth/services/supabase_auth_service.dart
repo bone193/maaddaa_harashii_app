@@ -103,9 +103,7 @@ class SupabaseAuthService {
 
       final authUser = response.user;
       if (authUser == null) {
-        return AuthResult.failure(
-          'Imeelii ykn jechi icciitii dogoggora.',
-        );
+        return AuthResult.failure('Imeelii ykn jechi icciitii dogoggora.');
       }
       return await loadUser(authUser);
     } on AuthException catch (error) {
@@ -306,29 +304,17 @@ class SupabaseAuthService {
           .maybeSingle();
       if (existingProfile != null) return result;
 
-      // Older deployments may not yet have the auth.users profile trigger.
-      // The migration makes the normal signup path atomic.
-      try {
-        await client.from('profiles').insert({
-          'id': authUser.id,
-          'full_name': fullName,
-          'phone_number': '',
-          'academic_level_id': academicLevelId,
-          'academic_year_id': academicYearId,
-          'kebele_id': kebeleId,
-          'village_id': villageId,
-          'role': 'student',
-        });
-        return await loadUser(authUser);
-      } catch (error) {
-        debugPrint(
-          '[SupabaseAuthService] Profile recovery failed (${error.runtimeType}); '
-          'signup account may need administrator recovery.',
-        );
-        return AuthResult.failure(
-          'Herregni uumameera, garuu odeeffannoon isaa hin guutamne. Bulchaa qunnamaa.',
-        );
-      }
+      // Never create or repair a profile directly from the client after Auth
+      // signup. Profile creation must be performed by the trusted Auth
+      // trigger/server workflow; otherwise a client can bypass its policy
+      // boundary or leave an orphan Auth account with misleading state.
+      debugPrint(
+        '[SupabaseAuthService] Signup completed without a database profile; '
+        'trusted profile creation/recovery is required.',
+      );
+      return AuthResult.failure(
+        'Herregni uumameera, garuu odeeffannoon isaa hin guutamne. Bulchaa qunnamaa.',
+      );
     } on AuthException catch (error) {
       debugPrint(
         '[SupabaseAuthService] Registration failed: '
@@ -357,7 +343,9 @@ class SupabaseAuthService {
 
   String _safeDatabaseMessage(String message) {
     final normalized = message.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (normalized.isEmpty) return 'Supabase/RLS fi filannoo galmee sakatta\'aa.';
+    if (normalized.isEmpty) {
+      return 'Supabase/RLS fi filannoo galmee sakatta\'aa.';
+    }
     return normalized.length <= 180
         ? normalized
         : '${normalized.substring(0, 177)}...';

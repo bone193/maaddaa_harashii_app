@@ -16,37 +16,50 @@ import 'package:maaddaa_harashii_app/features/profile/providers/profile_provider
 import 'package:maaddaa_harashii_app/features/subscriptions/providers/subscription_provider.dart';
 import 'package:provider/provider.dart';
 
+import 'test_bootstrap.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  enableDemoFixturesForTest();
 
   group('EXAMS MODULE - SPECIFICATION & MODEL INTEGRITY', () {
-    test('Initial Mock Exam has exactly 10 questions and valid course association', () {
-      final mockExam = MockExamInitialData.initialMockExam;
+    test(
+      'Initial Mock Exam has exactly 10 questions and valid course association',
+      () {
+        final mockExam = MockExamInitialData.initialMockExam;
 
-      expect(mockExam.type, ExamType.mock);
-      expect(mockExam.courseId, 'c_01');
-      expect(mockExam.totalQuestions, 10);
-      expect(mockExam.questions.length, 10);
+        expect(mockExam.type, ExamType.mock);
+        expect(mockExam.courseId, 'c_01');
+        expect(mockExam.totalQuestions, 10);
+        expect(mockExam.questions.length, 10);
 
-      // Verify every question has text, options, explanation, and mark
-      for (final q in mockExam.questions) {
-        expect(q.questionText.isNotEmpty, true);
-        expect(q.options.isNotEmpty, true);
-        expect(q.explanation.isNotEmpty, true);
-        expect(q.marks, 1);
-      }
-    });
+        // Verify every question has text, options, explanation, and mark
+        for (final q in mockExam.questions) {
+          expect(q.questionText.isNotEmpty, true);
+          expect(q.options.isNotEmpty, true);
+          expect(q.explanation.isNotEmpty, true);
+          expect(q.marks, 1);
+        }
+      },
+    );
 
-    test('Initial Mock Exam supports both Multiple Choice and True/False types', () {
-      final questions = MockExamInitialData.initialMockQuestions;
+    test(
+      'Initial Mock Exam supports both Multiple Choice and True/False types',
+      () {
+        final questions = MockExamInitialData.initialMockQuestions;
 
-      final mcqCount = questions.where((q) => q.questionType == QuestionType.multipleChoice).length;
-      final tfCount = questions.where((q) => q.questionType == QuestionType.trueFalse).length;
+        final mcqCount = questions
+            .where((q) => q.questionType == QuestionType.multipleChoice)
+            .length;
+        final tfCount = questions
+            .where((q) => q.questionType == QuestionType.trueFalse)
+            .length;
 
-      expect(mcqCount, 7);
-      expect(tfCount, 3);
-      expect(mcqCount + tfCount, 10);
-    });
+        expect(mcqCount, 7);
+        expect(tfCount, 3);
+        expect(mcqCount + tfCount, 10);
+      },
+    );
 
     test('ExamAttemptModel serializes and deserializes accurately', () {
       final attempt = ExamAttemptModel(
@@ -81,47 +94,50 @@ void main() {
   });
 
   group('EXAMS MODULE - SERVICE & IMMEDIATE GRADING', () {
-    test('ExamService immediately grades mock exam and generates recommendations', () async {
-      final service = ExamService();
-      final exam = MockExamInitialData.initialMockExam;
+    test(
+      'ExamService immediately grades mock exam and generates recommendations',
+      () async {
+        final service = ExamService();
+        final exam = MockExamInitialData.initialMockExam;
 
-      // Simulate student answering 8 correct and 2 incorrect
-      final answers = <String, StudentAnswerModel>{};
-      for (int i = 0; i < exam.questions.length; i++) {
-        final q = exam.questions[i];
-        if (i < 8) {
-          // Correct answer
-          answers[q.id] = StudentAnswerModel(
-            questionId: q.id,
-            selectedOptionIndex: q.correctOptionIndex,
-            booleanAnswer: q.correctBooleanAnswer,
-          );
-        } else {
-          // Wrong answer
-          answers[q.id] = StudentAnswerModel(
-            questionId: q.id,
-            selectedOptionIndex: 3, // wrong option
-          );
+        // Simulate student answering 8 correct and 2 incorrect
+        final answers = <String, StudentAnswerModel>{};
+        for (int i = 0; i < exam.questions.length; i++) {
+          final q = exam.questions[i];
+          if (i < 8) {
+            // Correct answer
+            answers[q.id] = StudentAnswerModel(
+              questionId: q.id,
+              selectedOptionIndex: q.correctOptionIndex,
+              booleanAnswer: q.correctBooleanAnswer,
+            );
+          } else {
+            // Wrong answer
+            answers[q.id] = StudentAnswerModel(
+              questionId: q.id,
+              selectedOptionIndex: 3, // wrong option
+            );
+          }
         }
-      }
 
-      final attempt = await service.submitMockExam(
-        exam: exam,
-        studentId: 'std_test_01',
-        studentName: 'Ahmad Tuula',
-        answers: answers,
-        startedAt: DateTime.now().subtract(const Duration(minutes: 10)),
-      );
+        final attempt = await service.submitMockExam(
+          exam: exam,
+          studentId: 'std_test_01',
+          studentName: 'Ahmad Tuula',
+          answers: answers,
+          startedAt: DateTime.now().subtract(const Duration(minutes: 10)),
+        );
 
-      expect(attempt.score, 8);
-      expect(attempt.totalPossible, 10);
-      expect(attempt.percentage, 80.0);
-      expect(attempt.isPassed, true);
-      expect(attempt.correctCount, 8);
-      expect(attempt.incorrectCount, 2);
-      expect(attempt.unansweredCount, 0);
-      expect(attempt.learningRecommendations.isNotEmpty, true);
-    });
+        expect(attempt.score, 8);
+        expect(attempt.totalPossible, 10);
+        expect(attempt.percentage, 80.0);
+        expect(attempt.isPassed, true);
+        expect(attempt.correctCount, 8);
+        expect(attempt.incorrectCount, 2);
+        expect(attempt.unansweredCount, 0);
+        expect(attempt.learningRecommendations.isNotEmpty, true);
+      },
+    );
 
     test('Retrying a Mock Exam preserves previous attempt history without overwriting', () async {
       final service = ExamService();
@@ -156,7 +172,10 @@ void main() {
       expect(attempt2.attemptNumber, 2);
 
       // Verify both attempts exist in history
-      final history = await service.getStudentAttempts('student_retry_tester', examId: exam.id);
+      final history = await service.getStudentAttempts(
+        'student_retry_tester',
+        examId: exam.id,
+      );
       expect(history.length, 2);
     });
 
@@ -166,7 +185,8 @@ void main() {
 
       final answers = <String, StudentAnswerModel>{};
       for (final q in officialExam.questions) {
-        if (q.questionType == QuestionType.multipleChoice || q.questionType == QuestionType.trueFalse) {
+        if (q.questionType == QuestionType.multipleChoice ||
+            q.questionType == QuestionType.trueFalse) {
           answers[q.id] = StudentAnswerModel(
             questionId: q.id,
             selectedOptionIndex: q.correctOptionIndex,
@@ -203,7 +223,10 @@ void main() {
       );
       expect(success, true);
 
-      final updatedAttempts = await service.getStudentAttempts('std_official_01', examId: officialExam.id);
+      final updatedAttempts = await service.getStudentAttempts(
+        'std_official_01',
+        examId: officialExam.id,
+      );
       expect(updatedAttempts.first.status, AttemptStatus.resultsPublished);
       expect(updatedAttempts.first.score, 50); // 35 auto + 15 teacher
     });
@@ -224,9 +247,14 @@ void main() {
         questionType: QuestionType.multipleChoice,
         difficulty: DifficultyLevel.easy,
         marks: 1,
-        options: ['Shahaadaa lamaan ragaa ba\'uu', 'Salaata sagaduu', 'Zakaa baasuu'],
+        options: [
+          'Shahaadaa lamaan ragaa ba\'uu',
+          'Salaata sagaduu',
+          'Zakaa baasuu',
+        ],
         correctOptionIndex: 0,
-        explanation: 'Shahaadatayn arkaanota Islaamaa keessaa bu\'uura duraati.',
+        explanation:
+            'Shahaadatayn arkaanota Islaamaa keessaa bu\'uura duraati.',
         createdAt: DateTime.now(),
       );
 
@@ -261,110 +289,128 @@ void main() {
       );
     }
 
-    testWidgets('ExamsListScreen renders Mock Exams, Official Exams, and Results tabs', (tester) async {
-      await tester.pumpWidget(createTestApp(child: const ExamsListScreen()));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'ExamsListScreen renders Mock Exams, Official Exams, and Results tabs',
+      (tester) async {
+        await tester.pumpWidget(createTestApp(child: const ExamsListScreen()));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Qormaata Yaalii'), findsOneWidget);
-      expect(find.text('Qormaata Idilee'), findsOneWidget);
-      expect(find.text('Bu\'aawwan'), findsOneWidget);
+        expect(find.text('Qormaata Yaalii'), findsOneWidget);
+        expect(find.text('Qormaata Idilee'), findsOneWidget);
+        expect(find.text('Bu\'aawwan'), findsOneWidget);
 
-      // Verify Initial Mock Exam Card with 10 questions
-      expect(find.textContaining('Qormaata Yaalii: Usuul Sadan'), findsOneWidget);
-      expect(find.textContaining('10 Gaaffilee'), findsOneWidget);
-      expect(find.textContaining('Qormaata Eegali'), findsOneWidget);
-    });
+        // Verify Initial Mock Exam Card with 10 questions
+        expect(
+          find.textContaining('Qormaata Yaalii: Usuul Sadan'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('10 Gaaffilee'), findsOneWidget);
+        expect(find.textContaining('Qormaata Eegali'), findsOneWidget);
+      },
+    );
 
-    testWidgets('ExamTakingScreen renders question navigation, options, and countdown', (tester) async {
-      final exam = MockExamInitialData.initialMockExam;
-      final examProv = ExamProvider();
-      examProv.startExam(
-        exam: exam,
-        studentId: 'test_std',
-        studentName: 'Ahmad',
-      );
-
-      await tester.pumpWidget(MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (_) => AuthProvider()),
-          ChangeNotifierProvider(create: (_) => LanguageProvider()),
-          ChangeNotifierProvider(create: (_) => CoursesProvider()),
-          ChangeNotifierProvider<ExamProvider>.value(value: examProv),
-          ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
-          ChangeNotifierProvider(create: (_) => ProfileProvider()),
-        ],
-        child: MaterialApp(
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            FallbackMaterialLocalizationsDelegate(),
-            FallbackCupertinoLocalizationsDelegate(),
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: ExamTakingScreen(exam: exam),
-        ),
-      ));
-      await tester.pumpAndSettle();
-
-      // Verify question counter
-      expect(find.text('Gaaffii 1 / 10'), findsOneWidget);
-
-      // Verify first question text
-      expect(find.textContaining('Bu\'uuraalee gurguddoon sadan'), findsOneWidget);
-
-      // Verify options are rendered
-      expect(find.textContaining('Rabbii ofii beekuu'), findsOneWidget);
-
-      // Verify navigation buttons
-      expect(find.text('Duraa'), findsOneWidget);
-      expect(find.text('Itti Fufi'), findsOneWidget);
-
-      examProv.dispose();
-    });
-
-    testWidgets('MockExamResultScreen displays score, percentage, recommendations, and review cards', (tester) async {
-      final exam = MockExamInitialData.initialMockExam;
-      final attempt = ExamAttemptModel(
-        id: 'att_widget_test',
-        examId: exam.id,
-        examTitle: exam.title,
-        courseTitle: exam.courseTitle,
-        studentId: 'test_std',
-        studentName: 'Ahmad Tuula',
-        startedAt: DateTime.now().subtract(const Duration(minutes: 10)),
-        submittedAt: DateTime.now(),
-        score: 8,
-        totalPossible: 10,
-        isPassed: true,
-        correctCount: 8,
-        incorrectCount: 2,
-        unansweredCount: 0,
-        status: AttemptStatus.graded,
-        learningRecommendations: const ['Qabxii 2: Tawhiid Ar-Rubuubiyyah irra deebi\'i.'],
-      );
-
-      await tester.pumpWidget(createTestApp(
-        child: MockExamResultScreen(
-          attempt: attempt,
+    testWidgets(
+      'ExamTakingScreen renders question navigation, options, and countdown',
+      (tester) async {
+        final exam = MockExamInitialData.initialMockExam;
+        final examProv = ExamProvider();
+        examProv.startExam(
           exam: exam,
-        ),
-      ));
-      await tester.pumpAndSettle();
+          studentId: 'test_std',
+          studentName: 'Ahmad',
+        );
 
-      // Verify Score and Percentage
-      expect(find.text('8'), findsNWidgets(2));
-      expect(find.text('80%'), findsOneWidget);
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              ChangeNotifierProvider(create: (_) => AuthProvider()),
+              ChangeNotifierProvider(create: (_) => LanguageProvider()),
+              ChangeNotifierProvider(create: (_) => CoursesProvider()),
+              ChangeNotifierProvider<ExamProvider>.value(value: examProv),
+              ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
+              ChangeNotifierProvider(create: (_) => ProfileProvider()),
+            ],
+            child: MaterialApp(
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                FallbackMaterialLocalizationsDelegate(),
+                FallbackCupertinoLocalizationsDelegate(),
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: ExamTakingScreen(exam: exam),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // Verify Quick Stats
-      expect(find.text('Sirrii (Correct)'), findsOneWidget);
-      expect(find.text('Dogoggora'), findsOneWidget);
+        // Verify question counter
+        expect(find.text('Gaaffii 1 / 10'), findsOneWidget);
 
-      // Verify Recommendations
-      expect(find.textContaining('Gorsa Barnootaa'), findsOneWidget);
-      expect(find.textContaining('Tawhiid Ar-Rubuubiyyah'), findsWidgets);
+        // Verify first question text
+        expect(
+          find.textContaining('Bu\'uuraalee gurguddoon sadan'),
+          findsOneWidget,
+        );
 
-      // Verify Retry and Review buttons
-      expect(find.textContaining('Irra Deebi\'i'), findsOneWidget);
-      expect(find.textContaining('Qorannoo Gaaffiilee'), findsOneWidget);
-    });
+        // Verify options are rendered
+        expect(find.textContaining('Rabbii ofii beekuu'), findsOneWidget);
+
+        // Verify navigation buttons
+        expect(find.text('Duraa'), findsOneWidget);
+        expect(find.text('Itti Fufi'), findsOneWidget);
+
+        examProv.dispose();
+      },
+    );
+
+    testWidgets(
+      'MockExamResultScreen displays score, percentage, recommendations, and review cards',
+      (tester) async {
+        final exam = MockExamInitialData.initialMockExam;
+        final attempt = ExamAttemptModel(
+          id: 'att_widget_test',
+          examId: exam.id,
+          examTitle: exam.title,
+          courseTitle: exam.courseTitle,
+          studentId: 'test_std',
+          studentName: 'Ahmad Tuula',
+          startedAt: DateTime.now().subtract(const Duration(minutes: 10)),
+          submittedAt: DateTime.now(),
+          score: 8,
+          totalPossible: 10,
+          isPassed: true,
+          correctCount: 8,
+          incorrectCount: 2,
+          unansweredCount: 0,
+          status: AttemptStatus.graded,
+          learningRecommendations: const [
+            'Qabxii 2: Tawhiid Ar-Rubuubiyyah irra deebi\'i.',
+          ],
+        );
+
+        await tester.pumpWidget(
+          createTestApp(
+            child: MockExamResultScreen(attempt: attempt, exam: exam),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Verify Score and Percentage
+        expect(find.text('8'), findsNWidgets(2));
+        expect(find.text('80%'), findsOneWidget);
+
+        // Verify Quick Stats
+        expect(find.text('Sirrii (Correct)'), findsOneWidget);
+        expect(find.text('Dogoggora'), findsOneWidget);
+
+        // Verify Recommendations
+        expect(find.textContaining('Gorsa Barnootaa'), findsOneWidget);
+        expect(find.textContaining('Tawhiid Ar-Rubuubiyyah'), findsWidgets);
+
+        // Verify Retry and Review buttons
+        expect(find.textContaining('Irra Deebi\'i'), findsOneWidget);
+        expect(find.textContaining('Qorannoo Gaaffiilee'), findsOneWidget);
+      },
+    );
   });
 }

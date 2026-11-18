@@ -19,6 +19,7 @@ import 'package:maaddaa_harashii_app/features/community/services/staff_permissio
 import 'package:maaddaa_harashii_app/features/notifications/services/announcements_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'test_bootstrap.dart';
 
 Widget _createTestWidget(Widget child, {Locale locale = const Locale('om')}) {
   return MultiProvider(
@@ -45,6 +46,7 @@ Widget _createTestWidget(Widget child, {Locale locale = const Locale('om')}) {
 }
 
 void main() {
+  enableDemoFixturesForTest();
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });

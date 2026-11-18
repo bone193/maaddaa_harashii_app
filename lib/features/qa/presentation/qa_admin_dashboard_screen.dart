@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/qa_model.dart';
+import '../../../core/models/user_model.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../providers/qa_provider.dart';
 import 'qa_question_detail_screen.dart';
@@ -12,8 +14,7 @@ class QaAdminDashboardScreen extends StatefulWidget {
   const QaAdminDashboardScreen({super.key});
 
   @override
-  State<QaAdminDashboardScreen> createState() =>
-      _QaAdminDashboardScreenState();
+  State<QaAdminDashboardScreen> createState() => _QaAdminDashboardScreenState();
 }
 
 class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
@@ -22,6 +23,10 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final user = context.read<AuthProvider>().currentUser;
+      if (user?.role != UserRole.admin && !SupabaseConfig.demoDataEnabled) {
+        return;
+      }
       final qa = context.read<QaProvider>();
       qa.loadAdminStats();
       qa.load(isAdmin: true);
@@ -31,6 +36,25 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
+    final user = context.watch<AuthProvider>().currentUser;
+    if (user?.role != UserRole.admin && !SupabaseConfig.demoDataEnabled) {
+      return Scaffold(
+        appBar: AppBar(
+          backgroundColor: AppColors.primaryGreen,
+          foregroundColor: Colors.white,
+          title: Text(loc.translate('qaAdminStats')),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              loc.translate('accessDeniedAdmin'),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
     final qa = context.watch<QaProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? AppColors.backgroundDark : AppColors.backgroundLight;
@@ -41,9 +65,11 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
 
     final stats = qa.adminStats;
     final pendingQ = qa.adminQuestions
-        .where((q) =>
-            q.status == QuestionStatus.pending ||
-            q.status == QuestionStatus.sent)
+        .where(
+          (q) =>
+              q.status == QuestionStatus.pending ||
+              q.status == QuestionStatus.sent,
+        )
         .toList();
     final pendingVerQ = qa.adminQuestions
         .where((q) => q.status == QuestionStatus.pendingVerification)
@@ -57,7 +83,9 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
         title: Text(
           loc.translate('qaAdminStats'),
           style: const TextStyle(
-              color: Colors.white, fontWeight: FontWeight.bold),
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         actions: [
           IconButton(
@@ -72,8 +100,8 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
       ),
       body: qa.isLoading
           ? const Center(
-              child:
-                  CircularProgressIndicator(color: AppColors.primaryGreen))
+              child: CircularProgressIndicator(color: AppColors.primaryGreen),
+            )
           : RefreshIndicator(
               color: AppColors.primaryGreen,
               onRefresh: () async {
@@ -88,9 +116,10 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
                     Text(
                       loc.translate('qaAdminStats'),
                       style: TextStyle(
-                          color: textColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16),
+                        color: textColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     GridView.count(
@@ -101,34 +130,76 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
                       crossAxisSpacing: 10,
                       childAspectRatio: 1.1,
                       children: [
-                        _statCard('Total', stats['total'] ?? 0,
-                            Icons.quiz, AppColors.primaryGreen, cardBg,
-                            textColor, mutedColor, borderColor),
-                        _statCard(loc.translate('qaStatusPending'),
-                            stats['pending'] ?? 0, Icons.hourglass_empty,
-                            Colors.orange, cardBg, textColor, mutedColor,
-                            borderColor),
-                        _statCard(loc.translate('qaStatusAssigned'),
-                            stats['assigned'] ?? 0, Icons.person_pin,
-                            Colors.blue, cardBg, textColor, mutedColor,
-                            borderColor),
-                        _statCard(loc.translate('qaStatusInProgress'),
-                            stats['in_progress'] ?? 0,
-                            Icons.pending_actions, Colors.cyan, cardBg,
-                            textColor, mutedColor, borderColor),
                         _statCard(
-                            loc.translate('qaStatusPendingVerification'),
-                            stats['pending_verification'] ?? 0,
-                            Icons.verified_user_outlined, Colors.purple,
-                            cardBg, textColor, mutedColor, borderColor),
-                        _statCard(loc.translate('qaStatusAnswered'),
-                            stats['answered'] ?? 0, Icons.check_circle,
-                            Colors.green, cardBg, textColor, mutedColor,
-                            borderColor),
-                        _statCard(loc.translate('qaOverdue'),
-                            stats['overdue'] ?? 0, Icons.alarm_off,
-                            Colors.red, cardBg, textColor, mutedColor,
-                            borderColor),
+                          'Total',
+                          stats['total'] ?? 0,
+                          Icons.quiz,
+                          AppColors.primaryGreen,
+                          cardBg,
+                          textColor,
+                          mutedColor,
+                          borderColor,
+                        ),
+                        _statCard(
+                          loc.translate('qaStatusPending'),
+                          stats['pending'] ?? 0,
+                          Icons.hourglass_empty,
+                          Colors.orange,
+                          cardBg,
+                          textColor,
+                          mutedColor,
+                          borderColor,
+                        ),
+                        _statCard(
+                          loc.translate('qaStatusAssigned'),
+                          stats['assigned'] ?? 0,
+                          Icons.person_pin,
+                          Colors.blue,
+                          cardBg,
+                          textColor,
+                          mutedColor,
+                          borderColor,
+                        ),
+                        _statCard(
+                          loc.translate('qaStatusInProgress'),
+                          stats['in_progress'] ?? 0,
+                          Icons.pending_actions,
+                          Colors.cyan,
+                          cardBg,
+                          textColor,
+                          mutedColor,
+                          borderColor,
+                        ),
+                        _statCard(
+                          loc.translate('qaStatusPendingVerification'),
+                          stats['pending_verification'] ?? 0,
+                          Icons.verified_user_outlined,
+                          Colors.purple,
+                          cardBg,
+                          textColor,
+                          mutedColor,
+                          borderColor,
+                        ),
+                        _statCard(
+                          loc.translate('qaStatusAnswered'),
+                          stats['answered'] ?? 0,
+                          Icons.check_circle,
+                          Colors.green,
+                          cardBg,
+                          textColor,
+                          mutedColor,
+                          borderColor,
+                        ),
+                        _statCard(
+                          loc.translate('qaOverdue'),
+                          stats['overdue'] ?? 0,
+                          Icons.alarm_off,
+                          Colors.red,
+                          cardBg,
+                          textColor,
+                          mutedColor,
+                          borderColor,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -142,29 +213,35 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
                       textColor,
                     ),
                     const SizedBox(height: 8),
-                    ...pendingQ.map((q) => _buildQuestionTile(
-                          question: q,
-                          cardBg: cardBg,
-                          borderColor: borderColor,
-                          textColor: textColor,
-                          mutedColor: mutedColor,
-                          statusColor: Colors.orange,
-                          statusLabel: loc.translate('qaStatusPending'),
-                          trailing: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primaryGreen,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ...pendingQ.map(
+                      (q) => _buildQuestionTile(
+                        question: q,
+                        cardBg: cardBg,
+                        borderColor: borderColor,
+                        textColor: textColor,
+                        mutedColor: mutedColor,
+                        statusColor: Colors.orange,
+                        statusLabel: loc.translate('qaStatusPending'),
+                        trailing: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primaryGreen,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
                             ),
-                            onPressed: () => _showAssignDialog(q),
-                            child: Text(loc.translate('qaAssignTeacher'),
-                                style: const TextStyle(fontSize: 12)),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          onTap: () => _openDetail(q),
-                        )),
+                          onPressed: () => _showAssignDialog(q),
+                          child: Text(
+                            loc.translate('qaAssignTeacher'),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        onTap: () => _openDetail(q),
+                      ),
+                    ),
                     const SizedBox(height: 20),
                   ],
 
@@ -176,34 +253,39 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
                       textColor,
                     ),
                     const SizedBox(height: 8),
-                    ...pendingVerQ.map((q) => _buildQuestionTile(
-                          question: q,
-                          cardBg: cardBg,
-                          borderColor: borderColor,
-                          textColor: textColor,
-                          mutedColor: mutedColor,
-                          statusColor: Colors.purple,
-                          statusLabel:
-                              loc.translate('qaStatusPendingVerification'),
-                          trailing: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.green,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ...pendingVerQ.map(
+                      (q) => _buildQuestionTile(
+                        question: q,
+                        cardBg: cardBg,
+                        borderColor: borderColor,
+                        textColor: textColor,
+                        mutedColor: mutedColor,
+                        statusColor: Colors.purple,
+                        statusLabel: loc.translate(
+                          'qaStatusPendingVerification',
+                        ),
+                        trailing: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
                             ),
-                            onPressed: () async {
-                              await context
-                                  .read<QaProvider>()
-                                  .verifyAnswer(q.id);
-                            },
-                            child: Text(loc.translate('qaVerifiedAnswer'),
-                                style: const TextStyle(fontSize: 12)),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          onTap: () => _openDetail(q),
-                        )),
+                          onPressed: () async {
+                            await context.read<QaProvider>().verifyAnswer(q.id);
+                          },
+                          child: Text(
+                            loc.translate('qaVerifiedAnswer'),
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        onTap: () => _openDetail(q),
+                      ),
+                    ),
                     const SizedBox(height: 20),
                   ],
 
@@ -218,21 +300,25 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
                     Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(loc.translate('qaNoAdminQuestions'),
-                            style: TextStyle(color: mutedColor)),
+                        child: Text(
+                          loc.translate('qaNoAdminQuestions'),
+                          style: TextStyle(color: mutedColor),
+                        ),
                       ),
                     )
                   else
-                    ...qa.adminQuestions.map((q) => _buildQuestionTile(
-                          question: q,
-                          cardBg: cardBg,
-                          borderColor: borderColor,
-                          textColor: textColor,
-                          mutedColor: mutedColor,
-                          statusColor: _statusColor(q.status),
-                          statusLabel: _statusLabel(q.status, loc),
-                          onTap: () => _openDetail(q),
-                        )),
+                    ...qa.adminQuestions.map(
+                      (q) => _buildQuestionTile(
+                        question: q,
+                        cardBg: cardBg,
+                        borderColor: borderColor,
+                        textColor: textColor,
+                        mutedColor: mutedColor,
+                        statusColor: _statusColor(q.status),
+                        statusLabel: _statusLabel(q.status, loc),
+                        onTap: () => _openDetail(q),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -242,8 +328,7 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
   void _openDetail(QuestionModel q) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-          builder: (_) => QaQuestionDetailScreen(question: q)),
+      MaterialPageRoute(builder: (_) => QaQuestionDetailScreen(question: q)),
     );
   }
 
@@ -253,8 +338,8 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
     if (q.subjectId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content:
-                Text(loc.translate('qaSubjectRequiredForAssignment'))),
+          content: Text(loc.translate('qaSubjectRequiredForAssignment')),
+        ),
       );
       return;
     }
@@ -274,18 +359,21 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: dialogBg,
-        title: Text(loc.translate('qaSelectTeacher'),
-            style: TextStyle(color: textColor)),
+        title: Text(
+          loc.translate('qaSelectTeacher'),
+          style: TextStyle(color: textColor),
+        ),
         content: SizedBox(
           width: double.maxFinite,
           child: ListView.builder(
             shrinkWrap: true,
             itemCount: teachers.length,
             itemBuilder: (_, i) => ListTile(
-              leading: const Icon(Icons.person,
-                  color: AppColors.primaryGreen),
-              title: Text(teachers[i].fullName,
-                  style: TextStyle(color: textColor)),
+              leading: const Icon(Icons.person, color: AppColors.primaryGreen),
+              title: Text(
+                teachers[i].fullName,
+                style: TextStyle(color: textColor),
+              ),
               onTap: () async {
                 Navigator.pop(ctx);
                 final ok = await qa.assignQuestion(
@@ -295,9 +383,11 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(ok
-                          ? loc.translate('qaAssignmentSaved')
-                          : loc.translate('qaActionFailed')),
+                      content: Text(
+                        ok
+                            ? loc.translate('qaAssignmentSaved')
+                            : loc.translate('qaActionFailed'),
+                      ),
                     ),
                   );
                 }
@@ -331,12 +421,14 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
     QuestionStatus.pending => loc.translate('qaStatusPending'),
     QuestionStatus.assigned => loc.translate('qaStatusAssigned'),
     QuestionStatus.inProgress => loc.translate('qaStatusInProgress'),
-    QuestionStatus.pendingVerification =>
-      loc.translate('qaStatusPendingVerification'),
+    QuestionStatus.pendingVerification => loc.translate(
+      'qaStatusPendingVerification',
+    ),
     QuestionStatus.answered => loc.translate('qaStatusAnswered'),
     QuestionStatus.rejected => loc.translate('qaStatusRejected'),
-    QuestionStatus.returnedForClarification =>
-      loc.translate('qaStatusReturnedForClarification'),
+    QuestionStatus.returnedForClarification => loc.translate(
+      'qaStatusReturnedForClarification',
+    ),
     QuestionStatus.closed => loc.translate('qaStatusClosed'),
   };
 
@@ -365,9 +457,10 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
           Text(
             count.toString(),
             style: TextStyle(
-                color: color,
-                fontSize: 20,
-                fontWeight: FontWeight.bold),
+              color: color,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
@@ -397,9 +490,10 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
         Text(
           label,
           style: TextStyle(
-              color: textColor,
-              fontWeight: FontWeight.bold,
-              fontSize: 15),
+            color: textColor,
+            fontWeight: FontWeight.bold,
+            fontSize: 15,
+          ),
         ),
       ],
     );
@@ -433,7 +527,9 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 8, vertical: 2),
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: statusColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(20),
@@ -441,9 +537,10 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
                   child: Text(
                     statusLabel,
                     style: TextStyle(
-                        color: statusColor,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600),
+                      color: statusColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 const Spacer(),
@@ -464,14 +561,13 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
                   Text(
                     question.subjectName!,
                     style: TextStyle(
-                        color: AppColors.primaryGreen, fontSize: 12),
+                      color: AppColors.primaryGreen,
+                      fontSize: 12,
+                    ),
                   ),
                 const Spacer(),
                 Text(
-                  question.createdAt
-                      .toLocal()
-                      .toString()
-                      .substring(0, 10),
+                  question.createdAt.toLocal().toString().substring(0, 10),
                   style: TextStyle(color: mutedColor, fontSize: 11),
                 ),
               ],

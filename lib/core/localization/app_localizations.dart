@@ -183,6 +183,10 @@ class AppLocalizations {
       // Auth & Registration Screen
       'startNewRegistration': 'Jalqabi (Galmee Haaraa)',
       'login': 'Seeni',
+      'guestAccess': 'Seensa Keessummaa – Barnoota Bilisaa Ilaali',
+      'authRequiredTitle': 'Herregni barbaachisa',
+      'authRequiredMessage':
+          'Hojii kana fayyadamuuf maaloo galmaa\'i ykn seeni.',
       'registerStudentTitle': 'Galmee Barataa',
       'personalDetailsHeader': 'Oodeeffannoo Dhuunfaa',
       'fullNameHint': 'Maqaa Guutuu',
@@ -441,6 +445,10 @@ class AppLocalizations {
       'saveLesson': 'Darsii Olkaa\'i',
       'courseAddedSuccess': 'Koorsiin milkaa\'inaan dabalameera',
       'lessonAddedSuccess': 'Darsiin milkaa\'inaan dabalameera',
+      'lessonAddFailed':
+          'Darsii galchuun hin milkoofne. Hayyama fi database qoradhu.',
+      'lessonMediaUploadFailed':
+          'Darsiin galmaa\'eera, garuu faayila media olkaa\'uun hin milkoofne.',
 
       // Subscription & Payment Management
       'annualSubscriptionTitle': 'Kaffaltii Waggaa (Annual Subscription)',
@@ -818,6 +826,9 @@ class AppLocalizations {
       // Auth & Registration Screen
       'startNewRegistration': 'ጀምር (አዲስ ምዝገባ)',
       'login': 'ግባ',
+      'guestAccess': 'እንግዳ ግባ – ነፃ ትምህርቶችን ይመልከቱ',
+      'authRequiredTitle': 'መለያ ያስፈልጋል',
+      'authRequiredMessage': 'ይህን ተግባር ለመጠቀም እባክዎ ይመዝገቡ ወይም ይግቡ።',
       'registerStudentTitle': 'የተማሪ ምዝገባ',
       'personalDetailsHeader': 'የግል መረጃ',
       'fullNameHint': 'ሙሉ ስም',
@@ -843,7 +854,8 @@ class AppLocalizations {
       'dataLoadError': 'መረጃውን መጫን አልተቻለም',
       'passwordMismatchError': 'የይለፍ ቃሎቹ አይመሳሰሉም!',
       'forgotPasswordSent': 'የይለፍ ቃልዎን ለማደስ በስልክ ቁጥርዎ አጭር የጽሑፍ መልዕክት ይላካል።',
-      'passwordRecoveryUnavailable': 'ለስልክ ብቻ የሚጠቀሙ መለያዎች የይለፍ ቃል መመለሻ አልተዋቀረም። እባክዎ አስተዳዳሪውን ያነጋግሩ።',
+      'passwordRecoveryUnavailable':
+          'ለስልክ ብቻ የሚጠቀሙ መለያዎች የይለፍ ቃል መመለሻ አልተዋቀረም። እባክዎ አስተዳዳሪውን ያነጋግሩ።',
       'academicLevel1': 'ደረጃ 1 (መሠረታዊ)',
       'academicLevel2': 'ደረጃ 2 (መካከለኛ)',
       'academicLevel3': 'ደረጃ 3 (ከፍተኛ)',
@@ -1067,6 +1079,8 @@ class AppLocalizations {
       'saveLesson': 'ትምህርቱን አስቀምጥ',
       'courseAddedSuccess': 'ኮርሱ በተሳካ ሁኔታ ተጨምሯል',
       'lessonAddedSuccess': 'ትምህርቱ በተሳካ ሁኔታ ተጨምሯል',
+      'lessonAddFailed': 'ትምህርቱን ማከል አልተሳካም። ፈቃድና ዳታቤዝ ይመልከቱ።',
+      'lessonMediaUploadFailed': 'ትምህርቱ ተመዝግቧል፣ የሚዲያ ፋይሉን መጫን ግን አልተሳካም።',
 
       // Subscription & Payment Management
       'annualSubscriptionTitle': 'ዓመታዊ ምዝገባ (Annual Subscription)',
@@ -1438,6 +1452,10 @@ class AppLocalizations {
       // Auth & Registration Screen
       'startNewRegistration': 'ابدأ (تسجيل جديد)',
       'login': 'تسجيل الدخول',
+      'guestAccess': 'الدخول كزائر – استكشف الدروس المجانية',
+      'authRequiredTitle': 'الحساب مطلوب',
+      'authRequiredMessage':
+          'لاستخدام هذه الميزة، يرجى التسجيل أو تسجيل الدخول.',
       'registerStudentTitle': 'تسجيل طالب جديد',
       'personalDetailsHeader': 'البيانات الشخصية',
       'fullNameHint': 'الاسم الكامل',
@@ -1693,6 +1711,9 @@ class AppLocalizations {
       'saveLesson': 'حفظ الدرس',
       'courseAddedSuccess': 'تمت إضافة المقرر بنجاح',
       'lessonAddedSuccess': 'تمت إضافة الدرس بنجاح',
+      'lessonAddFailed':
+          'تعذرت إضافة الدرس. تحقق من الصلاحيات وقاعدة البيانات.',
+      'lessonMediaUploadFailed': 'تم حفظ الدرس، لكن تعذر رفع ملف الوسائط.',
 
       // Subscription & Payment Management
       'annualSubscriptionTitle': 'الاشتراك السنوي (Annual Subscription)',
@@ -2067,6 +2088,9 @@ class AppLocalizations {
       // Auth & Registration Screen
       'startNewRegistration': 'Start (New Registration)',
       'login': 'Login',
+      'guestAccess': 'Continue as Guest – Explore Free Lessons',
+      'authRequiredTitle': 'Account required',
+      'authRequiredMessage': 'Please register or log in to use this feature.',
       'registerStudentTitle': 'Student Registration',
       'personalDetailsHeader': 'Personal Details',
       'fullNameHint': 'Full Name',
@@ -2094,8 +2118,7 @@ class AppLocalizations {
       'passwordMismatchError': 'Passwords do not match!',
       'forgotPasswordSent':
           'An SMS has been sent to your phone number to reset your password.',
-      'passwordRecoveryUnavailable':
-          'Password recovery for phone-only accounts is not configured. Please contact the institution administrator.',
+      'passwordRecoveryUnavailable': 'Password recovery for phone-only accounts is not configured. Please contact the institution administrator.',
       'academicLevel1': 'Level 1 (Foundation)',
       'academicLevel2': 'Level 2 (Intermediate)',
       'academicLevel3': 'Level 3 (Advanced)',
@@ -2334,6 +2357,10 @@ class AppLocalizations {
       'saveLesson': 'Save Lesson',
       'courseAddedSuccess': 'Course added successfully',
       'lessonAddedSuccess': 'Lesson added successfully',
+      'lessonAddFailed':
+          'Lesson could not be added. Check permissions and database access.',
+      'lessonMediaUploadFailed':
+          'The lesson was saved, but the media file could not be uploaded.',
 
       // Subscription & Payment Management
       'annualSubscriptionTitle': 'Annual Subscription',

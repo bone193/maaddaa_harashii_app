@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -352,7 +351,8 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           // Supabase Status Indicator
-                          if (!SupabaseConfig.isConfigured && kDebugMode)
+                          if (SupabaseConfig.demoDataEnabled &&
+                              !SupabaseConfig.isBackendReady)
                             Container(
                               margin: const EdgeInsets.only(bottom: 16),
                               padding: const EdgeInsets.all(12),

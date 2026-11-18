@@ -1,13 +1,13 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../../core/config/supabase_config.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/lesson_model.dart';
 import '../../../core/models/student_note_model.dart';
 import '../../../core/widgets/content_unavailable_banner.dart';
+import '../../../core/widgets/auth_required_dialog.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../providers/courses_provider.dart';
 import '../services/download_service.dart';
@@ -54,18 +54,23 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
   }
 
   Future<void> _authorizeLesson() async {
-    // Explicitly authorized fixtures remain usable in local widget tests only.
-    // No production build can take this path because it requires debug mode and
-    // an unconfigured backend.
-    if (kDebugMode &&
-        !SupabaseConfig.isConfigured &&
+    // Explicit local fixtures are allowed only in debug/test builds. They are
+    // never enabled by production configuration and are not an authorization
+    // source for a real backend session.
+    if (SupabaseConfig.demoDataEnabled &&
+        !SupabaseConfig.isBackendReady &&
         widget.lesson.isAuthorized) {
-      if (mounted) setState(() => _isAuthorizing = false);
+      if (!mounted) return;
+      setState(() {
+        _isAuthorizing = false;
+        _accessDenied = false;
+      });
       return;
     }
 
     final result = await context.read<CoursesProvider>().requestLessonAccess(
       lessonId: widget.lesson.id,
+      metadata: widget.lesson,
       isStudentSubscribed: false,
       isAdminOrTeacher: false,
     );
@@ -77,7 +82,20 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
     });
   }
 
+  Future<bool> _requireAuthenticated() async {
+    // Explicit demo fixtures are local-only test data and may exercise the
+    // learner actions without a real Supabase session. Production visitors
+    // always go through the account gate below.
+    if (SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady) {
+      return true;
+    }
+    if (!context.read<AuthProvider>().isVisitor) return true;
+    await AuthRequiredDialog.show(context);
+    return false;
+  }
+
   void _loadNote() async {
+    if (context.read<AuthProvider>().isVisitor) return;
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
     final coursesProv = context.read<CoursesProvider>();
     final note = await coursesProv.loadStudentNote(
@@ -93,6 +111,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
   }
 
   void _loadStudentProgress() {
+    if (context.read<AuthProvider>().isVisitor) return;
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
     context.read<CoursesProvider>().loadStudentProgress(
       studentId,
@@ -110,6 +129,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
   }
 
   void _toggleCompleted() async {
+    if (!await _requireAuthenticated()) return;
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
     final coursesProv = context.read<CoursesProvider>();
     final currentlyCompleted = coursesProv.isLessonCompleted(_currentLesson.id);
@@ -157,6 +177,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
   void _saveNote() async {
     final text = _noteController.text.trim();
     if (text.isEmpty) return;
+    if (!await _requireAuthenticated()) return;
 
     setState(() => _isSavingNote = true);
     final studentId = context.read<AuthProvider>().currentUser?.id ?? 'guest';
@@ -187,6 +208,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
   }
 
   void _handleDownload(String resourceType, String title, String? url) async {
+    if (!await _requireAuthenticated()) return;
     final status = _downloadService.getStatus(_currentLesson.id, resourceType);
     if (status == DownloadStatus.downloaded) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -983,7 +1005,8 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            onPressed: () {
+            onPressed: () async {
+              if (!await _requireAuthenticated() || !mounted) return;
               AskLessonQuestionDialog.show(
                 context,
                 courseId: widget.courseId,

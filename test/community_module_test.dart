@@ -8,7 +8,10 @@ import 'package:maaddaa_harashii_app/features/community/services/moderation_serv
 import 'package:maaddaa_harashii_app/features/community/services/offline_sync_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'test_bootstrap.dart';
+
 void main() {
+  enableDemoFixturesForTest();
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
@@ -44,35 +47,38 @@ void main() {
       expect(reconstructed.achievement?.score, 95.0);
     });
 
-    test('Single active reaction rule (enforce exactly 1 reaction per user)', () async {
-      final service = CommunityService();
-      const postId = 'post_01';
-      const userId = 'student_test_react';
+    test(
+      'Single active reaction rule (enforce exactly 1 reaction per user)',
+      () async {
+        final service = CommunityService();
+        const postId = 'post_01';
+        const userId = 'student_test_react';
 
-      // 1. Give 'like' reaction
-      final post1 = await service.toggleReaction(
-        postId: postId,
-        userId: userId,
-        reactionType: CommunityReactionType.like,
-      );
-      expect(post1.userReaction, CommunityReactionType.like);
+        // 1. Give 'like' reaction
+        final post1 = await service.toggleReaction(
+          postId: postId,
+          userId: userId,
+          reactionType: CommunityReactionType.like,
+        );
+        expect(post1.userReaction, CommunityReactionType.like);
 
-      // 2. Change reaction to 'love' -> replaces previous 'like'
-      final post2 = await service.toggleReaction(
-        postId: postId,
-        userId: userId,
-        reactionType: CommunityReactionType.love,
-      );
-      expect(post2.userReaction, CommunityReactionType.love);
+        // 2. Change reaction to 'love' -> replaces previous 'like'
+        final post2 = await service.toggleReaction(
+          postId: postId,
+          userId: userId,
+          reactionType: CommunityReactionType.love,
+        );
+        expect(post2.userReaction, CommunityReactionType.love);
 
-      // 3. Tap same reaction ('love') again -> removes reaction
-      final post3 = await service.toggleReaction(
-        postId: postId,
-        userId: userId,
-        reactionType: CommunityReactionType.love,
-      );
-      expect(post3.userReaction, isNull);
-    });
+        // 3. Tap same reaction ('love') again -> removes reaction
+        final post3 = await service.toggleReaction(
+          postId: postId,
+          userId: userId,
+          reactionType: CommunityReactionType.love,
+        );
+        expect(post3.userReaction, isNull);
+      },
+    );
 
     test('Comments CRUD with text-only and edited flag', () async {
       final service = CommunityService();
@@ -149,7 +155,10 @@ void main() {
       final pending = modService.pendingReports;
       expect(pending.isNotEmpty, true);
       final rep = pending.first;
-      expect(rep.reporterName, 'Private Student'); // Retained in administrative record
+      expect(
+        rep.reporterName,
+        'Private Student',
+      ); // Retained in administrative record
 
       // Resolve report
       final resolved = await modService.resolveReport(
@@ -164,35 +173,38 @@ void main() {
       expect(modService.getUserWarnings('student_bad').isNotEmpty, true);
     });
 
-    test('Offline sync service queues and synchronizes actions without duplicates', () async {
-      final offlineService = OfflineSyncService();
+    test(
+      'Offline sync service queues and synchronizes actions without duplicates',
+      () async {
+        final offlineService = OfflineSyncService();
 
-      // Queue offline reaction
-      await offlineService.queueReaction(
-        postId: 'post_01',
-        userId: 'student_offline',
-        reactionType: CommunityReactionType.inspiring,
-      );
+        // Queue offline reaction
+        await offlineService.queueReaction(
+          postId: 'post_01',
+          userId: 'student_offline',
+          reactionType: CommunityReactionType.inspiring,
+        );
 
-      // Queue duplicate reaction for same user/post
-      await offlineService.queueReaction(
-        postId: 'post_01',
-        userId: 'student_offline',
-        reactionType: CommunityReactionType.support,
-      );
+        // Queue duplicate reaction for same user/post
+        await offlineService.queueReaction(
+          postId: 'post_01',
+          userId: 'student_offline',
+          reactionType: CommunityReactionType.support,
+        );
 
-      // Queue offline comment
-      await offlineService.queueComment(
-        postId: 'post_01',
-        userId: 'student_offline',
-        userName: 'Offline Student',
-        userRole: UserRole.student,
-        content: 'This was written offline.',
-      );
+        // Queue offline comment
+        await offlineService.queueComment(
+          postId: 'post_01',
+          userId: 'student_offline',
+          userName: 'Offline Student',
+          userRole: UserRole.student,
+          content: 'This was written offline.',
+        );
 
-      // Synchronize
-      final syncedCount = await offlineService.synchronizeQueuedActions();
-      expect(syncedCount, 2); // 1 deduplicated reaction + 1 comment
-    });
+        // Synchronize
+        final syncedCount = await offlineService.synchronizeQueuedActions();
+        expect(syncedCount, 2); // 1 deduplicated reaction + 1 comment
+      },
+    );
   });
 }

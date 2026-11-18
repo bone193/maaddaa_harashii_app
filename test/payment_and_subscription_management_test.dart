@@ -7,8 +7,10 @@ import 'package:maaddaa_harashii_app/core/models/subscription_settings_model.dar
 import 'package:maaddaa_harashii_app/core/models/user_model.dart';
 import 'package:maaddaa_harashii_app/features/courses/services/academic_service.dart';
 import 'package:maaddaa_harashii_app/features/subscriptions/services/subscription_service.dart';
+import 'test_bootstrap.dart';
 
 void main() {
+  enableDemoFixturesForTest();
   group('TASK 4: Annual Subscription & Payment Management Tests', () {
     late SubscriptionService subService;
     late AcademicService academicService;
@@ -76,6 +78,7 @@ void main() {
       const isSubscribed = false; // Pending is NOT approved
       final accessResult = await academicService.getSecureLessonContent(
         lessonId: 'l_01_1',
+        metadata: testLessonMetadata('l_01_1'),
         isStudentSubscribed: isSubscribed,
         isAdminOrTeacher: false,
       );
@@ -122,6 +125,7 @@ void main() {
 
       final accessResult = await academicService.getSecureLessonContent(
         lessonId: 'l_01_1',
+        metadata: testLessonMetadata('l_01_1'),
         isStudentSubscribed: false,
         isAdminOrTeacher: false,
       );
@@ -161,6 +165,7 @@ void main() {
 
       final accessResult = await academicService.getSecureLessonContent(
         lessonId: 'l_01_1',
+        metadata: testLessonMetadata('l_01_1'),
         isStudentSubscribed: sub?.isApproved ?? false,
         isAdminOrTeacher: false,
       );
@@ -184,6 +189,7 @@ void main() {
 
       final accessResult = await academicService.getSecureLessonContent(
         lessonId: 'l_01_1',
+        metadata: testLessonMetadata('l_01_1'),
         isStudentSubscribed: expiredSub.isApproved,
         isAdminOrTeacher: false,
       );

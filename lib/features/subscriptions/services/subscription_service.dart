@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../core/config/supabase_config.dart';
 import '../../../core/models/annual_subscription_model.dart';
 import '../../../core/models/notification_model.dart';
@@ -14,14 +15,15 @@ class SubscriptionService {
   final NotificationsService _notifService = NotificationsService();
 
   // In-memory demo state for resilient offline/development fallback
-  static SubscriptionSettingsModel _demoSettings = const SubscriptionSettingsModel(
-    annualFee: 500.0,
-    currency: 'ETB',
-    isConfigured: true,
-    durationMonths: 12,
-    subscriptionStartPolicy: 'approval_date',
-    notes: 'Kaffaltiin waggaa darsiilee hundaaf 500 ETB dha.',
-  );
+  static SubscriptionSettingsModel _demoSettings =
+      const SubscriptionSettingsModel(
+        annualFee: 500.0,
+        currency: 'ETB',
+        isConfigured: true,
+        durationMonths: 12,
+        subscriptionStartPolicy: 'approval_date',
+        notes: 'Kaffaltiin waggaa darsiilee hundaaf 500 ETB dha.',
+      );
 
   static final List<PaymentMethodModel> _demoPaymentMethods = [
     const PaymentMethodModel(
@@ -31,8 +33,7 @@ class SubscriptionService {
       accountNumber: '0911223344',
       accountHolder: 'Sheekh Dawid Mohammed Shune',
       bankName: 'Ethio Telecom Telebirr',
-      instructions:
-          'Kaffaltii raawwachuuf lakkoofsa kanatti Telebirr fayyadamaa ergaa, nagahee qabadhaa.',
+      instructions: 'Kaffaltii raawwachuuf lakkoofsa kanatti Telebirr fayyadamaa ergaa, nagahee qabadhaa.',
       referenceInstructions: 'Lakkoofsa herregaa/Transaction ID galchaa.',
       isActive: true,
       displayOrder: 1,
@@ -44,8 +45,7 @@ class SubscriptionService {
       accountNumber: '1000123456789',
       accountHolder: 'MAADDAA HARAASHII SHEEKH ADAM TUULA',
       bankName: 'Commercial Bank of Ethiopia',
-      instructions:
-          'Baankii Daldala Itoophiyaa (CBE) lakkoofsa herregaa kanaan kaffalaa.',
+      instructions: 'Baankii Daldala Itoophiyaa (CBE) lakkoofsa herregaa kanaan kaffalaa.',
       referenceInstructions: 'Lakkoofsa nagahee (FT number) asitti galchaa.',
       isActive: true,
       displayOrder: 2,
@@ -80,8 +80,7 @@ class SubscriptionService {
       code: 'cash',
       accountHolder: 'Biiroo Dhaabbataa',
       bankName: 'Biiroo Maddaa Haraashii',
-      instructions:
-          'Biiroo dhaabbataatti qaamaan dhiyaachuun nagahee kaffaltii callaa fudhadhaa.',
+      instructions: 'Biiroo dhaabbataatti qaamaan dhiyaachuun nagahee kaffaltii callaa fudhadhaa.',
       referenceInstructions: 'Lakkoofsa nagahee biiroo galchaa.',
       isActive: true,
       displayOrder: 5,
@@ -159,7 +158,16 @@ class SubscriptionService {
   Future<SubscriptionSettingsModel> fetchSubscriptionSettings() async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
-      return _demoSettings;
+      return SupabaseConfig.demoDataEnabled
+          ? _demoSettings
+          : const SubscriptionSettingsModel(
+              annualFee: null,
+              currency: 'ETB',
+              isConfigured: false,
+              durationMonths: 12,
+              subscriptionStartPolicy: 'approval_date',
+              notes: '',
+            );
     }
 
     try {
@@ -189,9 +197,11 @@ class SubscriptionService {
   }
 
   Future<bool> updateSubscriptionSettings(
-      SubscriptionSettingsModel settings) async {
+    SubscriptionSettingsModel settings,
+  ) async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
       _demoSettings = settings;
       return true;
     }
@@ -237,7 +247,9 @@ class SubscriptionService {
   Future<List<PaymentMethodModel>> fetchActivePaymentMethods() async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
-      return _demoPaymentMethods.where((m) => m.isActive).toList();
+      return SupabaseConfig.demoDataEnabled
+          ? _demoPaymentMethods.where((m) => m.isActive).toList()
+          : [];
     }
 
     try {
@@ -259,7 +271,7 @@ class SubscriptionService {
   Future<List<PaymentMethodModel>> fetchAllPaymentMethodsForAdmin() async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
-      return _demoPaymentMethods;
+      return SupabaseConfig.demoDataEnabled ? _demoPaymentMethods : [];
     }
 
     try {
@@ -272,7 +284,9 @@ class SubscriptionService {
           .map((m) => PaymentMethodModel.fromJson(m as Map<String, dynamic>))
           .toList();
     } catch (e) {
-      debugPrint('[SubscriptionService] fetchAllPaymentMethodsForAdmin failed: $e');
+      debugPrint(
+        '[SubscriptionService] fetchAllPaymentMethodsForAdmin failed: $e',
+      );
       return [];
     }
   }
@@ -280,6 +294,7 @@ class SubscriptionService {
   Future<bool> savePaymentMethod(PaymentMethodModel method) async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
       final index = _demoPaymentMethods.indexWhere((m) => m.id == method.id);
       if (index == -1) {
         _demoPaymentMethods.add(method);
@@ -304,7 +319,10 @@ class SubscriptionService {
       if (method.id.isEmpty || !method.id.contains('-')) {
         await client.from('payment_methods').insert(payload);
       } else {
-        await client.from('payment_methods').update(payload).eq('id', method.id);
+        await client
+            .from('payment_methods')
+            .update(payload)
+            .eq('id', method.id);
       }
       return true;
     } catch (e) {
@@ -349,6 +367,7 @@ class SubscriptionService {
     );
 
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
       _demoPayments.insert(0, newPayment);
       _demoSubscriptions[studentId] = AnnualSubscriptionModel(
         id: 'sub_${DateTime.now().millisecondsSinceEpoch}',
@@ -399,10 +418,14 @@ class SubscriptionService {
   // 4. STUDENT PAYMENT HISTORY
   // ==========================================================================
 
-  Future<List<PaymentModel>> fetchStudentPaymentHistory(String studentId) async {
+  Future<List<PaymentModel>> fetchStudentPaymentHistory(
+    String studentId,
+  ) async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
-      return _demoPayments.where((p) => p.studentId == studentId).toList();
+      return SupabaseConfig.demoDataEnabled
+          ? _demoPayments.where((p) => p.studentId == studentId).toList()
+          : [];
     }
 
     try {
@@ -417,7 +440,9 @@ class SubscriptionService {
           .toList();
     } catch (e) {
       debugPrint('⚠️ Error fetching student payments: $e');
-      return _demoPayments.where((p) => p.studentId == studentId).toList();
+      return SupabaseConfig.demoDataEnabled
+          ? _demoPayments.where((p) => p.studentId == studentId).toList()
+          : [];
     }
   }
 
@@ -431,6 +456,7 @@ class SubscriptionService {
   }) async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return [];
       var list = List<PaymentModel>.from(_demoPayments);
       if (filterStatus != null) {
         list = list.where((p) => p.status == filterStatus).toList();
@@ -502,15 +528,20 @@ class SubscriptionService {
     // RPC-only: no direct-table fallback.
     // The DB function verifies auth.uid() == p_admin_id and DB role atomically.
     try {
-      await client.rpc('approve_student_payment', params: {
-        'p_payment_id': paymentId,
-        'p_admin_id': adminId,
-        'p_duration_months': durationMonths,
-      });
+      await client.rpc(
+        'approve_student_payment',
+        params: {
+          'p_payment_id': paymentId,
+          'p_admin_id': adminId,
+          'p_duration_months': durationMonths,
+        },
+      );
       return true;
     } on PostgrestException catch (e) {
-      debugPrint('[SubscriptionService] approvePayment RPC failed: '
-          'code=${e.code} message=${e.message}');
+      debugPrint(
+        '[SubscriptionService] approvePayment RPC failed: '
+        'code=${e.code} message=${e.message}',
+      );
       rethrow;
     } catch (e) {
       debugPrint('[SubscriptionService] approvePayment unexpected error: $e');
@@ -528,6 +559,7 @@ class SubscriptionService {
     final now = DateTime.now();
 
     if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
       final pIdx = _demoPayments.indexWhere((p) => p.id == paymentId);
       if (pIdx != -1) {
         _demoPayments[pIdx] = _demoPayments[pIdx].copyWith(
@@ -561,15 +593,20 @@ class SubscriptionService {
     // RPC-only: no direct-table fallback.
     // The DB function verifies auth.uid() == p_admin_id and DB role atomically.
     try {
-      await client.rpc('reject_student_payment', params: {
-        'p_payment_id': paymentId,
-        'p_admin_id': adminId,
-        'p_rejection_reason': reason,
-      });
+      await client.rpc(
+        'reject_student_payment',
+        params: {
+          'p_payment_id': paymentId,
+          'p_admin_id': adminId,
+          'p_rejection_reason': reason,
+        },
+      );
       return true;
     } on PostgrestException catch (e) {
-      debugPrint('[SubscriptionService] rejectPayment RPC failed: '
-          'code=${e.code} message=${e.message}');
+      debugPrint(
+        '[SubscriptionService] rejectPayment RPC failed: '
+        'code=${e.code} message=${e.message}',
+      );
       rethrow;
     } catch (e) {
       debugPrint('[SubscriptionService] rejectPayment unexpected error: $e');
@@ -582,7 +619,8 @@ class SubscriptionService {
   // ==========================================================================
 
   Future<AnnualSubscriptionModel?> fetchStudentSubscription(
-      String studentId) async {
+    String studentId,
+  ) async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
       // A missing backend means subscription status is unknown, not approved.

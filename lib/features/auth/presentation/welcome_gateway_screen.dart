@@ -7,6 +7,8 @@ import '../../../core/localization/language_provider.dart';
 import '../../../core/widgets/islamic_app_emblem.dart';
 import '../../intro_video/presentation/intro_video_placeholder_card.dart';
 import '../../intro_video/services/intro_video_preference_store.dart';
+import '../../home/presentation/main_navigation_screen.dart';
+import '../providers/auth_provider.dart';
 import 'login_screen.dart';
 import 'student_register_screen.dart';
 
@@ -205,6 +207,37 @@ class _WelcomeGatewayScreenState extends State<WelcomeGatewayScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFC5A059),
+                      foregroundColor: const Color(0xFF0D3823),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () {
+                      context.read<AuthProvider>().continueAsVisitor();
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(
+                          builder: (_) => const MainNavigationScreen(
+                            guestOnly: true,
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.explore_outlined),
+                    label: Text(
+                      loc.translate('guestAccess'),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
