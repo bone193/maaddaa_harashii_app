@@ -43,12 +43,7 @@ extension AnnouncementAudienceTypeExtension on AnnouncementAudienceType {
   }
 }
 
-enum AnnouncementStatus {
-  draft,
-  published,
-  scheduled,
-  archived,
-}
+enum AnnouncementStatus { draft, published, scheduled, archived }
 
 extension AnnouncementStatusExtension on AnnouncementStatus {
   String get value {
@@ -210,7 +205,8 @@ class AnnouncementModel {
       createdBy: createdBy ?? this.createdBy,
       audienceType: audienceType ?? this.audienceType,
       audienceReferenceId: audienceReferenceId ?? this.audienceReferenceId,
-      audienceReferenceName: audienceReferenceName ?? this.audienceReferenceName,
+      audienceReferenceName:
+          audienceReferenceName ?? this.audienceReferenceName,
       audienceGender: audienceGender ?? this.audienceGender,
       audienceAcademicLevelId:
           audienceAcademicLevelId ?? this.audienceAcademicLevelId,
@@ -264,9 +260,7 @@ class AnnouncementModel {
               ?.map((status) => status.toString())
               .toList() ??
           const ['active', 'pending', 'suspended', 'deactivated'],
-      status: AnnouncementStatusExtension.fromString(
-        json['status'] as String?,
-      ),
+      status: AnnouncementStatusExtension.fromString(json['status'] as String?),
       scheduledAt: json['scheduled_at'] != null
           ? DateTime.tryParse(json['scheduled_at'] as String)
           : null,
@@ -330,5 +324,48 @@ class AnnouncementModel {
       if (relatedCourseId != null) 'related_course_id': relatedCourseId,
       if (relatedLessonId != null) 'related_lesson_id': relatedLessonId,
     };
+  }
+}
+
+/// Counts announcement records by stored lifecycle status.
+/// These are record counts, not recipient, delivery, or read metrics.
+class AnnouncementRecordCounts {
+  final int published;
+  final int drafts;
+  final int scheduled;
+  final int archived;
+
+  const AnnouncementRecordCounts({
+    required this.published,
+    required this.drafts,
+    required this.scheduled,
+    required this.archived,
+  });
+
+  factory AnnouncementRecordCounts.fromRecords(
+    Iterable<AnnouncementModel> records,
+  ) {
+    var published = 0;
+    var drafts = 0;
+    var scheduled = 0;
+    var archived = 0;
+    for (final record in records) {
+      switch (record.status) {
+        case AnnouncementStatus.published:
+          published++;
+        case AnnouncementStatus.draft:
+          drafts++;
+        case AnnouncementStatus.scheduled:
+          scheduled++;
+        case AnnouncementStatus.archived:
+          archived++;
+      }
+    }
+    return AnnouncementRecordCounts(
+      published: published,
+      drafts: drafts,
+      scheduled: scheduled,
+      archived: archived,
+    );
   }
 }

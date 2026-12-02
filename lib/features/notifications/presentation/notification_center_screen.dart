@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -30,6 +30,15 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final userId = context.read<AuthProvider>().currentUser?.id;
+      if (userId != null && userId.isNotEmpty) {
+        // Refresh on entry so notifications created while the app was open
+        // appear even if Realtime delivery was delayed or unavailable.
+        context.read<NotificationsProvider>().initialize(userId);
+      }
+    });
   }
 
   @override
@@ -104,48 +113,48 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                     color: AppColors.textPrimary(context),
                   ),
                 ),
-              SizedBox(height: 10),
-              Text(
-                _notificationText(notif.message, loc),
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.5,
-                  color: AppColors.textPrimary(context),
+                SizedBox(height: 10),
+                Text(
+                  _notificationText(notif.message, loc),
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.5,
+                    color: AppColors.textPrimary(context),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24),
-              if (_hasDestination(notif)) ...[
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0D3823),
-                    foregroundColor: Colors.white,
+                const SizedBox(height: 24),
+                if (_hasDestination(notif)) ...[
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0D3823),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                    label: Text(loc.translate('openDestination')),
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      _navigateToDestination(context, notif);
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                  label: Text(loc.translate('openDestination')),
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    _navigateToDestination(context, notif);
-                  },
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: Text(loc.translate('close')),
                 ),
-                const SizedBox(height: 10),
               ],
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: Text(loc.translate('close')),
-              ),
-            ],
+            ),
           ),
-        ),
         );
       },
     );
@@ -179,9 +188,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 backgroundColor: const Color(0xFF0D3823),
                 title: Text(AppLocalizations.of(context).translate('qa')),
               ),
-              body: QaListScreen(
-                initialQuestionId: notif.relatedEntityId,
-              ),
+              body: QaListScreen(initialQuestionId: notif.relatedEntityId),
             ),
           ),
         );
@@ -209,15 +216,12 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         );
         break;
       case NotificationCategory.announcement:
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const BeeksisaScreen()),
-        );
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const BeeksisaScreen()));
         break;
       default:
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Bakki kun ammaaf hin argamu.'),
-          ),
+          const SnackBar(content: Text('Bakki kun ammaaf hin argamu.')),
         );
         break;
     }
@@ -309,7 +313,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
   }
 
   Future<void> _showPreferencesSheet(BuildContext context) async {
-    final userId = context.read<AuthProvider>().currentUser?.id ?? 'student_001';
+    final userId =
+        context.read<AuthProvider>().currentUser?.id ?? 'student_001';
     final service = NotificationsService();
     final prefs = await service.getPreferences(userId);
     if (!context.mounted) return;
@@ -341,7 +346,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                   activeColor: AppColors.primary,
                   title: Text(entry.key.replaceAll('_', ' ').toUpperCase()),
                   value: entry.value,
-                  onChanged: (val) => setModalState(() => prefs[entry.key] = val),
+                  onChanged: (val) =>
+                      setModalState(() => prefs[entry.key] = val),
                 ),
               ),
               const SizedBox(height: 10),
@@ -517,7 +523,11 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 },
               ),
             ),
-            Divider(height: 1, thickness: 0.8, color: AppColors.border(context)),
+            Divider(
+              height: 1,
+              thickness: 0.8,
+              color: AppColors.border(context),
+            ),
 
             // Notifications List
             Expanded(
@@ -705,7 +715,9 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                               fontWeight: item.isRead
                                                   ? FontWeight.w600
                                                   : FontWeight.bold,
-                                              color: AppColors.textPrimary(context),
+                                              color: AppColors.textPrimary(
+                                                context,
+                                              ),
                                             ),
                                           ),
                                           const SizedBox(height: 4),

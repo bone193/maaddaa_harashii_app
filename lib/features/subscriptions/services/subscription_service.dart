@@ -220,7 +220,8 @@ class SubscriptionService {
 
       final payload = {
         'annual_fee': settings.annualFee,
-        if (settings.quarterlyFee != null) 'quarterly_fee': settings.quarterlyFee,
+        if (settings.quarterlyFee != null)
+          'quarterly_fee': settings.quarterlyFee,
         'currency': settings.currency,
         'is_configured': settings.isConfigured,
         'duration_months': settings.durationMonths,
@@ -352,7 +353,16 @@ class SubscriptionService {
       final safeName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
       final path =
           '$studentId/${DateTime.now().millisecondsSinceEpoch}_$safeName';
-      await client.storage.from('payment-receipts').uploadBinary(path, bytes);
+      await client.storage
+          .from('payment-receipts')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(
+              contentType: 'image/jpeg',
+              upsert: false,
+            ),
+          );
       return path;
     } catch (e) {
       debugPrint('[SubscriptionService] uploadReceiptBytes failed: $e');

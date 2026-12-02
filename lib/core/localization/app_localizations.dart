@@ -392,10 +392,12 @@ class AppLocalizations {
       'markAsRead': 'Akka dubbifametti mallatteessi',
       'noNotifications': 'Beeksisni haaraan hin jiru',
       'announcementsHeaderTitle': 'Beeksisa fi Ergaawwan',
-      'announcementsHeaderSubtitle': 'Odeeffannoo dhaabbataa fi beeksisa darsiilee',
+      'announcementsHeaderSubtitle':
+          'Odeeffannoo dhaabbataa fi beeksisa darsiilee',
       'adminAnnouncementsManager': 'Bulchiinsa Beeksisaa (Admin)',
       'openBtn': 'Bani',
-      'noAnnouncementsEmptyHint': 'Beeksisni haaraan yeroo ba\'u asitti mul\'ata.',
+      'noAnnouncementsEmptyHint':
+          'Beeksisni haaraan yeroo ba\'u asitti mul\'ata.',
       'announcementAudienceAll': 'Waliigala',
       'announcementAudienceGroup': 'Barattoota Filataman',
       'announcementReadAck': '✓ Dubbisame & Hubatame',
@@ -420,7 +422,33 @@ class AppLocalizations {
       'noNotificationsSubtitle':
           'Ergaawwan haaraan yoo dhufan asirratti argitu.',
       'openDestination': 'Banadhu / Ilaali',
-      'adminAnnouncementsTitle': 'Bulchiinsa Beeksisaa',
+      'adminAnnouncementsTitle': 'Beeksisa & Akeekkachiisa Bulchi',
+      'adminNotificationsDashboard': 'Beeksisa & Akeekkachiisa Bulchi',
+      'adminNotificationsDescription':
+          'Beeksisa barattootaaf qopheessi, irratti xiyyeeffadhu, maxxansi.',
+      'adminNotificationsBroadcastNote': 'Maxxansiin gabatee beeksisaa fi RPC broadcast_announcement fayyadama. Fudhattoota kan murteessu serverii dha; appiin lakkoofsa hin tilmaamu.',
+      'adminNotificationsUnsupportedFeaturesNote': 'Schema amma jiru mata duree, ergaa fi ulaagaa fudhattootaa qofa deeggara. Gosa, dursaa, attachment, action/deep link fi galmee qaqqabsiisaa dhuunfaa hin deeggarru.',
+      'adminNotificationsSchedulerNote': 'Saganteessuun amma hin hojjetu; tajaajilli serverii yeroo isaa irratti erguu danda’u hin jiru.',
+      'adminNotificationsAnalyticsNote': 'Lakkoofsi ergame, qaqqabe, dubbifame ykn hin dubbifamne sirna kana keessatti hin galmaa’u.',
+      'adminNotificationsPushSmsNote':
+          'Fuulli kun ergaa appii keessaa qofa. Push fi SMS hin qindaa’an.',
+      'adminNotificationsOpenManager': 'Bulchiinsa beeksisaa bani',
+      'notificationsOverview': 'Cuunfaa',
+      'notificationsPublished': 'Beeksisa maxxanfaman',
+      'notificationsScheduled': 'Saganteeffaman',
+      'notificationsDrafts': 'Wixinee',
+      'notificationsArchived': 'Kuusaa',
+      'notificationLoadError': 'Odeeffannoo beeksisaa fe’uun hin milkoofne.',
+      'notificationTryAgain': 'Irra deebi’i',
+      'notificationDemoPreview':
+          'Ilaalcha demo: lakkoofsotni kun daataa Supabase miti.',
+      'notificationDemoPublishResult':
+          'Ilaalcha demo qofa keessatti jijjiirame; barattootaaf hin ergamne.',
+      'notificationBroadcastConfirmTitle': 'Beeksisa kana maxxansuu?',
+      'notificationBroadcastConfirmBody': 'Serveriin eeyyama fi barattoota ulaagaalee kana walsiman mirkaneessa. Lakkoofsi fudhattootaa hin tilmaamamu.',
+      'notificationBroadcastSuccess': 'Gaaffiin maxxansaa fudhatame; ergaan appii keessaa serveriin uumame.',
+      'notificationBroadcastFailure': 'Maxxansi hin milkoofne. Wixineen ni turte; haala database fi eeyyama ilaali.',
+      'notificationCourseAudienceUnavailable': 'Filannoon koorsii amma serveriin hin deeggaramu; beeksisa koorsii kanaan maxxansuun hin danda’amu.',
       'createAnnouncementBtn': 'Beeksisa Haaraa Uumi',
       'targetAudienceLabel': 'Qaama Dhimmichi Ilaallatu',
       'audienceAllStudents': 'Barattoota Hunda',
@@ -522,6 +550,8 @@ class AppLocalizations {
       'paymentDate': 'Guyyaa Kaffaltii',
       'uploadReceiptOptional': 'Fakkii Nagahee (Dirqama Miti)',
       'receiptUploadUnavailable': 'Fakkii nagahee amma kana app keessatti olkaa\'uun hin jiru. Lakkoofsa nagahee sirrii galchi.',
+      'receiptFileUnreadable':
+          'Faayiliin filatame dubbifamuu hin dandeenye. Suuraa biraa filadhu.',
       'studentPaymentOnly': 'Kaffaltii erguuf account barataa fayyadami.',
       'studentNoteOptional': 'Yaada Barataa (Dirqama Miti)',
       'paymentSubmittedSuccess': 'Kaffaltiin keessan milkaa\'inaan ergamerra! Mirkaneessa bulchiinsaa eegaa jira.',
@@ -664,6 +694,7 @@ class AppLocalizations {
       'unifiedAdminDashboardTitle': 'Bulchiinsa Waliigalaa (Unified Dashboard)',
       'adminTabCommunity': 'Hawaasa',
       'adminTabAnnouncements': 'Beeksisa',
+      'adminTabNotificationsAlerts': 'Beeksisa & Akeekkachiisa',
       'adminTabAnalytics': 'Gabaasa',
       'adminTabRoles': 'Heeyyama',
       'adminTabModeration': 'Qulqullina',
@@ -1119,7 +1150,37 @@ class AppLocalizations {
       'announcementStudentPreview': 'የተማሪ እይታ ቅድመ እይታ',
       'noNotificationsSubtitle': 'አዳዲስ መልዕክቶች ሲኖሩ እዚህ ይታያሉ።',
       'openDestination': 'ክፈት / ተመልከት',
-      'adminAnnouncementsTitle': 'የማስታወቂያ አስተዳደር',
+      'adminAnnouncementsTitle': 'ማስታወቂያዎች እና ማንቂያዎች',
+      'adminNotificationsDashboard': 'ማስታወቂያዎች እና ማንቂያዎች',
+      'adminNotificationsDescription':
+          'ለተማሪዎች ማስታወቂያዎችን ያዘጋጁ፣ ያነጣጥሩ እና ያስተዳድሩ።',
+      'adminNotificationsBroadcastNote': 'ህትመት ያለውን announcements ሰንጠረዥ እና broadcast_announcement RPC ይጠቀማል። ተቀባዮችን አገልጋዩ ይወስናል፤ መተግበሪያው ቁጥር አይገምትም።',
+      'adminNotificationsUnsupportedFeaturesNote': 'የአሁኑ schema ርዕስ፣ መልዕክት እና የተቀባይ ማጣሪያዎችን ብቻ ይደግፋል። አይነት፣ ቅድሚያ፣ አባሪ፣ action/deep link እና የግል የደረሰ መዝገብ አይደገፉም።',
+      'adminNotificationsSchedulerNote':
+          'መርሐግብር አሁን አይሰራም፤ በተወሰነው ጊዜ የሚያደርስ የአገልጋይ ሂደት የለም።',
+      'adminNotificationsAnalyticsNote':
+          'የተላኩ፣ የደረሱ ወይም የተነበቡ መለኪያዎች በዚህ ስርዓት አይመዘገቡም።',
+      'adminNotificationsPushSmsNote':
+          'ይህ ገጽ የውስጥ መተግበሪያ ማሳወቂያዎችን ብቻ ያስተዳድራል። Push እና SMS አልተዋቀሩም።',
+      'adminNotificationsOpenManager': 'ማሳወቂያዎችን አስተዳድር',
+      'notificationsOverview': 'አጠቃላይ እይታ',
+      'notificationsPublished': 'የታተሙ ማስታወቂያዎች',
+      'notificationsScheduled': 'በመርሐግብር የተያዙ',
+      'notificationsDrafts': 'ረቂቆች',
+      'notificationsArchived': 'የተቀመጡ',
+      'notificationLoadError': 'የማስታወቂያ መዝገቦችን መጫን አልተቻለም።',
+      'notificationTryAgain': 'እንደገና ይሞክሩ',
+      'notificationDemoPreview': 'የማሳያ እይታ፦ እነዚህ የSupabase መዝገቦች አይደሉም።',
+      'notificationDemoPublishResult': 'በማሳያ እይታ ብቻ ተቀይሯል፤ ለተማሪዎች አልተላከም።',
+      'notificationBroadcastConfirmTitle': 'ይህን ማስታወቂያ ያትሙ?',
+      'notificationBroadcastConfirmBody':
+          'አገልጋዩ ፈቃድንና የተመረጡትን ተማሪዎች ያረጋግጣል። ተቀባይ ብዛት አይገመትም።',
+      'notificationBroadcastSuccess':
+          'የህትመት ጥያቄ ተቀባይነት አግኝቷል፤ የውስጥ ማሳወቂያ በአገልጋዩ ተፈጥሯል።',
+      'notificationBroadcastFailure':
+          'ማተም አልተሳካም። ረቂቁ ተጠብቋል፤ የዳታቤዝ ፈቃድን ይመልከቱ።',
+      'notificationCourseAudienceUnavailable':
+          'የኮርስ መምረጥ በአሁኑ አገልጋይ አይደገፍም፤ ይህን የኮርስ ማስታወቂያ ማተም አይቻልም።',
       'createAnnouncementBtn': 'አዲስ ማስታወቂያ ፍጠር',
       'targetAudienceLabel': 'የታለመለት ክፍል',
       'audienceAllStudents': 'ሁሉም ተማሪዎች',
@@ -1216,6 +1277,7 @@ class AppLocalizations {
       'uploadReceiptOptional': 'የደረሰኝ ፎቶ (አስገዳጅ ያልሆነ)',
       'receiptUploadUnavailable':
           'የደረሰኝ ፎቶ መጫን አሁን አይገኝም። እባክዎ ትክክለኛውን የደረሰኝ ቁጥር ያስገቡ።',
+      'receiptFileUnreadable': 'የተመረጠው ፋይል ሊነበብ አልቻለም። ሌላ ምስል ይምረጡ።',
       'studentPaymentOnly': 'ክፍያ ለመላክ የተማሪ መለያ ይጠቀሙ።',
       'studentNoteOptional': 'የተማሪ አስተያየት (አስገዳጅ ያልሆነ)',
       'paymentSubmittedSuccess':
@@ -1356,6 +1418,7 @@ class AppLocalizations {
       'unifiedAdminDashboardTitle': 'የተዋሃደ አስተዳደር ዳሽቦርድ',
       'adminTabCommunity': 'ማህበረሰብ',
       'adminTabAnnouncements': 'ማስታወቂያዎች',
+      'adminTabNotificationsAlerts': 'ማሳወቂያዎች እና ማንቂያዎች',
       'adminTabAnalytics': 'ትንታኔ',
       'adminTabRoles': 'ፍቃዶች',
       'adminTabModeration': 'ቁጥጥር',
@@ -1809,7 +1872,36 @@ class AppLocalizations {
       'noNotificationsSubtitle':
           'ستظهر التنبيهات والرسائل الجديدة هنا فور ورودها.',
       'openDestination': 'فتح / عرض التفاصيل',
-      'adminAnnouncementsTitle': 'إدارة الإعلانات',
+      'adminAnnouncementsTitle': 'الإشعارات والتنبيهات',
+      'adminNotificationsDashboard': 'الإشعارات والتنبيهات',
+      'adminNotificationsDescription':
+          'أنشئ الإعلانات للطلاب واستهدفها وأدرها.',
+      'adminNotificationsBroadcastNote': 'يستخدم النشر جدول الإعلانات ودالة broadcast_announcement. يحدد الخادم المستلمين ولا يخمن التطبيق عددهم.',
+      'adminNotificationsUnsupportedFeaturesNote': 'يدعم المخطط الحالي العنوان والرسالة وفلاتر المستلمين فقط. لا يدعم النوع أو الأولوية أو المرفقات أو الإجراءات والروابط أو سجل وصول فردي.',
+      'adminNotificationsSchedulerNote':
+          'الجدولة غير متاحة الآن؛ لا توجد خدمة خادم ترسل في الموعد المحدد.',
+      'adminNotificationsAnalyticsNote':
+          'لا يسجل النظام الحالي أعداد الإرسال أو الوصول أو القراءة.',
+      'adminNotificationsPushSmsNote':
+          'تدير هذه الصفحة إشعارات التطبيق فقط. لم يتم إعداد Push أو SMS.',
+      'adminNotificationsOpenManager': 'إدارة الإشعارات والتنبيهات',
+      'notificationsOverview': 'نظرة عامة',
+      'notificationsPublished': 'الإعلانات المنشورة',
+      'notificationsScheduled': 'المجدولة',
+      'notificationsDrafts': 'المسودات',
+      'notificationsArchived': 'المؤرشفة',
+      'notificationLoadError': 'تعذر تحميل سجلات الإعلانات.',
+      'notificationTryAgain': 'أعد المحاولة',
+      'notificationDemoPreview': 'معاينة تجريبية: هذه ليست سجلات Supabase.',
+      'notificationDemoPublishResult':
+          'تغيرت المعاينة التجريبية فقط؛ لم تُرسل إلى الطلاب.',
+      'notificationBroadcastConfirmTitle': 'نشر هذا الإعلان؟',
+      'notificationBroadcastConfirmBody': 'سيتحقق الخادم من الصلاحية والطلاب المطابقين. لا يعرض التطبيق عددًا تقديريًا للمستلمين.',
+      'notificationBroadcastSuccess':
+          'قُبل طلب النشر وأنشأ الخادم سجلات إشعارات داخل التطبيق.',
+      'notificationBroadcastFailure':
+          'تعذر النشر. بقيت المسودة محفوظة؛ تحقق من صلاحيات قاعدة البيانات.',
+      'notificationCourseAudienceUnavailable': 'استهداف المقرر غير مدعوم حاليًا من الخادم؛ لا يمكن نشر إعلان هذا المقرر.',
       'createAnnouncementBtn': 'إنشاء إعلان جديد',
       'targetAudienceLabel': 'الجمهور المستهدف',
       'audienceAllStudents': 'جميع الطلاب المسجلين',
@@ -1912,6 +2004,7 @@ class AppLocalizations {
       'uploadReceiptOptional': 'صورة الإيصال (اختياري)',
       'receiptUploadUnavailable':
           'رفع صورة الإيصال غير متاح حاليًا. أدخل رقم المعاملة الصحيح.',
+      'receiptFileUnreadable': 'تعذر قراءة الملف المحدد. اختر صورة أخرى.',
       'studentPaymentOnly': 'استخدم حساب طالب لإرسال الدفعة.',
       'studentNoteOptional': 'ملاحظات إضافية (اختياري)',
       'paymentSubmittedSuccess':
@@ -2055,6 +2148,7 @@ class AppLocalizations {
       'unifiedAdminDashboardTitle': 'لوحة الإدارة الموحدة',
       'adminTabCommunity': 'المجتمع',
       'adminTabAnnouncements': 'الإعلانات',
+      'adminTabNotificationsAlerts': 'الإشعارات والتنبيهات',
       'adminTabAnalytics': 'التحليلات',
       'adminTabRoles': 'الصلاحيات',
       'adminTabModeration': 'الإشراف والرقابة',
@@ -2492,7 +2586,8 @@ class AppLocalizations {
       'announcementsHeaderSubtitle': 'Institutional updates and lesson notices',
       'adminAnnouncementsManager': 'Announcements Manager (Admin)',
       'openBtn': 'Open',
-      'noAnnouncementsEmptyHint': 'New announcements will appear here when published.',
+      'noAnnouncementsEmptyHint':
+          'New announcements will appear here when published.',
       'announcementAudienceAll': 'Everyone',
       'announcementAudienceGroup': 'Selected Students',
       'announcementReadAck': '✓ Read & Acknowledged',
@@ -2516,7 +2611,32 @@ class AppLocalizations {
       'announcementStudentPreview': 'Student Preview',
       'noNotificationsSubtitle': 'New messages and updates will appear here.',
       'openDestination': 'Open / View Details',
-      'adminAnnouncementsTitle': 'Announcement Management',
+      'adminAnnouncementsTitle': 'Notifications & Alerts',
+      'adminNotificationsDashboard': 'Notifications & Alerts',
+      'adminNotificationsDescription':
+          'Create, target, and manage broadcasts for students.',
+      'adminNotificationsBroadcastNote': 'Publishing uses the existing announcements table and broadcast_announcement RPC. The server resolves recipients; the app does not estimate counts.',
+      'adminNotificationsUnsupportedFeaturesNote': 'The current schema supports title, message, and audience filters only. Type, priority, attachments, actions/deep links, and per-recipient delivery records are not supported.',
+      'adminNotificationsSchedulerNote': 'Scheduling is unavailable. No backend job is configured to send at the selected time.',
+      'adminNotificationsAnalyticsNote': 'The current system does not record sent, delivered, or read analytics.',
+      'adminNotificationsPushSmsNote': 'This page manages in-app notifications only. Push and SMS are not configured.',
+      'adminNotificationsOpenManager': 'Manage Notifications & Alerts',
+      'notificationsOverview': 'Overview',
+      'notificationsPublished': 'Published broadcasts',
+      'notificationsScheduled': 'Scheduled',
+      'notificationsDrafts': 'Drafts',
+      'notificationsArchived': 'Archived',
+      'notificationLoadError': 'Could not load announcement records.',
+      'notificationTryAgain': 'Try again',
+      'notificationDemoPreview':
+          'Demo preview: these are not Supabase records.',
+      'notificationDemoPublishResult':
+          'Changed in demo preview only; nothing was sent to students.',
+      'notificationBroadcastConfirmTitle': 'Publish this broadcast?',
+      'notificationBroadcastConfirmBody': 'The server will validate authorization and the matching students. The app does not guess a recipient count.',
+      'notificationBroadcastSuccess': 'The publish request was accepted; the server created in-app notification records.',
+      'notificationBroadcastFailure': 'Publishing failed. The draft remains saved; check database access and permissions.',
+      'notificationCourseAudienceUnavailable': 'Course targeting is not supported by the current server function, so this course broadcast cannot be published.',
       'createAnnouncementBtn': 'Create Announcement',
       'targetAudienceLabel': 'Target Audience',
       'audienceAllStudents': 'All Students',
@@ -2621,6 +2741,8 @@ class AppLocalizations {
       'paymentDate': 'Payment Date',
       'uploadReceiptOptional': 'Receipt Image (Optional)',
       'receiptUploadUnavailable': 'Receipt image upload is not available yet. Enter the correct transaction reference.',
+      'receiptFileUnreadable':
+          'The selected file could not be read. Choose another image.',
       'studentPaymentOnly': 'Use a student account to submit a payment.',
       'studentNoteOptional': 'Student Note (Optional)',
       'paymentSubmittedSuccess': 'Payment submitted successfully! Awaiting administrator verification.',
@@ -2766,6 +2888,7 @@ class AppLocalizations {
       'unifiedAdminDashboardTitle': 'Unified Management Dashboard',
       'adminTabCommunity': 'Community',
       'adminTabAnnouncements': 'Announcements',
+      'adminTabNotificationsAlerts': 'Notifications & Alerts',
       'adminTabAnalytics': 'Analytics',
       'adminTabRoles': 'Roles & Permissions',
       'adminTabModeration': 'Moderation',

@@ -86,11 +86,13 @@ class SubscriptionProvider with ChangeNotifier {
     // Admin-controlled: derived from payment_methods table, not hardcoded.
     bankAccounts: _paymentMethods
         .where((m) => m.isActive && m.accountNumber != null)
-        .map((m) => BankAccountInfo(
-              bankName: m.bankName ?? m.name,
-              accountHolder: m.accountHolder ?? '',
-              accountNumber: m.accountNumber!,
-            ))
+        .map(
+          (m) => BankAccountInfo(
+            bankName: m.bankName ?? m.name,
+            accountHolder: m.accountHolder ?? '',
+            accountNumber: m.accountNumber!,
+          ),
+        )
         .toList(),
   );
 
@@ -206,8 +208,7 @@ class SubscriptionProvider with ChangeNotifier {
           p.transactionReference.trim().toLowerCase() == normalizedRef,
     );
     if (hasDuplicateLocal) {
-      _errorMessage =
-          'Lakkoofsi nagahee kun duraan galmaa\'eera. Maaloo nagahee haaraa galchaa.';
+      _errorMessage = 'Lakkoofsi nagahee kun duraan galmaa\'eera. Maaloo nagahee haaraa galchaa.';
       notifyListeners();
       return false;
     }
@@ -218,8 +219,7 @@ class SubscriptionProvider with ChangeNotifier {
       return age.inHours <= 24;
     }).length;
     if (recentRejections >= 3) {
-      _errorMessage =
-          'Kaffaltiin keessan si\'a 3 kufaa ta\'eera. Maaloo deeggarsa quunnamaa ykn booda yaalaa.';
+      _errorMessage = 'Kaffaltiin keessan si\'a 3 kufaa ta\'eera. Maaloo deeggarsa quunnamaa ykn booda yaalaa.';
       notifyListeners();
       return false;
     }
@@ -236,9 +236,12 @@ class SubscriptionProvider with ChangeNotifier {
           fileName: receiptFileName,
           bytes: receiptBytes,
         );
-        if (uploadedPath != null) {
-          finalReceiptPath = uploadedPath;
+        if (uploadedPath == null) {
+          _errorMessage =
+              'Nagaheen olkaa\'uu hin dandeenye. Kaffaltiin hin ergamne.';
+          return false;
         }
+        finalReceiptPath = uploadedPath;
       }
 
       final success = await _service.submitPayment(
@@ -262,7 +265,13 @@ class SubscriptionProvider with ChangeNotifier {
       }
       return success;
     } catch (e) {
-      _errorMessage = 'Kaffaltii erguun hin milkoofne: ${_describeError(e)}';
+      if (e is PostgrestException &&
+          (e.code == '23505' ||
+              e.message.contains('idx_payments_unique_active_ref'))) {
+        _errorMessage = 'Lakkoofsi transaction kun kaffaltii pending ykn approved biraatti duraan fayyadameera. Lakkoofsa transaction sirrii nagahee ykn SMS mirkaneessaa irraa galchi; lakkoofsa bilbilaa hin galchin.';
+      } else {
+        _errorMessage = 'Kaffaltii erguun hin milkoofne: ${_describeError(e)}';
+      }
       return false;
     } finally {
       _isSubmitting = false;

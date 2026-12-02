@@ -21,6 +21,7 @@ import 'package:maaddaa_harashii_app/features/notifications/providers/notificati
 import 'package:maaddaa_harashii_app/features/notifications/services/announcements_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'test_bootstrap.dart';
 
 Widget _createTestWidget(Widget child, {Locale locale = const Locale('om')}) {
@@ -162,7 +163,9 @@ void main() {
       );
       expect(approved, true);
 
-      final published = commService.allPosts.firstWhere((p) => p.id == draft.id);
+      final published = commService.allPosts.firstWhere(
+        (p) => p.id == draft.id,
+      );
       expect(published.status, CommunityPostStatus.published);
     });
 
@@ -192,33 +195,38 @@ void main() {
       expect(annService.isAcknowledgedByStudent(annId, studentId), true);
     });
 
-    test('Analytics calculations and CSV/PDF export with audit logging', () async {
-      final analyticsService = AnalyticsService();
-      final auditService = AuditLogService();
+    test(
+      'Analytics calculations and CSV/PDF export with audit logging',
+      () async {
+        final analyticsService = AnalyticsService();
+        final auditService = AuditLogService();
 
-      final report = await analyticsService.generateReport();
-      expect(report.totalPosts > 0, true);
-      expect(report.totalViews >= 0, true);
+        final report = await analyticsService.generateReport();
+        expect(report.totalPosts > 0, true);
+        expect(report.totalViews >= 0, true);
 
-      // Export CSV
-      final csv = await analyticsService.exportReportCsv(
-        exporterId: 'admin_001',
-        exporterName: 'Sheikh Dawid',
-        exporterRole: UserRole.admin,
-      );
-      expect(csv.contains('MAADDAA HARAASHII'), true);
-      expect(csv.contains('Total Community Posts'), true);
+        // Export CSV
+        final csv = await analyticsService.exportReportCsv(
+          exporterId: 'admin_001',
+          exporterName: 'Sheikh Dawid',
+          exporterRole: UserRole.admin,
+        );
+        expect(csv.contains('MAADDAA HARAASHII'), true);
+        expect(csv.contains('Total Community Posts'), true);
 
-      // Audit log records the export event
-      expect(
-        auditService.logs.any(
-          (l) => l.action == 'ANALYTICS_REPORT_EXPORTED_CSV',
-        ),
-        true,
-      );
-    });
+        // Audit log records the export event
+        expect(
+          auditService.logs.any(
+            (l) => l.action == 'ANALYTICS_REPORT_EXPORTED_CSV',
+          ),
+          true,
+        );
+      },
+    );
 
-    testWidgets('CommunityFeedScreen renders categories and search field', (tester) async {
+    testWidgets('CommunityFeedScreen renders categories and search field', (
+      tester,
+    ) async {
       await tester.pumpWidget(_createTestWidget(const CommunityFeedScreen()));
       await tester.pumpAndSettle();
 
@@ -232,21 +240,27 @@ void main() {
       expect(find.textContaining('Milkaa\'ina Qormaata Ji\'aa'), findsWidgets);
     });
 
-    testWidgets('UnifiedAdminDashboardScreen renders all 6 tabs', (tester) async {
-      await tester.pumpWidget(_createTestWidget(const UnifiedAdminDashboardScreen()));
+    testWidgets('UnifiedAdminDashboardScreen renders all 6 tabs', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _createTestWidget(const UnifiedAdminDashboardScreen()),
+      );
       await tester.pumpAndSettle();
 
       // Check Tab Titles
       expect(find.text('Hawaasa'), findsOneWidget);
-      expect(find.text('Beeksisa'), findsOneWidget);
+      expect(find.text('Beeksisa & Akeekkachiisa'), findsOneWidget);
       expect(find.text('Gabaasa'), findsOneWidget);
       expect(find.text('Heeyyama'), findsOneWidget);
       expect(find.text('Qulqullina'), findsOneWidget);
       expect(find.text('Audit Log'), findsOneWidget);
-      expect(find.byType(NotificationBellIcon), findsOneWidget);
+      expect(find.byType(NotificationBellIcon), findsNothing);
     });
 
-    testWidgets('Arabic RTL layout works properly for Unified Dashboard', (tester) async {
+    testWidgets('Arabic RTL layout works properly for Unified Dashboard', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _createTestWidget(
           const UnifiedAdminDashboardScreen(),
@@ -257,7 +271,7 @@ void main() {
 
       // Check Arabic tabs
       expect(find.text('المجتمع'), findsOneWidget);
-      expect(find.text('الإعلانات'), findsOneWidget);
+      expect(find.text('الإشعارات والتنبيهات'), findsOneWidget);
       expect(find.text('التحليلات'), findsOneWidget);
       expect(find.text('الصلاحيات'), findsOneWidget);
     });

@@ -228,24 +228,41 @@ class AnnouncementsService {
     }
   }
 
-  /// Admin only: Fetch all announcements across all statuses
-  Future<List<AnnouncementModel>> getAdminAnnouncements() async {
+  /// True only when this service is returning the in-memory demo preview.
+  /// This is exposed so administrative UI never labels fixtures as live data.
+  bool get isShowingDemoPreview =>
+      (!SupabaseConfig.isConfigured || _client == null) &&
+      SupabaseConfig.demoDataEnabled;
+
+  /// Admin only: Fetch all announcement records across all statuses.
+  /// Errors are allowed to reach the management screen so a failed request is
+  /// not presented as an empty database.
+  Future<List<AnnouncementModel>> getAdminAnnouncementsForManagement() async {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
-      if (!SupabaseConfig.demoDataEnabled) return [];
-      return _demoAnnouncements;
+      if (SupabaseConfig.demoDataEnabled) {
+        return List.unmodifiable(_demoAnnouncements);
+      }
+      throw StateError(
+        'Supabase is not configured for announcement management.',
+      );
     }
 
-    try {
-      final response = await client
-          .from('announcements')
-          .select()
-          .order('created_at', ascending: false);
+    final response = await client
+        .from('announcements')
+        .select()
+        .order('created_at', ascending: false);
 
-      return (response as List<dynamic>)
-          .map((e) => AnnouncementModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+    return (response as List<dynamic>)
+        .map((e) => AnnouncementModel.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Compatibility method for existing dashboard consumers.
+  Future<List<AnnouncementModel>> getAdminAnnouncements() async {
+    try {
+      return await getAdminAnnouncementsForManagement();
     } catch (e) {
       debugPrint('⚠️ [AnnouncementsService] Admin fetch error: $e');
       return [];

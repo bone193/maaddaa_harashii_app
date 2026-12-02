@@ -1,10 +1,11 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../providers/subscription_provider.dart';
-import 'payment_verification_screen.dart';
+import 'payment_method_selection_screen.dart';
 
 class SubscriptionPlansScreen extends StatelessWidget {
   const SubscriptionPlansScreen({super.key});
@@ -16,9 +17,7 @@ class SubscriptionPlansScreen extends StatelessWidget {
     final plan = subProv.currentPlan;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(loc.translate('subscription')),
-      ),
+      appBar: AppBar(title: Text(loc.translate('subscription'))),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -113,7 +112,10 @@ class SubscriptionPlansScreen extends StatelessWidget {
                     onPressed: () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => const PaymentVerificationScreen(),
+                          builder: (_) => PaymentMethodSelectionScreen(
+                            planMonths: subProv.settings.durationMonths,
+                            planAmount: plan.price,
+                          ),
                         ),
                       );
                     },
@@ -140,26 +142,28 @@ class SubscriptionPlansScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            ...plan.benefits.map((b) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.check_circle_rounded,
-                        color: AppColors.primary,
-                        size: 20,
+            ...plan.benefits.map(
+              (b) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        b,
+                        style: const TextStyle(fontSize: 14, height: 1.3),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          b,
-                          style: const TextStyle(fontSize: 14, height: 1.3),
-                        ),
-                      ),
-                    ],
-                  ),
-                )),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: 24),
 
             // Bank Accounts Section

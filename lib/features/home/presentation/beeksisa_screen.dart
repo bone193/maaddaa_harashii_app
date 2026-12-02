@@ -1,14 +1,12 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/language_provider.dart';
 import '../../../core/models/announcement_model.dart';
-import '../../../core/models/user_model.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../courses/presentation/courses_list_screen.dart';
-import '../../notifications/presentation/admin_announcements_screen.dart';
 import '../../notifications/services/announcements_service.dart';
 
 enum _AnnouncementFilter { all, unread, important, acknowledged }
@@ -125,8 +123,6 @@ class _BeeksisaScreenState extends State<BeeksisaScreen> {
     final loc = AppLocalizations.of(context);
     final authProv = context.watch<AuthProvider>();
     final user = authProv.currentUser;
-    final bool isAdmin =
-        !widget.guestOnly && user != null && user.role == UserRole.admin;
     final studentId = user?.id ?? 'student_demo';
     final langCode = langProv.currentLocale.languageCode;
     final isRtl = langProv.textDirection == TextDirection.rtl;
@@ -200,71 +196,6 @@ class _BeeksisaScreenState extends State<BeeksisaScreen> {
                 ],
               ),
             ),
-
-            // Admin Shortcut Banner if administrator is logged in
-            if (isAdmin)
-              Container(
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.goldAccent, width: 1),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.admin_panel_settings_rounded,
-                      color: AppColors.goldAccent,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        loc.translate('adminAnnouncementsManager'),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.goldAccent,
-                        foregroundColor: const Color(0xFF0F172A),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 6,
-                        ),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const AdminAnnouncementsScreen(),
-                          ),
-                        );
-                      },
-                      child: Text(
-                        loc.translate('openBtn'),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
 
             // Search & Filter Bar
             Padding(
@@ -698,10 +629,7 @@ class _BeeksisaScreenState extends State<BeeksisaScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
-        var acknowledged = _service.isAcknowledgedByStudent(
-          item.id,
-          studentId,
-        );
+        var acknowledged = _service.isAcknowledgedByStudent(item.id, studentId);
         return Directionality(
           textDirection: langProv.textDirection,
           child: StatefulBuilder(

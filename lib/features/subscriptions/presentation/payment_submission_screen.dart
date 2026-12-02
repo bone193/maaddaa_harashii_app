@@ -1,6 +1,7 @@
-﻿import 'dart:typed_data';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -12,6 +13,7 @@ import '../../../core/models/user_model.dart';
 import '../../../core/widgets/auth_required_dialog.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../providers/subscription_provider.dart';
+import '../services/receipt_image_optimizer.dart';
 import 'student_payment_history_screen.dart';
 
 class PaymentSubmissionScreen extends StatefulWidget {
@@ -39,7 +41,7 @@ class _PaymentSubmissionScreenState extends State<PaymentSubmissionScreen> {
 
   Uint8List? _receiptBytes;
   String? _receiptFileName;
-  String? _receiptFilePath;
+  bool _isOptimizingReceipt = false;
 
   @override
   void dispose() {
@@ -56,14 +58,32 @@ class _PaymentSubmissionScreenState extends State<PaymentSubmissionScreen> {
       );
       if (result == null || result.files.isEmpty) return;
       final file = result.files.first;
-      if (file.bytes == null && file.path == null) return;
+      if (file.bytes == null || file.bytes!.isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).translate('receiptFileUnreadable'),
+            ),
+          ),
+        );
+        return;
+      }
+      setState(() => _isOptimizingReceipt = true);
+      final optimizedBytes = await compute(
+        ReceiptImageOptimizer.optimize,
+        file.bytes!,
+      );
+      if (!mounted) return;
       setState(() {
-        _receiptBytes = file.bytes;
-        _receiptFileName = file.name;
-        _receiptFilePath = file.path ?? file.name;
+        _receiptBytes = optimizedBytes;
+        _receiptFileName =
+            '${file.name.replaceFirst(RegExp(r'\.[^.]+$'), '')}.jpg';
+        _isOptimizingReceipt = false;
       });
     } catch (e) {
       if (!mounted) return;
+      setState(() => _isOptimizingReceipt = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Fakkii filachuun hin milkoofne: $e'),
@@ -120,7 +140,8 @@ class _PaymentSubmissionScreenState extends State<PaymentSubmissionScreen> {
   void _showConfirmDialog(BuildContext context, AppLocalizations loc) {
     if (!_formKey.currentState!.validate()) return;
     final fee =
-        widget.planAmount ?? context.read<SubscriptionProvider>().settings.annualFee;
+        widget.planAmount ??
+        context.read<SubscriptionProvider>().settings.annualFee;
     final accent = AppColors.accent(context);
 
     showDialog(
@@ -238,7 +259,6 @@ class _PaymentSubmissionScreenState extends State<PaymentSubmissionScreen> {
       currency: subProv.settings.currency,
       transactionReference: _refCtrl.text.trim(),
       paymentDate: _paymentDate,
-      receiptStoragePath: _receiptFilePath ?? _receiptFileName,
       receiptBytes: _receiptBytes,
       receiptFileName: _receiptFileName,
       studentNote: _noteCtrl.text.trim(),
@@ -475,7 +495,9 @@ class _PaymentSubmissionScreenState extends State<PaymentSubmissionScreen> {
                           decoration: BoxDecoration(
                             color: AppColors.surfaceBg(context),
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: AppColors.border(context)),
+                            border: Border.all(
+                              color: AppColors.border(context),
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -506,7 +528,9 @@ class _PaymentSubmissionScreenState extends State<PaymentSubmissionScreen> {
                                       ),
                                     ),
                                     if (widget.method.accountNumber != null &&
-                                        widget.method.accountNumber!
+                                        widget
+                                            .method
+                                            .accountNumber!
                                             .isNotEmpty) ...[
                                       const SizedBox(height: 2),
                                       Text(
@@ -540,7 +564,10 @@ class _PaymentSubmissionScreenState extends State<PaymentSubmissionScreen> {
                                   onPressed: () => _copyAccountNumber(
                                     widget.method.accountNumber!,
                                   ),
-                                  icon: const Icon(Icons.copy_rounded, size: 15),
+                                  icon: const Icon(
+                                    Icons.copy_rounded,
+                                    size: 15,
+                                  ),
                                   label: const Text(
                                     'Copy',
                                     style: TextStyle(fontSize: 12),
@@ -607,21 +634,29 @@ class _PaymentSubmissionScreenState extends State<PaymentSubmissionScreen> {
                         const SizedBox(height: 12),
                         InkWell(
                           borderRadius: BorderRadius.circular(16),
-                          onTap: _pickReceiptImage,
+                          onTap: _isOptimizingReceipt
+                              ? null
+                              : _pickReceiptImage,
                           child: Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
                               color: AppColors.surfaceBg(context),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: _receiptBytes != null ||
+                                color:
+                                    _receiptBytes != null ||
                                         _receiptFileName != null
                                     ? AppColors.cyberEmerald
                                     : accent.withOpacity(0.45),
                                 width: 1.4,
                               ),
                             ),
-                            child: _receiptBytes != null
+                            child: _isOptimizingReceipt
+                                ? const Padding(
+                                    padding: EdgeInsets.all(24),
+                                    child: CircularProgressIndicator(),
+                                  )
+                                : _receiptBytes != null
                                 ? Column(
                                     children: [
                                       ClipRRect(

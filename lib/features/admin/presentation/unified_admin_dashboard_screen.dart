@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -6,7 +6,6 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/language_provider.dart';
-import '../../../core/models/announcement_model.dart';
 import '../../../core/models/community_post_model.dart';
 import '../../../core/models/community_report_model.dart';
 import '../../../core/models/staff_permission_model.dart';
@@ -18,8 +17,6 @@ import '../../project_support/presentation/admin/personal_project_support_admin_
 import '../../courses/presentation/admin_content_management_screen.dart';
 import '../../subscriptions/presentation/admin_payment_dashboard_screen.dart';
 import '../../notifications/presentation/admin_announcements_screen.dart';
-import '../../notifications/presentation/widgets/notification_bell_icon.dart';
-import '../../notifications/providers/notifications_provider.dart';
 import '../../qa/presentation/qa_admin_dashboard_screen.dart';
 import '../../exams/presentation/teacher_exam_management_screen.dart';
 import 'registration_administration_screen.dart';
@@ -46,12 +43,6 @@ class _UnifiedAdminDashboardScreenState
       final user = context.read<AuthProvider>().currentUser;
       if (user?.role == UserRole.admin || SupabaseConfig.demoDataEnabled) {
         context.read<AdminManagementProvider>().loadDashboardData();
-        final adminId = user?.id;
-        if (adminId != null && adminId.isNotEmpty) {
-          try {
-            context.read<NotificationsProvider>().initialize(adminId);
-          } catch (_) {}
-        }
       }
     });
   }
@@ -60,210 +51,6 @@ class _UnifiedAdminDashboardScreenState
   void dispose() {
     _tabController.dispose();
     super.dispose();
-  }
-
-  // --- Read Tracking Dialog for Announcements ---
-  void _showReadTrackingDialog(
-    AnnouncementModel ann,
-    AdminManagementProvider adminProv,
-    AppLocalizations loc,
-  ) {
-    final reads = adminProv.getAnnouncementReadRecords(ann.id);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return Container(
-          padding: const EdgeInsets.all(20),
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.75,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: AppColors.primaryContainer,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.mark_email_read_rounded,
-                      color: AppColors.primary,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          loc.translate('announcementReadTrackingTitle'),
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          ann.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 16),
-
-              // Summary Stats
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.border(context)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildTrackingStat(
-                      'Dubbisa',
-                      '${reads.length}',
-                      AppColors.primary,
-                    ),
-                    _buildTrackingStat(
-                      'Mirkaneessa ("I Read")',
-                      '${reads.where((r) => r.isAcknowledged).length}',
-                      AppColors.emeraldGreen,
-                    ),
-                    _buildTrackingStat(
-                      'Kan Hin Dubbisne',
-                      '14', // Mock unread from audience
-                      const Color(0xFF64748B),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              Text(
-                loc.translate('individualReadersList'),
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              Expanded(
-                child: reads.isEmpty
-                    ? Center(
-                        child: Text(
-                          loc.translate('noReadersYet'),
-                          style: const TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 13,
-                          ),
-                        ),
-                      )
-                    : ListView.separated(
-                        itemCount: reads.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (context, index) {
-                          final r = reads[index];
-                          return ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            leading: CircleAvatar(
-                              radius: 16,
-                              backgroundColor: AppColors.primaryContainer,
-                              child: const Icon(
-                                Icons.person,
-                                size: 16,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            title: Text(
-                              r.studentName,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                              ),
-                            ),
-                            subtitle: Text(
-                              'Dubbise: ${r.readAt.hour}:${r.readAt.minute.toString().padLeft(2, '0')}',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
-                            trailing: r.isAcknowledged
-                                ? Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFDDF5E6),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: const Text(
-                                      'Dubbiseera ✔',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFF087A45),
-                                      ),
-                                    ),
-                                  )
-                                : const Text(
-                                    'Hin Mirkaneessine',
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      color: Color(0xFF94A3B8),
-                                    ),
-                                  ),
-                          );
-                        },
-                      ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildTrackingStat(String label, String value, Color color) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: color,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-        ),
-      ],
-    );
   }
 
   @override
@@ -339,25 +126,6 @@ class _UnifiedAdminDashboardScreenState
                 );
               },
             ),
-            const NotificationBellIcon(
-              iconColor: AppColors.goldAccent,
-              size: 22,
-            ),
-            IconButton(
-              icon: const Icon(
-                Icons.campaign_rounded,
-                color: AppColors.goldAccent,
-                size: 20,
-              ),
-              tooltip: loc.translate('announcements'),
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const AdminAnnouncementsScreen(),
-                  ),
-                );
-              },
-            ),
             IconButton(
               icon: const Icon(
                 Icons.question_answer_rounded,
@@ -367,7 +135,9 @@ class _UnifiedAdminDashboardScreenState
               tooltip: 'Q&A management',
               onPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const QaAdminDashboardScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => const QaAdminDashboardScreen(),
+                  ),
                 );
               },
             ),
@@ -380,7 +150,9 @@ class _UnifiedAdminDashboardScreenState
               tooltip: 'Exam management',
               onPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const TeacherExamManagementScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => const TeacherExamManagementScreen(),
+                  ),
                 );
               },
             ),
@@ -446,8 +218,8 @@ class _UnifiedAdminDashboardScreenState
                 text: loc.translate('adminTabCommunity'),
               ),
               Tab(
-                icon: const Icon(Icons.campaign_rounded, size: 18),
-                text: loc.translate('adminTabAnnouncements'),
+                icon: const Icon(Icons.notifications_active_rounded, size: 18),
+                text: loc.translate('adminTabNotificationsAlerts'),
               ),
               Tab(
                 icon: const Icon(Icons.analytics_rounded, size: 18),
@@ -472,7 +244,7 @@ class _UnifiedAdminDashboardScreenState
           controller: _tabController,
           children: [
             _buildCommunityManagementTab(adminProv, user, loc),
-            _buildAnnouncementManagementTab(adminProv, user, loc),
+            _buildAnnouncementManagementTab(loc),
             _buildAnalyticsTab(adminProv, user, loc),
             _buildRolesPermissionsTab(adminProv, user, loc),
             _buildModerationTab(adminProv, user, loc),
@@ -617,7 +389,10 @@ class _UnifiedAdminDashboardScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Dashboard overview', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+          const Text(
+            'Dashboard overview',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 10),
           GridView.builder(
             shrinkWrap: true,
@@ -639,8 +414,20 @@ class _UnifiedAdminDashboardScreenState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(cards[index].key, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                  Text(cards[index].value, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                  Text(
+                    cards[index].key,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                  Text(
+                    cards[index].value,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -884,110 +671,133 @@ class _UnifiedAdminDashboardScreenState
     );
   }
 
-  // --- TAB 2: ANNOUNCEMENT MANAGEMENT & READ TRACKING ---
-  Widget _buildAnnouncementManagementTab(
-    AdminManagementProvider adminProv,
-    UserModel? user,
-    AppLocalizations loc,
-  ) {
-    final list = adminProv.announcements;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '${loc.translate('announcementsListTitle')} (${list.length})',
-                style: const TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                ),
-                icon: const Icon(Icons.add_alert_rounded, size: 16),
-                label: Text(
-                  loc.translate('newAnnouncementBtn'),
-                  style: const TextStyle(fontSize: 11),
-                ),
-                onPressed: _openAnnouncementManagement,
-              ),
-            ],
-          ),
-          SizedBox(height: 12),
-
-          ...list.map((ann) {
-            return Card(
-              margin: const EdgeInsets.only(bottom: 10),
+  // The dashboard tab is the single admin entry point. The full manager is
+  // opened from here; we avoid a second, stale list with local-only read counts.
+  Widget _buildAnnouncementManagementTab(AppLocalizations loc) {
+    return LayoutBuilder(
+      builder: (context, constraints) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Card(
+              elevation: 0,
+              color: AppColors.cardBg(context),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(24),
                 side: BorderSide(color: AppColors.border(context)),
               ),
-              child: ListTile(
-                title: Text(
-                  ann.title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13.5,
-                  ),
-                ),
-                subtitle: Text(
-                  'Haala: ${ann.status.value.toUpperCase()} • Dubbistoota: ${ann.readCount}',
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: Color(0xFF64748B),
-                  ),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    IconButton(
-                      icon: const Icon(
-                        Icons.query_stats_rounded,
+                    Container(
+                      width: 56,
+                      height: 56,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryContainer,
+                        borderRadius: BorderRadius.circular(17),
+                      ),
+                      child: const Icon(
+                        Icons.notifications_active_rounded,
+                        size: 30,
                         color: AppColors.primary,
-                        size: 20,
                       ),
-                      tooltip: loc.translate('viewReadTracking'),
-                      onPressed: () =>
-                          _showReadTrackingDialog(ann, adminProv, loc),
                     ),
-                    if (ann.status == AnnouncementStatus.published)
-                      IconButton(
-                        icon: const Icon(
-                          Icons.archive_outlined,
-                          color: Color(0xFF64748B),
-                          size: 18,
-                        ),
-                        tooltip: loc.translate('archiveAnnouncement'),
-                        onPressed: () => adminProv.archiveAnnouncement(ann.id),
-                      )
-                    else
-                      IconButton(
-                        icon: const Icon(
-                          Icons.restart_alt_rounded,
-                          color: AppColors.primary,
-                          size: 18,
-                        ),
-                        tooltip: loc.translate('reactivateAnnouncement'),
-                        onPressed: () =>
-                            adminProv.reactivateAnnouncement(ann.id),
+                    const SizedBox(height: 18),
+                    Text(
+                      loc.translate('adminNotificationsDashboard'),
+                      style: TextStyle(
+                        color: AppColors.textPrimary(context),
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      loc.translate('adminNotificationsDescription'),
+                      style: TextStyle(
+                        color: AppColors.textSecondary(context),
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    _buildNotificationInfoRow(
+                      context,
+                      Icons.verified_user_outlined,
+                      loc.translate('adminNotificationsBroadcastNote'),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildNotificationInfoRow(
+                      context,
+                      Icons.schedule_outlined,
+                      loc.translate('adminNotificationsSchedulerNote'),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildNotificationInfoRow(
+                      context,
+                      Icons.query_stats_outlined,
+                      loc.translate('adminNotificationsAnalyticsNote'),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildNotificationInfoRow(
+                      context,
+                      Icons.notifications_none_rounded,
+                      loc.translate('adminNotificationsPushSmsNote'),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildNotificationInfoRow(
+                      context,
+                      Icons.info_outline_rounded,
+                      loc.translate(
+                        'adminNotificationsUnsupportedFeaturesNote',
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    FilledButton.icon(
+                      onPressed: _openAnnouncementManagement,
+                      icon: const Icon(Icons.tune_rounded),
+                      label: Text(
+                        loc.translate('adminNotificationsOpenManager'),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-            );
-          }),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotificationInfoRow(
+    BuildContext context,
+    IconData icon,
+    String text,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: AppColors.scaffoldBg(context),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 19, color: AppColors.primary),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: const TextStyle(height: 1.4))),
         ],
       ),
     );
@@ -995,9 +805,7 @@ class _UnifiedAdminDashboardScreenState
 
   void _openAnnouncementManagement() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const AdminAnnouncementsScreen(),
-      ),
+      MaterialPageRoute<void>(builder: (_) => const AdminAnnouncementsScreen()),
     );
   }
 
@@ -1447,7 +1255,9 @@ class _UnifiedAdminDashboardScreenState
     if (!mounted) return;
     if (courses == null || courses.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Course active ta’e hin argamne ykn cloud hin jiru.')),
+        const SnackBar(
+          content: Text('Course active ta’e hin argamne ykn cloud hin jiru.'),
+        ),
       );
       return;
     }
@@ -1460,18 +1270,26 @@ class _UnifiedAdminDashboardScreenState
           content: DropdownButtonFormField<String>(
             value: selectedCourse,
             items: courses
-                .map((course) => DropdownMenuItem(
-                      value: course['id'],
-                      child: Text(course['title'] ?? ''),
-                    ))
+                .map(
+                  (course) => DropdownMenuItem(
+                    value: course['id'],
+                    child: Text(course['title'] ?? ''),
+                  ),
+                )
                 .toList(),
             onChanged: (value) {
               if (value != null) setDialogState(() => selectedCourse = value);
             },
-            decoration: const InputDecoration(labelText: 'Course', border: OutlineInputBorder()),
+            decoration: const InputDecoration(
+              labelText: 'Course',
+              border: OutlineInputBorder(),
+            ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
             FilledButton(
               onPressed: () async {
                 final ok = await adminProv.assignTeacherToCourse(
@@ -1523,10 +1341,7 @@ class _UnifiedAdminDashboardScreenState
               ),
               child: Text(
                 loc.translate('noPendingReports'),
-                style: TextStyle(
-                  color: Color(0xFF64748B),
-                  fontSize: 12.5,
-                ),
+                style: TextStyle(color: Color(0xFF64748B), fontSize: 12.5),
               ),
             )
           else
@@ -1686,10 +1501,7 @@ class _UnifiedAdminDashboardScreenState
                     const SizedBox(height: 2),
                     Text(
                       'HoJJetaa: ${log.userName} (${log.userRole.name})',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF64748B),
-                      ),
+                      style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                     ),
                     if (log.reason != null && log.reason!.isNotEmpty)
                       Text(

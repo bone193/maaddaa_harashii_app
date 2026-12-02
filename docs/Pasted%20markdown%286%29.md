@@ -4077,3 +4077,68 @@ Backup created before this documentation update:
 Backup created before this documentation update:
 
 `C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-debug-apk-20261128-0425EAT.md`
+
+## Local implementation progress — Admin Notifications & Alerts — 2026-11-30
+
+This entry records a local Flutter implementation and test update based on the existing announcement and notification mechanisms. It does not close WP-11, establish current production behavior, or authorize production changes.
+
+### Implemented locally
+
+- `lib/features/admin/presentation/unified_admin_dashboard_screen.dart`: added one clearly named Notifications & Alerts entry in the administrator dashboard and routed it to the existing announcement manager. Removed the duplicate announcement panel and its client-only read/unread figures, which were not backed by authoritative delivery/read analytics. The administrator's personal notification bell remains a separate inbox entry.
+- `lib/features/notifications/presentation/admin_announcements_screen.dart`: organized the existing manager into Overview, Published, Scheduled, Drafts, and Archived views; added a student-style preview; added confirmation before immediate publication; prevents repeat submissions while a write is in progress; distinguishes saved drafts, successful publication, and errors; and exposes explicit unavailable states for unsupported capabilities.
+- The overview reports only counts of saved announcement records by their stored status. These are not recipient totals, delivery counts, open rates, or read/acknowledgment metrics. No recipient count is estimated in the client before publication.
+- Course-target publication is blocked in the local UI because the available local broadcast contract does not support course targeting. Existing course-target drafts are described as unsupported rather than silently sent to a broader audience.
+- `lib/features/notifications/services/announcements_service.dart`: added a strict management-listing path that surfaces backend read errors to the screen instead of converting them into an empty result. Demo fixtures are identified as preview data and are not reported as sent announcements.
+- `lib/features/home/presentation/beeksisa_screen.dart`: removed the administrator shortcut from the student announcements feed so that feed remains student-facing.
+- `lib/core/models/announcement_model.dart`, `lib/core/localization/app_localizations.dart`, and `test/notifications_and_announcements_test.dart`: added truthful status-count aggregation, localized Notifications & Alerts labels/status messaging, and coverage that counts are based on stored records rather than invented engagement metrics. `test/unified_admin_management_test.dart` now expects the renamed Oromo and Arabic dashboard-tab labels.
+
+### Local mechanism and limitations
+
+- The Flutter manager continues to use the existing announcement publication mechanism, including the `broadcast_announcement` RPC for broadcast publication. The local definition in `supabase/migrations/20261127214500_announcement_recipient_targeting.sql` is local-only implementation evidence; it is not evidence that the live production RPC, columns, grants, or policies match it.
+- The existing student notification inbox and announcement feed remain the presentation paths. This update did not create a second notification-delivery system or alter the database notification lifecycle.
+- Automatic scheduling is unavailable because this local implementation has no verified scheduler/worker path. A Scheduled view may show stored records, but the UI does not claim those records will be sent automatically.
+- Per-recipient delivery/read analytics, push notification delivery, SMS delivery, attachments, priority, action buttons, and deep-link fields are unavailable in the inspected local data contract. The UI identifies these limitations instead of displaying fabricated metrics or implying support.
+- Direct event-notification creation paths elsewhere in the app, suspended-user read/retention behavior, and production authorization remain separate unresolved work and evidence requirements. This entry does not establish that all notification writes are server-authorized.
+
+### Validation evidence
+
+Run from `C:\Users\Bone\Downloads\maaddaa_harashii_app`:
+
+- `flutter test --no-pub --reporter compact`: **180 passed, 0 failed** after updating two stale dashboard-tab label assertions.
+- `flutter test --no-pub test/notifications_and_announcements_test.dart`: **12 passed**.
+- `flutter test --no-pub test/unified_admin_management_test.dart`: **8 passed**, including six-tab rendering and Arabic RTL labels.
+- Direct Dart analysis of the seven changed production/test Dart files exited **0** with **7 info-level lints** and no errors.
+- Flutter SDK full-project analysis previously reported existing project-wide info/warning findings; this local targeted analysis does not claim the whole repository is lint-free.
+
+### Safety and status
+
+- The authoritative master file was backed up before this append to: `C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-notifications-alerts-20261130-1752EAT.md`.
+- Only local Flutter source, local tests, and this documentation file were changed for this package. No SQL/migration, Supabase configuration, production database, Auth, RLS, grants, Storage policy, production data, real broadcast, SMS, or deployment operation was performed.
+- WP-11 remains **OPEN**. Production schema, policies, RPC definitions/privileges, notification behavior, and scheduler availability remain **NOT VERIFIED** by this implementation. No finding ID or work-package ID is closed or renumbered by this entry.
+
+## Local payment-receipt storage reduction — 2026-11-30
+
+### Implemented locally
+
+- Added `image` 4.13.1, the pure-Dart image codec, to resize and encode selected receipt images before upload.
+- Added `lib/features/subscriptions/services/receipt_image_optimizer.dart`. It applies image orientation, limits the longest edge to 1600 pixels, encodes JPEG at quality 82, and progressively reduces oversized output toward 450 KiB while preserving aspect ratio. Re-encoding also avoids retaining source image metadata such as GPS coordinates.
+- `lib/features/subscriptions/presentation/payment_submission_screen.dart` now performs image optimization off the UI isolate, stores/uploads the JPEG result, and shows progress while optimization runs.
+- `lib/features/subscriptions/services/subscription_service.dart` uploads receipt objects with explicit `image/jpeg` content type and `upsert: false`.
+- Added `test/receipt_image_optimizer_test.dart` for JPEG output/dimension bounds and invalid-image rejection.
+
+### Validation
+
+- `flutter test --no-pub test/receipt_image_optimizer_test.dart test/payment_submission_guard_test.dart test/payment_and_subscription_management_test.dart`: **15 passed**.
+- Dart formatter completed for the changed files. The tests compile the changed receipt service and screen paths.
+- No release APK build or phone upload was performed in this slice.
+
+### Retention and deletion boundary
+
+- Existing stored receipts were not deleted or modified.
+- Automatic cleanup remains **NOT IMPLEMENTED**. Subscription expiry alone is not a safe deletion condition for financial evidence. The organization must set the retention period and identify handling for pending, rejected/appealed, and approved payments before any cleanup can be enabled.
+- No scheduled backend job has been verified. Cleanup must run server-side, preserve payment rows and an auditable deletion marker, and exclude pending or disputed cases. It must not rely on the student/admin Flutter client to delete objects.
+- No SQL, migration, Supabase setting, Storage policy, database record, or production object was changed. WP-11 remains **OPEN**; production storage configuration and cleanup scheduler remain unverified.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-receipt-storage-retention-20261130.md`

@@ -5,6 +5,7 @@ import 'package:maaddaa_harashii_app/core/models/notification_preference_model.d
 import 'package:maaddaa_harashii_app/core/models/user_device_token_model.dart';
 import 'package:maaddaa_harashii_app/features/notifications/services/announcements_service.dart';
 import 'package:maaddaa_harashii_app/features/notifications/services/notifications_service.dart';
+
 import 'test_bootstrap.dart';
 
 void main() {
@@ -82,28 +83,31 @@ void main() {
       expect(unreadCountAfter, unreadCountBefore - 1);
     });
 
-    test('Filter by category returns only notifications of that category', () async {
-      final service = NotificationsService();
-      final userId = 'student_001';
+    test(
+      'Filter by category returns only notifications of that category',
+      () async {
+        final service = NotificationsService();
+        final userId = 'student_001';
 
-      final qaNotifs = await service.getNotifications(
-        userId: userId,
-        category: NotificationCategory.qaReply,
-      );
+        final qaNotifs = await service.getNotifications(
+          userId: userId,
+          category: NotificationCategory.qaReply,
+        );
 
-      for (final n in qaNotifs) {
-        expect(n.category, NotificationCategory.qaReply);
-      }
+        for (final n in qaNotifs) {
+          expect(n.category, NotificationCategory.qaReply);
+        }
 
-      final paymentNotifs = await service.getNotifications(
-        userId: userId,
-        category: NotificationCategory.payment,
-      );
+        final paymentNotifs = await service.getNotifications(
+          userId: userId,
+          category: NotificationCategory.payment,
+        );
 
-      for (final n in paymentNotifs) {
-        expect(n.category, NotificationCategory.payment);
-      }
-    });
+        for (final n in paymentNotifs) {
+          expect(n.category, NotificationCategory.payment);
+        }
+      },
+    );
 
     test('Mark all as read sets unread count to 0', () async {
       final service = NotificationsService();
@@ -136,6 +140,31 @@ void main() {
       expect(model.status, AnnouncementStatus.published);
     });
 
+    test('admin overview counts stored announcement statuses only', () {
+      AnnouncementModel record(String id, AnnouncementStatus status) =>
+          AnnouncementModel(
+            id: id,
+            title: id,
+            message: 'Message',
+            createdBy: 'admin-1',
+            status: status,
+            createdAt: DateTime(2026, 11, 30),
+          );
+
+      final counts = AnnouncementRecordCounts.fromRecords([
+        record('published-1', AnnouncementStatus.published),
+        record('published-2', AnnouncementStatus.published),
+        record('draft-1', AnnouncementStatus.draft),
+        record('scheduled-1', AnnouncementStatus.scheduled),
+        record('archived-1', AnnouncementStatus.archived),
+      ]);
+
+      expect(counts.published, 2);
+      expect(counts.drafts, 1);
+      expect(counts.scheduled, 1);
+      expect(counts.archived, 1);
+    });
+
     test('Audience targeting: student only receives announcements matching criteria', () async {
       final service = AnnouncementsService();
 
@@ -147,7 +176,8 @@ void main() {
 
       expect(studentAnnouncements.isNotEmpty, true);
       for (final a in studentAnnouncements) {
-        final matches = a.audienceType == AnnouncementAudienceType.all ||
+        final matches =
+            a.audienceType == AnnouncementAudienceType.all ||
             (a.audienceType == AnnouncementAudienceType.academicLevel &&
                 a.audienceReferenceId == 'lvl1') ||
             (a.audienceType == AnnouncementAudienceType.kebele &&
@@ -189,120 +219,126 @@ void main() {
   });
 
   group('Complete Lifecycle, Targeting, Search & Preferences Tests', () {
-    test('Admin announcement CRUD, edit, unpublish, archive, restore, and delete', () async {
-      final service = AnnouncementsService();
-      final created = await service.createAnnouncement(
-        title: 'Initial Draft Title',
-        message: 'Initial draft message body',
-        adminUserId: 'admin-001',
-        audienceType: AnnouncementAudienceType.course,
-        audienceReferenceId: 'course-fiqh-101',
-        status: AnnouncementStatus.draft,
-      );
-      expect(created, isNotNull);
-      expect(created!.status, AnnouncementStatus.draft);
+    test(
+      'Admin announcement CRUD, edit, unpublish, archive, restore, and delete',
+      () async {
+        final service = AnnouncementsService();
+        final created = await service.createAnnouncement(
+          title: 'Initial Draft Title',
+          message: 'Initial draft message body',
+          adminUserId: 'admin-001',
+          audienceType: AnnouncementAudienceType.course,
+          audienceReferenceId: 'course-fiqh-101',
+          status: AnnouncementStatus.draft,
+        );
+        expect(created, isNotNull);
+        expect(created!.status, AnnouncementStatus.draft);
 
-      final updated = await service.updateAnnouncement(
-        announcementId: created.id,
-        title: 'Updated Title',
-        message: 'Updated message body',
-        audienceType: AnnouncementAudienceType.course,
-        audienceReferenceId: 'course-fiqh-101',
-      );
-      expect(updated, isNotNull);
-      expect(updated!.title, 'Updated Title');
+        final updated = await service.updateAnnouncement(
+          announcementId: created.id,
+          title: 'Updated Title',
+          message: 'Updated message body',
+          audienceType: AnnouncementAudienceType.course,
+          audienceReferenceId: 'course-fiqh-101',
+        );
+        expect(updated, isNotNull);
+        expect(updated!.title, 'Updated Title');
 
-      final published = await service.broadcastAnnouncement(created.id);
-      expect(published, true);
+        final published = await service.broadcastAnnouncement(created.id);
+        expect(published, true);
 
-      // Enrolled student sees course announcement; non-enrolled does not
-      final enrolledList = await service.getStudentAnnouncements(
-        courseIds: ['course-fiqh-101'],
-      );
-      expect(enrolledList.any((a) => a.id == created.id), true);
+        // Enrolled student sees course announcement; non-enrolled does not
+        final enrolledList = await service.getStudentAnnouncements(
+          courseIds: ['course-fiqh-101'],
+        );
+        expect(enrolledList.any((a) => a.id == created.id), true);
 
-      final otherList = await service.getStudentAnnouncements(
-        courseIds: ['course-other-999'],
-      );
-      expect(otherList.any((a) => a.id == created.id), false);
+        final otherList = await service.getStudentAnnouncements(
+          courseIds: ['course-other-999'],
+        );
+        expect(otherList.any((a) => a.id == created.id), false);
 
-      // Read & acknowledge tracking
-      await service.markAsRead(
-        announcementId: created.id,
-        studentId: 'stu-42',
-        studentName: 'Ahmad',
-      );
-      await service.acknowledgeAnnouncement(
-        announcementId: created.id,
-        studentId: 'stu-42',
-        studentName: 'Ahmad',
-      );
-      expect(service.isAcknowledgedByStudent(created.id, 'stu-42'), true);
-      expect(service.getReadRecords(created.id).length, 1);
+        // Read & acknowledge tracking
+        await service.markAsRead(
+          announcementId: created.id,
+          studentId: 'stu-42',
+          studentName: 'Ahmad',
+        );
+        await service.acknowledgeAnnouncement(
+          announcementId: created.id,
+          studentId: 'stu-42',
+          studentName: 'Ahmad',
+        );
+        expect(service.isAcknowledgedByStudent(created.id, 'stu-42'), true);
+        expect(service.getReadRecords(created.id).length, 1);
 
-      // Unpublish -> Archive -> Restore -> Delete
-      expect(await service.unpublishAnnouncement(created.id), true);
-      final afterUnpublish = await service.getStudentAnnouncements(
-        courseIds: ['course-fiqh-101'],
-      );
-      expect(afterUnpublish.any((a) => a.id == created.id), false);
+        // Unpublish -> Archive -> Restore -> Delete
+        expect(await service.unpublishAnnouncement(created.id), true);
+        final afterUnpublish = await service.getStudentAnnouncements(
+          courseIds: ['course-fiqh-101'],
+        );
+        expect(afterUnpublish.any((a) => a.id == created.id), false);
 
-      expect(await service.archiveAnnouncement(created.id), true);
-      expect(await service.reactivateAnnouncement(created.id), true);
-      expect(await service.deleteAnnouncement(created.id), true);
-    });
+        expect(await service.archiveAnnouncement(created.id), true);
+        expect(await service.reactivateAnnouncement(created.id), true);
+        expect(await service.deleteAnnouncement(created.id), true);
+      },
+    );
 
-    test('Notifications duplicate guard, search query, and preferences round-trip', () async {
-      final service = NotificationsService();
-      const userId = 'student_001';
+    test(
+      'Notifications duplicate guard, search query, and preferences round-trip',
+      () async {
+        final service = NotificationsService();
+        const userId = 'student_001';
 
-      final first = await service.createNotification(
-        recipientUserId: userId,
-        title: 'Unique Lesson Update',
-        message: 'Lesson 5 PDF uploaded',
-        category: NotificationCategory.learningMaterial,
-        relatedEntityType: 'lesson',
-        relatedEntityId: 'lesson-unique-5',
-      );
-      expect(first, true);
+        final first = await service.createNotification(
+          recipientUserId: userId,
+          title: 'Unique Lesson Update',
+          message: 'Lesson 5 PDF uploaded',
+          category: NotificationCategory.learningMaterial,
+          relatedEntityType: 'lesson',
+          relatedEntityId: 'lesson-unique-5',
+        );
+        expect(first, true);
 
-      final beforeCount = (await service.getNotifications(
-        userId: userId,
-        pageSize: 50,
-        searchQuery: 'Unique Lesson Update',
-      )).length;
+        final beforeCount = (await service.getNotifications(
+          userId: userId,
+          pageSize: 50,
+          searchQuery: 'Unique Lesson Update',
+        )).length;
 
-      final duplicate = await service.createNotification(
-        recipientUserId: userId,
-        title: 'Unique Lesson Update',
-        message: 'Lesson 5 PDF uploaded',
-        category: NotificationCategory.learningMaterial,
-        relatedEntityType: 'lesson',
-        relatedEntityId: 'lesson-unique-5',
-      );
-      expect(duplicate, true);
+        final duplicate = await service.createNotification(
+          recipientUserId: userId,
+          title: 'Unique Lesson Update',
+          message: 'Lesson 5 PDF uploaded',
+          category: NotificationCategory.learningMaterial,
+          relatedEntityType: 'lesson',
+          relatedEntityId: 'lesson-unique-5',
+        );
+        expect(duplicate, true);
 
-      final afterCount = (await service.getNotifications(
-        userId: userId,
-        pageSize: 50,
-        searchQuery: 'Unique Lesson Update',
-      )).length;
-      expect(afterCount, beforeCount);
+        final afterCount = (await service.getNotifications(
+          userId: userId,
+          pageSize: 50,
+          searchQuery: 'Unique Lesson Update',
+        )).length;
+        expect(afterCount, beforeCount);
 
-      final saved = await service.savePreferences(userId, {
-        'qa_replies': true,
-        'learning_materials': false,
-        'exams_meetings': true,
-        'payments': true,
-        'announcements': true,
-        'community': false,
-      });
-      expect(saved, true);
+        final saved = await service.savePreferences(userId, {
+          'qa_replies': true,
+          'learning_materials': false,
+          'exams_meetings': true,
+          'payments': true,
+          'announcements': true,
+          'community': false,
+        });
+        expect(saved, true);
 
-      final loaded = await service.getPreferences(userId);
-      expect(loaded['learning_materials'], false);
-      expect(loaded['community'], false);
-      expect(loaded['payments'], true);
-    });
+        final loaded = await service.getPreferences(userId);
+        expect(loaded['learning_materials'], false);
+        expect(loaded['community'], false);
+        expect(loaded['payments'], true);
+      },
+    );
   });
 }
