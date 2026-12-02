@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/config/supabase_config.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -40,7 +40,6 @@ class _PersonalProjectSupportAdminScreenState
     if (user?.role != UserRole.admin && !SupabaseConfig.demoDataEnabled) {
       return Scaffold(
         appBar: AppBar(
-          backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           title: const Text('Bulchiinsa Deeggarsa Pirojektii Dhuunfaa'),
         ),
@@ -60,7 +59,6 @@ class _PersonalProjectSupportAdminScreenState
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
         elevation: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,7 +82,7 @@ class _PersonalProjectSupportAdminScreenState
                 const SizedBox(width: 6),
                 Text(
                   'Haala: ${adminProv.pageSettings.lifecycleStatus.name.toUpperCase()} • Qopheessaa Qofa',
-                  style: const TextStyle(color: Color(0xFFDDF5E6), fontSize: 10.5),
+                  style: const TextStyle(color: Color(0xFFDDF5E6), fontSize: 11.5),
                 ),
               ],
             ),
@@ -221,7 +219,7 @@ class _PersonalProjectSupportAdminScreenState
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             'Sadarkaa Misooma Pirojektichaa (Calculated Progress)',
                             style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                           ),
@@ -245,10 +243,10 @@ class _PersonalProjectSupportAdminScreenState
                           valueColor: const AlwaysStoppedAnimation(AppColors.primary),
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      SizedBox(height: 10),
                       Text(
                         'Hammamtaan kun taaskota xumuraman (Completed) fi ulfaatina (weights) isaanii waliigalaa ${adminProv.totalStageWeights.toInt()}% irraa herreegama.',
-                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondaryLight),
+                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                       ),
                     ],
                   ),
@@ -329,7 +327,7 @@ class _PersonalProjectSupportAdminScreenState
                               child: Text(
                                 method.isConfigured ? 'QINDAA\'EERA (Active)' : 'HIN QINDOOFNE (Empty)',
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                   color: method.isConfigured ? AppColors.emeraldGreen : AppColors.rubyRed,
                                 ),
@@ -395,7 +393,7 @@ class _PersonalProjectSupportAdminScreenState
           margin: const EdgeInsets.only(bottom: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
+            side: BorderSide(color: AppColors.border(context)),
           ),
           child: ExpansionTile(
             title: Row(
@@ -414,14 +412,14 @@ class _PersonalProjectSupportAdminScreenState
                   ),
                   child: Text(
                     loc.translate(req.status.key),
-                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: req.status.color),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: req.status.color),
                   ),
                 ),
               ],
             ),
             subtitle: Text(
               '${req.projectType} • Bilbila: ${req.clientPhone}',
-              style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondaryLight),
+              style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary(context)),
             ),
             children: [
               Padding(
@@ -429,9 +427,9 @@ class _PersonalProjectSupportAdminScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Ibsa: ${req.projectDescription}', style: const TextStyle(fontSize: 12.5)),
-                    const SizedBox(height: 6),
-                    Text('Yeroo: ${req.expectedDeliveryTime} • Bajata: ${req.budget ?? "Hin ibsamne (Open)"}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569))),
+                    Text('Ibsa: ${req.projectDescription}', style: TextStyle(fontSize: 12.5)),
+                    SizedBox(height: 6),
+                    Text('Yeroo: ${req.expectedDeliveryTime} • Bajata: ${req.budget ?? "Hin ibsamne (Open)"}', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary(context))),
                     const SizedBox(height: 10),
 
                     // Actions
@@ -541,7 +539,7 @@ class _PersonalProjectSupportAdminScreenState
                       child: Text(
                         rev.status.name.toUpperCase(),
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: rev.status == ReviewStatus.approved ? AppColors.emeraldGreen : AppColors.amberGold,
                         ),
@@ -801,10 +799,10 @@ class _PersonalProjectSupportAdminScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(icon, color: color, size: 22),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
-            const SizedBox(height: 2),
-            Text(title, style: const TextStyle(fontSize: 10.5, color: AppColors.textSecondaryLight)),
+            SizedBox(height: 2),
+            Text(title, style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary(context))),
           ],
         ),
       ),

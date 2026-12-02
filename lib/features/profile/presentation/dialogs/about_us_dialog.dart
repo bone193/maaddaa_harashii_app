@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_localizations.dart';
 
@@ -22,8 +22,8 @@ class AboutUsDialog extends StatelessWidget {
       padding: EdgeInsets.only(bottom: mediaQuery.viewInsets.bottom),
       child: Container(
         constraints: BoxConstraints(maxHeight: mediaQuery.size.height * 0.85),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.cardBg(context),
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -56,19 +56,19 @@ class AboutUsDialog extends StatelessWidget {
                           color: AppColors.primaryContainer,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.info_outline_rounded,
                           color: AppColors.primary,
                           size: 22,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      SizedBox(width: 12),
                       Text(
                         AppLocalizations.of(context).translate('aboutInstitution'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w900,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                     ],
@@ -111,7 +111,7 @@ class AboutUsDialog extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
+                    Text(
                       'MAADDAA HARAASHII',
                       style: TextStyle(
                         fontSize: 18,
@@ -155,33 +155,33 @@ class AboutUsDialog extends StatelessWidget {
                 content:
                     'Ummata keenya hundaaf barnoota amantii Islaamaa qulqulluu teeknooloojii ammayyaatti fayyadamuun bakka jiranitti dhiyeessuu fi hawaasa bu\'uura amantiitti amananii fi qajeeltoo Islaamaatiin jiraatan horachuu dha.',
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
 
               // App Version and Legal
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.surfaceBg(context),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
                   children: [
-                    const Text(
+                    Text(
                       'MAADDAA HARAASHII MOBILE APP',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimaryLight,
+                        color: AppColors.textPrimary(context),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
+                    SizedBox(height: 4),
+                    Text(
                       'Vershinii: 1.0.4 (2026 Production Release)\nMirgi Qopheessaa Seeraan Kan Eegameera © 2026',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.textSecondaryLight,
+                        fontSize: 11,
+                        color: AppColors.textSecondary(context),
                         height: 1.5,
                       ),
                     ),
@@ -196,35 +196,37 @@ class AboutUsDialog extends StatelessWidget {
   }
 
   Widget _buildSection({required String title, required String content}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: AppColors.primary,
+    return Builder(
+      builder: (context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceBg(context),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border(context)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: AppColors.accent(context),
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            content,
-            style: const TextStyle(
-              fontSize: 12,
-              height: 1.6,
-              color: AppColors.textPrimaryLight,
+            SizedBox(height: 6),
+            Text(
+              content,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.6,
+                color: AppColors.textPrimary(context),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -8,6 +8,8 @@ import '../../../core/config/supabase_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/language_provider.dart';
 import '../../../core/models/student_profile_model.dart';
+import '../../../core/theme/theme_provider.dart';
+import '../../../core/widgets/auth_required_dialog.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../courses/providers/courses_provider.dart';
@@ -34,6 +36,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _introVideoEnabled = true;
+  int _profileTab = 0; // 0 = Overview, 1 = Settings
 
   @override
   void initState() {
@@ -41,6 +44,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadIntroVideoPreference();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final authProv = context.read<AuthProvider>();
+      if (authProv.isVisitor &&
+          !(SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady)) {
+        return;
+      }
       final studentId = authProv.currentUser?.id;
       if (studentId == null && !SupabaseConfig.demoDataEnabled) return;
       context.read<ProfileProvider>().loadProfile(
@@ -124,19 +131,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: AppColors.primaryContainer,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.translate_rounded,
                       color: AppColors.primary,
                       size: 22,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12),
                   Text(
                     loc.translate('selectLanguage'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w900,
-                      color: AppColors.textPrimaryLight,
+                      color: AppColors.textPrimary(context),
                     ),
                   ),
                 ],
@@ -175,14 +182,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         child: ListTile(
-          leading: Text(flag, style: const TextStyle(fontSize: 24)),
+          leading: Text(flag, style: TextStyle(fontSize: 24)),
           title: Text(
             name,
             style: TextStyle(
               fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
               color: isSelected
                   ? AppColors.emeraldGreen
-                  : AppColors.textPrimaryLight,
+                  : AppColors.textPrimary(context),
             ),
           ),
           trailing: isSelected
@@ -216,18 +223,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: AppColors.rubyRed,
               size: 24,
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: 10),
             Text(
               loc.translate('confirmLogout'),
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
           ],
         ),
         content: Text(
           loc.translate('confirmLogoutDesc'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
-            color: AppColors.textSecondaryLight,
+            color: AppColors.textSecondary(context),
           ),
         ),
         actions: [
@@ -235,7 +242,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onPressed: () => Navigator.of(ctx).pop(),
             child: Text(
               loc.translate('cancelBtn'),
-              style: const TextStyle(color: AppColors.textSecondaryLight),
+              style: TextStyle(color: AppColors.textSecondary(context)),
             ),
           ),
           ElevatedButton(
@@ -270,7 +277,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
     final authProv = context.watch<AuthProvider>();
+    if (authProv.isVisitor &&
+        !(SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady)) {
+      return const AuthRequiredPage();
+    }
     final langProv = context.watch<LanguageProvider>();
+    ThemeProvider? themeProv;
+    try {
+      themeProv = context.watch<ThemeProvider>();
+    } catch (_) {
+      themeProv = null;
+    }
     final coursesProv = context.watch<CoursesProvider>();
     final profileProv = context.watch<ProfileProvider>();
     final examProv = context.watch<ExamProvider>();
@@ -319,59 +336,169 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final avatar = PresetAvatars.getById(liveProfile.avatarPreset);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.scaffoldBg(context),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. TOP STUDENT IDENTITY HEADER CARD (Section 4)
-              _buildHeaderCard(
-                context,
-                liveProfile,
-                avatar,
-                isSubscribed,
-                coursesCount,
-                overallPercent,
-              ),
-              const SizedBox(height: 16),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 1. TOP STUDENT IDENTITY HEADER CARD (Section 4)
+                  _buildHeaderCard(
+                    context,
+                    liveProfile,
+                    avatar,
+                    isSubscribed,
+                    coursesCount,
+                    overallPercent,
+                  ),
+                  const SizedBox(height: 14),
 
-              // 2. PERSONAL INFORMATION CARD (Section 7)
-              _buildPersonalInfoCard(context, liveProfile),
-              const SizedBox(height: 16),
+                  // Modern 2-Tab Segmented Switch (Overview vs Settings)
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardBg(context),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.border(context)),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _profileTab = 0),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
+                                color: _profileTab == 0
+                                    ? AppColors.accent(context).withOpacity(0.16)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.person_outline_rounded,
+                                    size: 17,
+                                    color: _profileTab == 0
+                                        ? AppColors.accent(context)
+                                        : AppColors.textSecondary(context),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      loc.translate('studentProfileTitle'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: _profileTab == 0
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                        color: _profileTab == 0
+                                            ? AppColors.accent(context)
+                                            : AppColors.textSecondary(context),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => setState(() => _profileTab = 1),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
+                                color: _profileTab == 1
+                                    ? AppColors.accent(context).withOpacity(0.16)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.tune_rounded,
+                                    size: 17,
+                                    color: _profileTab == 1
+                                        ? AppColors.accent(context)
+                                        : AppColors.textSecondary(context),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      loc.translate('accountSettings'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: _profileTab == 1
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                        color: _profileTab == 1
+                                            ? AppColors.accent(context)
+                                            : AppColors.textSecondary(context),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
 
-              // 3. ACADEMIC INFORMATION CARD (Section 9)
-              _buildAcademicInfoCard(
-                liveProfile,
-                coursesCount,
-                completedLessons,
-                remainingLessons,
-                overallProgress,
-                overallPercent,
-                examProv,
-              ),
-              const SizedBox(height: 16),
+                  if (_profileTab == 0) ...[
+                    // 2. PERSONAL INFORMATION CARD (Section 7)
+                    _buildPersonalInfoCard(context, liveProfile),
+                    const SizedBox(height: 16),
 
-              // 4. SUBSCRIPTION AND PAYMENT CARD (Section 10)
-              _buildSubscriptionCard(context, user, isSubscribed),
-              const SizedBox(height: 16),
+                    // 3. ACADEMIC INFORMATION CARD (Section 9)
+                    _buildAcademicInfoCard(
+                      context,
+                      liveProfile,
+                      coursesCount,
+                      completedLessons,
+                      remainingLessons,
+                      overallProgress,
+                      overallPercent,
+                      examProv,
+                      coursesProv,
+                      profileProv,
+                      authProv,
+                    ),
+                    const SizedBox(height: 16),
 
-              // 5. CHANGE REQUESTS HISTORY CARD (Section 8)
-              ChangeRequestsHistoryCard(
-                requests: profileProv.changeRequests,
-                onRequestNew: () =>
-                    LocationChangeRequestDialog.show(context, liveProfile),
-              ),
-              const SizedBox(height: 18),
+                    // 4. SUBSCRIPTION AND PAYMENT CARD (Section 10)
+                    _buildSubscriptionCard(context, user, isSubscribed),
+                    const SizedBox(height: 16),
 
-              // 6. ACCOUNT SETTINGS & PREFERENCES GROUP (Section 11)
-              _buildGroupHeader(loc.translate('accountSettings')),
+                    // 5. CHANGE REQUESTS HISTORY CARD (Section 8)
+                    ChangeRequestsHistoryCard(
+                      requests: profileProv.changeRequests,
+                      onRequestNew: () =>
+                          LocationChangeRequestDialog.show(context, liveProfile),
+                    ),
+                  ] else ...[
+                    // 6. ACCOUNT SETTINGS & PREFERENCES GROUP (Section 11)
+                    _buildGroupHeader(loc.translate('accountSettings')),
               Material(
-                color: Colors.white,
+                color: AppColors.cardBg(context),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: const BorderSide(color: Color(0xFFE2E8F0)),
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(color: AppColors.border(context)),
                 ),
                 child: Column(
                   children: [
@@ -383,7 +510,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: AppColors.primaryContainer,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.face_retouching_natural_rounded,
                           color: AppColors.primary,
                           size: 20,
@@ -391,17 +518,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       title: Text(
                         loc.translate('presetAvatars'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       subtitle: Text(
                         loc.translate('studentProfileTitle'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondaryLight,
+                          color: AppColors.textSecondary(context),
                         ),
                       ),
                       trailing: Icon(
@@ -423,7 +550,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: AppColors.amberBg,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.lock_reset_rounded,
                           color: AppColors.amberGold,
                           size: 20,
@@ -431,17 +558,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       title: Text(
                         loc.translate('changePassword'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       subtitle: Text(
                         loc.translate('securityHeader'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondaryLight,
+                          color: AppColors.textSecondary(context),
                         ),
                       ),
                       trailing: Icon(
@@ -455,6 +582,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const Divider(height: 1, indent: 56, endIndent: 16),
 
+                    // Dark Mode Toggle (Entire App)
+                    SwitchListTile.adaptive(
+                      secondary: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: (themeProv?.isDarkMode ?? AppColors.isDark(context))
+                              ? AppColors.cyberCyan.withOpacity(0.15)
+                              : AppColors.amethystBg,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          (themeProv?.isDarkMode ?? AppColors.isDark(context))
+                              ? Icons.dark_mode_rounded
+                              : Icons.light_mode_rounded,
+                          color: (themeProv?.isDarkMode ?? AppColors.isDark(context))
+                              ? AppColors.cyberCyan
+                              : AppColors.amethystPurple,
+                          size: 20,
+                        ),
+                      ),
+                      value: themeProv?.isDarkMode ?? AppColors.isDark(context),
+                      activeThumbColor: AppColors.cyberCyan,
+                      onChanged: themeProv == null
+                          ? null
+                          : (val) => themeProv?.setDarkMode(val),
+                      title: Text(
+                        'Dark Mode',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary(context),
+                        ),
+                      ),
+                      subtitle: Text(
+                        (themeProv?.isDarkMode ?? AppColors.isDark(context))
+                            ? '2030 Obsidian Dark Theme'
+                            : 'Classic Light Theme',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppColors.textSecondary(context),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1, indent: 56, endIndent: 16),
+
                     // Language Selector
                     ListTile(
                       leading: Container(
@@ -463,7 +635,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: AppColors.sapphireBg,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.translate_rounded,
                           color: AppColors.sapphireBlue,
                           size: 20,
@@ -471,19 +643,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       title: Text(
                         loc.translate('appLanguage'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       subtitle: Text(
                         langProv.getLanguageName(
                           langProv.currentLocale.languageCode,
                         ),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondaryLight,
+                          color: AppColors.textSecondary(context),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -506,7 +678,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: AppColors.emeraldBg,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.notifications_active_rounded,
                           color: AppColors.emeraldGreen,
                           size: 20,
@@ -514,17 +686,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       title: Text(
                         loc.translate('notificationPreferences'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       subtitle: Text(
                         loc.translate('notificationsTitle'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondaryLight,
+                          color: AppColors.textSecondary(context),
                         ),
                       ),
                       trailing: Icon(
@@ -538,7 +710,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const Divider(height: 1, indent: 56, endIndent: 16),
                     SwitchListTile.adaptive(
-                      secondary: const Icon(
+                      secondary: Icon(
                         Icons.play_circle_outline_rounded,
                         color: AppColors.primary,
                       ),
@@ -547,32 +719,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onChanged: _setIntroVideoEnabled,
                       title: Text(
                         loc.translate('introVideoSettings'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       subtitle: Text(
                         loc.translate('introVideoSettingsSubtitle'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondaryLight,
+                          color: AppColors.textSecondary(context),
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              SizedBox(height: 18),
 
               // 7. INSTITUTION, HELP & ABOUT US
               _buildGroupHeader(loc.translate('helpAndSupport')),
               Material(
-                color: Colors.white,
+                color: AppColors.cardBg(context),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: const BorderSide(color: Color(0xFFE2E8F0)),
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(color: AppColors.border(context)),
                 ),
                 child: Column(
                   children: [
@@ -584,7 +756,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: AppColors.tealBg,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.headset_mic_rounded,
                           color: AppColors.tealMint,
                           size: 20,
@@ -592,19 +764,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       title: Text(
                         loc.translate('helpAndSupport'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       subtitle: Text(
                         loc.translate('supportVoluntaryNote'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondaryLight,
+                          color: AppColors.textSecondary(context),
                         ),
                       ),
                       trailing: Icon(
@@ -626,7 +798,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: AppColors.primaryContainer,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.info_outline_rounded,
                           color: AppColors.primary,
                           size: 20,
@@ -634,17 +806,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       title: Text(
                         loc.translate('aboutInstitution'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       subtitle: Text(
                         '${loc.translate('appName')} ${loc.translate('appSubTitle')}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondaryLight,
+                          color: AppColors.textSecondary(context),
                         ),
                       ),
                       trailing: Icon(
@@ -666,7 +838,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           color: AppColors.primaryContainer,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.laptop_chromebook_rounded,
                           color: AppColors.primary,
                           size: 20,
@@ -674,17 +846,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       title: Text(
                         loc.translate('projectDevSupportTitle'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       subtitle: Text(
                         loc.translate('projectDevSupportDesc'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppColors.textSecondaryLight,
+                          color: AppColors.textSecondary(context),
                         ),
                       ),
                       trailing: Icon(
@@ -736,7 +908,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-            ],
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -755,9 +930,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.2),
+        border: Border.all(color: AppColors.border(context), width: 1.2),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.04),
@@ -826,7 +1001,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                 ),
               ),
-              const SizedBox(width: 14),
+              SizedBox(width: 14),
 
               // Student Identity Details
               Expanded(
@@ -835,13 +1010,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     Text(
                       profile.fullName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w900,
-                        color: AppColors.textPrimaryLight,
+                        color: AppColors.textPrimary(context),
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4),
 
                     // Student ID with Copy Button
                     InkWell(
@@ -853,35 +1028,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: AppColors.surfaceBg(context),
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: const Color(0xFFCBD5E1)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text(
+                            Text(
                               'ID: ',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.textSecondaryLight,
+                                color: AppColors.textSecondary(context),
                               ),
                             ),
                             Text(
                               profile.studentIdNumber,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w900,
                                 color: AppColors.primary,
                                 letterSpacing: 0.5,
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            const Icon(
+                            SizedBox(width: 6),
+                            Icon(
                               Icons.copy_rounded,
                               size: 13,
-                              color: AppColors.textSecondaryLight,
+                              color: AppColors.textSecondary(context),
                             ),
                           ],
                         ),
@@ -906,7 +1081,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: Text(
                             profile.accountStatus,
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.bold,
                               color: profile.isActive
                                   ? const Color(0xFF16A34A)
@@ -927,7 +1102,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: Text(
                             profile.academicLevelName ?? 'Sadarkaa 1ffaa',
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.bold,
                               color: AppColors.sapphireBlue,
                             ),
@@ -951,19 +1126,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Koorsiiwwan',
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.textSecondaryLight,
+                        color: AppColors.textSecondary(context),
                       ),
                     ),
                     Text(
                       '$coursesCount Enrolled',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimaryLight,
+                        color: AppColors.textPrimary(context),
                       ),
                     ),
                   ],
@@ -979,11 +1154,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'Guddina Barnootaa',
                           style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.textSecondaryLight,
+                            color: AppColors.textSecondary(context),
                           ),
                         ),
                         Text(
@@ -1027,9 +1202,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.02),
@@ -1059,14 +1234,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         size: 20,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    const Flexible(
+                    SizedBox(width: 10),
+                    Flexible(
                       child: Text(
                         'Odeeffannoo Dhuunfaa (Personal Info)',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w900,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -1135,6 +1310,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // 3. Academic Information Card
   Widget _buildAcademicInfoCard(
+    BuildContext context,
     StudentProfileModel profile,
     int coursesCount,
     int completedLessons,
@@ -1142,14 +1318,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     double overallProgress,
     int overallPercent,
     ExamProvider examProv,
+    CoursesProvider coursesProv,
+    ProfileProvider profileProv,
+    AuthProvider authProv,
   ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.02),
@@ -1169,19 +1348,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   color: AppColors.sapphireBg,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.school_rounded,
                   color: AppColors.sapphireBlue,
                   size: 20,
                 ),
               ),
-              const SizedBox(width: 10),
-              const Text(
+              SizedBox(width: 10),
+              Text(
                 'Odeeffannoo Barnootaa (Academic Record)',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w900,
-                  color: AppColors.textPrimaryLight,
+                  color: AppColors.textPrimary(context),
                 ),
               ),
             ],
@@ -1228,18 +1407,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
 
           // Progress Bar
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Sadarkaa Xumuraa Waliigalaa:',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondaryLight,
+                  color: AppColors.textSecondary(context),
                 ),
               ),
               Text(
@@ -1264,6 +1443,91 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ),
+          Builder(
+            builder: (ctx) {
+              final levels = coursesProv.academicLevels;
+              final currentIdx = levels.indexWhere(
+                (l) =>
+                    (profile.academicLevelId != null &&
+                        l.id == profile.academicLevelId) ||
+                    l.name == profile.academicLevelName,
+              );
+              final hasNextLevel =
+                  currentIdx != -1 && currentIdx + 1 < levels.length;
+              if (overallPercent < 100 || !hasNextLevel) {
+                return const SizedBox.shrink();
+              }
+              final nextLevel = levels[currentIdx + 1];
+              return Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.accent(ctx),
+                    foregroundColor: AppColors.isDark(ctx)
+                        ? const Color(0xFF060A14)
+                        : Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.upgrade_rounded, size: 20),
+                  label: Text(
+                    'Sadarkaa Itti Aanuttii Darbi (${nextLevel.name})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  onPressed: () async {
+                    final confirmed = await showDialog<bool>(
+                      context: ctx,
+                      builder: (dCtx) => AlertDialog(
+                        title: Text(nextLevel.name),
+                        content: const Text(
+                          'Sadarkaa itti aanuttii yoo ceetan, barnoota sadarkaa haaraa banuuf kaffaltii haaromsaa ni barbaachisa. Itti fufuu?',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(dCtx).pop(false),
+                            child: const Text('Lakki'),
+                          ),
+                          ElevatedButton(
+                            onPressed: () => Navigator.of(dCtx).pop(true),
+                            child: const Text('Eeyyee, Darbi'),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed != true) return;
+                    final ok = await profileProv.advanceToNextAcademicLevel(
+                      nextLevelId: nextLevel.id,
+                      nextLevelName: nextLevel.name,
+                    );
+                    if (!ok) return;
+                    authProv.applyAcademicLevelPromotion(
+                      nextLevelId: nextLevel.id,
+                      nextLevelName: nextLevel.name,
+                    );
+                    await coursesProv.loadAcademicData(
+                      academicLevelId: nextLevel.id,
+                    );
+                    if (ctx.mounted) {
+                      ScaffoldMessenger.of(ctx).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Baga gammaddan! Gara ${nextLevel.name} ceetanittu.',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -1279,9 +1543,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.02),
@@ -1307,8 +1571,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   size: 20,
                 ),
               ),
-              const SizedBox(width: 10),
-              const Expanded(
+              SizedBox(width: 10),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -1317,14 +1581,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w900,
-                        color: AppColors.textPrimaryLight,
+                        color: AppColors.textPrimary(context),
                       ),
                     ),
                     Text(
                       'Gatii Waggaa: 500 ETB / Waggaa',
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.textSecondaryLight,
+                        color: AppColors.textSecondary(context),
                       ),
                     ),
                   ],
@@ -1351,15 +1615,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
 
           Text(
             isSubscribed
                 ? 'Miseensummaan keessan waggaa tokkoof hojjachaa jira. Darsiilee hunda daangaa malee argachuu dandeessu.'
                 : 'Darsiilee hunda guutuu argachuuf kaffaltii waggaa raawwachuun mirkaneeffadhaa.',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
-              color: AppColors.textSecondaryLight,
+              color: AppColors.textSecondary(context),
               height: 1.4,
             ),
           ),
@@ -1429,23 +1693,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildInfoRow(IconData icon, String label, String value) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: AppColors.textSecondaryLight),
-        const SizedBox(width: 8),
+        Icon(icon, size: 16, color: AppColors.textSecondary(context)),
+        SizedBox(width: 8),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
-            color: AppColors.textSecondaryLight,
+            color: AppColors.textSecondary(context),
             fontWeight: FontWeight.w600,
           ),
         ),
         const Spacer(),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimaryLight,
+            color: AppColors.textPrimary(context),
           ),
         ),
       ],
@@ -1463,7 +1727,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
       ),
       child: Column(
         children: [
@@ -1477,13 +1741,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: color,
             ),
           ),
-          const SizedBox(height: 2),
+          SizedBox(height: 2),
           Text(
             label,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 9,
-              color: AppColors.textSecondaryLight,
+            style: TextStyle(
+              fontSize: 11,
+              color: AppColors.textSecondary(context),
               fontWeight: FontWeight.w600,
             ),
             maxLines: 1,
@@ -1507,13 +1771,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w900,
-              color: AppColors.textPrimaryLight,
+              color: AppColors.textPrimary(context),
             ),
           ),
         ],

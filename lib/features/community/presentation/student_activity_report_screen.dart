@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -74,9 +74,8 @@ class _StudentActivityReportScreenState
     final loc = AppLocalizations.of(context);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.scaffoldBg(context),
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
         elevation: 0,
         title: Text(
           loc.translate('myActivityTitle'),
@@ -180,24 +179,24 @@ class _StudentActivityReportScreenState
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20),
 
                   // Privacy Note
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppColors.surfaceBg(context),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppColors.border(context)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.shield_outlined, size: 20, color: Color(0xFF475569)),
-                        const SizedBox(width: 10),
+                        Icon(Icons.shield_outlined, size: 20, color: Color(0xFF475569)),
+                        SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             loc.translate('studentPrivacyNotice'),
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                            style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary(context)),
                           ),
                         ),
                       ],
@@ -237,9 +236,9 @@ class _StudentActivityReportScreenState
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

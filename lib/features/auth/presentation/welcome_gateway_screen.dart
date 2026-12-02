@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -74,7 +74,7 @@ class _WelcomeGatewayScreenState extends State<WelcomeGatewayScreen> {
     return Directionality(
       textDirection: langProv.textDirection,
       child: Scaffold(
-        backgroundColor: AppColors.backgroundLight,
+        backgroundColor: AppColors.scaffoldBg(context),
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -102,8 +102,8 @@ class _WelcomeGatewayScreenState extends State<WelcomeGatewayScreen> {
                           activeColor: AppColors.primary,
                           title: Text(
                             loc.translate('introVideoDontShowAgain'),
-                            style: const TextStyle(
-                              color: AppColors.textPrimaryLight,
+                            style: TextStyle(
+                              color: AppColors.textPrimary(context),
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -123,14 +123,14 @@ class _WelcomeGatewayScreenState extends State<WelcomeGatewayScreen> {
                             letterSpacing: 0.2,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        SizedBox(height: 6),
                         Text(
                           loc.translate('tagline'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF475569),
+                            color: AppColors.textSecondary(context),
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -254,9 +254,9 @@ class _WelcomeGatewayScreenState extends State<WelcomeGatewayScreen> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
       ),
       child: Row(
         children: languageOptions.map((option) {

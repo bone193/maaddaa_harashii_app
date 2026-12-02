@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -119,26 +119,26 @@ class _ProjectRequestDialogState extends State<ProjectRequestDialog> {
                   color: AppColors.primaryContainer,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.check_circle_rounded,
                   color: AppColors.primary,
                   size: 48,
                 ),
               ),
-              const SizedBox(height: 16),
-              const Text(
+              SizedBox(height: 16),
+              Text(
                 'Gaaffiin Keessan Ergameera!',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimaryLight,
+                  color: AppColors.textPrimary(context),
                 ),
               ),
-              const SizedBox(height: 8),
-              const Text(
+              SizedBox(height: 8),
+              Text(
                 'Gaaffiin pirojektii keessanii qopheessaa bira ga\'eera. Xiinxallamee sa\'aatii 24 keessatti teessoo keessaniin deebiin isiniif kennama.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5, color: AppColors.textSecondaryLight, height: 1.4),
+                style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context), height: 1.4),
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -380,7 +380,7 @@ class _ProjectRequestDialogState extends State<ProjectRequestDialog> {
                               ),
                               child: Text(
                                 'Filannoo (Optional)',
-                                style: TextStyle(fontSize: 9.5, color: textMuted),
+                                style: TextStyle(fontSize: 11.5, color: textMuted),
                               ),
                             ),
                           ],

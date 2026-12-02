@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -218,10 +220,12 @@ class SubscriptionService {
 
       final payload = {
         'annual_fee': settings.annualFee,
+        if (settings.quarterlyFee != null) 'quarterly_fee': settings.quarterlyFee,
         'currency': settings.currency,
         'is_configured': settings.isConfigured,
         'duration_months': settings.durationMonths,
         'subscription_start_policy': settings.subscriptionStartPolicy,
+        'updated_by': settings.updatedBy,
         'updated_at': DateTime.now().toIso8601String(),
       };
 
@@ -236,7 +240,7 @@ class SubscriptionService {
       return true;
     } catch (e) {
       debugPrint('[SubscriptionService] updateSubscriptionSettings failed: $e');
-      return false;
+      rethrow;
     }
   }
 
@@ -287,7 +291,7 @@ class SubscriptionService {
       debugPrint(
         '[SubscriptionService] fetchAllPaymentMethodsForAdmin failed: $e',
       );
-      return [];
+      rethrow;
     }
   }
 
@@ -316,7 +320,7 @@ class SubscriptionService {
         'is_active': method.isActive,
         'display_order': method.displayOrder,
       };
-      if (method.id.isEmpty || !method.id.contains('-')) {
+      if (method.id.isEmpty) {
         await client.from('payment_methods').insert(payload);
       } else {
         await client
@@ -327,13 +331,54 @@ class SubscriptionService {
       return true;
     } catch (e) {
       debugPrint('[SubscriptionService] savePaymentMethod failed: $e');
-      return false;
+      rethrow;
     }
   }
 
   // ==========================================================================
-  // 3. STUDENT PAYMENT SUBMISSION
+  // 3. STUDENT PAYMENT SUBMISSION & RECEIPT STORAGE
   // ==========================================================================
+
+  Future<String?> uploadReceiptBytes({
+    required String studentId,
+    required String fileName,
+    required Uint8List bytes,
+  }) async {
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      return null;
+    }
+    try {
+      final safeName = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      final path =
+          '$studentId/${DateTime.now().millisecondsSinceEpoch}_$safeName';
+      await client.storage.from('payment-receipts').uploadBinary(path, bytes);
+      return path;
+    } catch (e) {
+      debugPrint('[SubscriptionService] uploadReceiptBytes failed: $e');
+      return null;
+    }
+  }
+
+  Future<String?> getReceiptSignedUrl(String storagePath) async {
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      return null;
+    }
+    if (storagePath.startsWith('http://') ||
+        storagePath.startsWith('https://')) {
+      return storagePath;
+    }
+    try {
+      final url = await client.storage
+          .from('payment-receipts')
+          .createSignedUrl(storagePath, 3600);
+      return url;
+    } catch (e) {
+      debugPrint('[SubscriptionService] getReceiptSignedUrl failed: $e');
+      return null;
+    }
+  }
 
   Future<bool> submitPayment({
     required String studentId,
@@ -410,7 +455,7 @@ class SubscriptionService {
       return true;
     } catch (e) {
       debugPrint('[SubscriptionService] submitPayment failed: $e');
-      return false;
+      rethrow;
     }
   }
 
@@ -476,7 +521,7 @@ class SubscriptionService {
     try {
       dynamic query = client
           .from('payments')
-          .select('*, profiles(full_name, phone_number)');
+          .select('*, profiles!student_id(full_name, phone_number)');
 
       if (filterStatus != null) {
         query = query.eq('status', filterStatus.toDbString());
@@ -500,7 +545,7 @@ class SubscriptionService {
       return list;
     } catch (e) {
       debugPrint('[SubscriptionService] fetchAllPaymentsForAdmin failed: $e');
-      return [];
+      rethrow;
     }
   }
 

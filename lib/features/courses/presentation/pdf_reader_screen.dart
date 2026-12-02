@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 
 import '../../../core/config/supabase_config.dart';
@@ -82,16 +82,19 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     final status = _downloadService.getStatus(widget.lesson.id, 'pdf');
     if (status == DownloadStatus.downloaded) return;
 
-    await _downloadService.startDownload(
-      lessonId: widget.lesson.id,
-      resourceType: 'pdf',
-      title: widget.lesson.title,
-      authorizedByBackend: widget.lesson.isAuthorized,
-      url: _mediaUrl,
-      courseTitle: widget.courseTitle,
-      fileSize: widget.lesson.pdfFileSize,
+    final downloaded = await _downloadService.startDownload();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          downloaded
+              ? AppLocalizations.of(context).translate('downloaded')
+              : AppLocalizations.of(context)
+                    .translate('offlineDownloadUnavailable'),
+        ),
+      ),
     );
-    if (mounted) setState(() {});
+    setState(() {});
   }
 
   void _zoomIn() {
@@ -180,7 +183,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
             Text(
               'MAADDAA HARAASHII SHEEKH ADAM TUULA',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 10, color: textColor),
+              style: TextStyle(fontSize: 11, color: textColor),
             ),
             const SizedBox(height: 12),
             Text(

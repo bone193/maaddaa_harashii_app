@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:maaddaa_harashii_app/core/localization/app_localizations.dart';
 import 'package:maaddaa_harashii_app/core/localization/language_provider.dart';
+import 'package:maaddaa_harashii_app/core/config/supabase_config.dart';
 import 'package:maaddaa_harashii_app/core/models/lesson_model.dart';
 import 'package:maaddaa_harashii_app/features/auth/providers/auth_provider.dart';
 import 'package:maaddaa_harashii_app/features/courses/presentation/offline_downloads_screen.dart';
@@ -11,6 +12,7 @@ import 'package:maaddaa_harashii_app/features/courses/presentation/widgets/mini_
 import 'package:maaddaa_harashii_app/features/courses/providers/audio_player_provider.dart';
 import 'package:maaddaa_harashii_app/features/courses/providers/courses_provider.dart';
 import 'package:maaddaa_harashii_app/features/courses/services/download_service.dart';
+import 'package:maaddaa_harashii_app/features/courses/services/lesson_media_upload_rules.dart';
 import 'package:provider/provider.dart';
 
 void main() {
@@ -60,6 +62,38 @@ void main() {
 
   group('OFFLINE MEDIA & DOWNLOAD SERVICE TESTS', () {
     test(
+      'media upload rules choose exact MIME types and reject mismatches',
+      () {
+        expect(
+          LessonMediaUploadRules.contentTypeForFileName('lecture.PDF'),
+          'application/pdf',
+        );
+        expect(
+          LessonMediaUploadRules.contentTypeForFileName('recitation.mp3'),
+          'audio/mpeg',
+        );
+        expect(
+          LessonMediaUploadRules.contentTypeForFileName('lesson.mp4'),
+          'video/mp4',
+        );
+        expect(
+          LessonMediaUploadRules.fileMatchesType(
+            LessonContentType.pdf,
+            'lecture.mp3',
+          ),
+          isFalse,
+        );
+        expect(
+          LessonMediaUploadRules.fileMatchesType(
+            LessonContentType.video,
+            'lesson.MP4',
+          ),
+          isTrue,
+        );
+      },
+    );
+
+    test(
       'DownloadItem serializes and deserializes cleanly with all metadata',
       () {
         final now = DateTime.now();
@@ -91,34 +125,25 @@ void main() {
     );
 
     test(
-      'DownloadService runs download, tracks status and computes storage',
+      'DownloadService does not report simulated resources as downloaded',
       () async {
         final service = DownloadService();
         const testId = 'l_test_storage_01';
 
         expect(service.isDownloaded(testId, 'audio'), isFalse);
 
-        final ok = await service.startDownload(
-          lessonId: testId,
-          resourceType: 'audio',
-          title: 'Darsii Sagalee',
-          authorizedByBackend: true,
-          url: 'https://example.com/audio.mp3',
-          courseTitle: 'Usuul Al-Thalaatha',
-        );
+        final ok = await service.startDownload();
 
-        expect(ok, isTrue);
-        expect(service.isDownloaded(testId, 'audio'), isTrue);
-        expect(service.getStatus(testId, 'audio'), DownloadStatus.downloaded);
-        expect(service.downloadedCount, greaterThan(0));
+        expect(ok, isFalse);
+        expect(service.isDownloaded(testId, 'audio'), isFalse);
+        expect(
+          service.getStatus(testId, 'audio'),
+          DownloadStatus.notDownloaded,
+        );
+        expect(service.downloadedCount, 0);
         expect(service.formattedTotalStorageUsed, contains('MB'));
 
-        final missingSource = await service.startDownload(
-          lessonId: 'l_missing_source',
-          resourceType: 'audio',
-          title: 'Missing source',
-          authorizedByBackend: true,
-        );
+        final missingSource = await service.startDownload();
         expect(missingSource, isFalse);
         expect(service.isDownloaded('l_missing_source', 'audio'), isFalse);
 
@@ -129,6 +154,9 @@ void main() {
   });
 
   group('AUDIO PLAYER PROVIDER & PLAYBACK TESTS', () {
+    setUp(() => SupabaseConfig.setDemoDataForTesting(true));
+    tearDown(() => SupabaseConfig.setDemoDataForTesting(false));
+
     test(
       'AudioPlayerProvider loads lesson, parses duration and manages state',
       () async {
@@ -187,6 +215,9 @@ void main() {
     testWidgets(
       'MiniAudioPlayerBar renders docked player and triggers controls',
       (tester) async {
+        SupabaseConfig.setDemoDataForTesting(true);
+        addTearDown(() => SupabaseConfig.setDemoDataForTesting(false));
+
         final audioProv = AudioPlayerProvider();
         await audioProv.playLesson(
           lesson: sampleLesson,
@@ -226,6 +257,9 @@ void main() {
     testWidgets(
       'PdfReaderScreen supports navigation, zooming, and jump dialog',
       (tester) async {
+        SupabaseConfig.setDemoDataForTesting(true);
+        addTearDown(() => SupabaseConfig.setDemoDataForTesting(false));
+
         await tester.pumpWidget(
           createTestApp(
             child: PdfReaderScreen(
@@ -272,23 +306,22 @@ void main() {
       },
     );
 
-    testWidgets(
-      'PdfReaderScreen fails closed without server authorization',
-      (tester) async {
-        await tester.pumpWidget(
-          createTestApp(
-            child: PdfReaderScreen(
-              courseId: 'c_01',
-              courseTitle: 'Usuul Al-Thalaatha',
-              lesson: sampleLesson.copyWith(isAuthorized: false),
-            ),
+    testWidgets('PdfReaderScreen fails closed without server authorization', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestApp(
+          child: PdfReaderScreen(
+            courseId: 'c_01',
+            courseTitle: 'Usuul Al-Thalaatha',
+            lesson: sampleLesson.copyWith(isAuthorized: false),
           ),
-        );
-        await tester.pumpAndSettle();
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
-        expect(find.textContaining('Fuula 1 / 5'), findsNothing);
-      },
-    );
+      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+      expect(find.textContaining('Fuula 1 / 5'), findsNothing);
+    });
   });
 }

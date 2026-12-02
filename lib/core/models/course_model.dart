@@ -79,8 +79,11 @@ class CourseModel {
     return m.isEmpty ? List.generate(totalMonths, (i) => i + 1) : m;
   }
 
-  List<LessonModel> lessonsForMonth(int month) =>
-      lessons.where((l) => l.monthNumber == month).toList();
+  List<LessonModel> lessonsForMonth(int month) {
+    final list = lessons.where((l) => l.monthNumber == month).toList();
+    list.sort((a, b) => a.lessonNumber.compareTo(b.lessonNumber));
+    return list;
+  }
 
   CourseModel copyWith({
     String? id,

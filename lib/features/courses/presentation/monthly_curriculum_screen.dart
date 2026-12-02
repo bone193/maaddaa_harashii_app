@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -82,7 +82,7 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: Colors.white,
-        foregroundColor: AppColors.textPrimaryLight,
+        foregroundColor: AppColors.textPrimary(context),
         elevation: 0.5,
         titleSpacing: 0,
         title: Column(
@@ -90,19 +90,19 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
           children: [
             Text(
               liveCourse.title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimaryLight,
+                color: AppColors.textPrimary(context),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
             Text(
               'Sagantaa Barnootaa Ji\'aa (Monthly Curriculum)',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppColors.textSecondaryLight,
+                color: AppColors.textSecondary(context),
               ),
             ),
           ],
@@ -168,9 +168,9 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.03),
@@ -197,17 +197,17 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
                   size: 24,
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       course.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w900,
-                        color: AppColors.textPrimaryLight,
+                        color: AppColors.textPrimary(context),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -215,18 +215,18 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.person_pin_rounded,
                           size: 13,
                           color: AppColors.accentGold,
                         ),
-                        const SizedBox(width: 4),
+                        SizedBox(width: 4),
                         Text(
                           course.instructor,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.textSecondaryLight,
+                            color: AppColors.textSecondary(context),
                           ),
                         ),
                       ],
@@ -236,18 +236,18 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
 
           // Overall Course Progress Bar
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Sadarkaa Xumura Koorsii (Overall Progress):',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondaryLight,
+                  color: AppColors.textSecondary(context),
                 ),
               ),
               Text(
@@ -344,7 +344,7 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
                         color: isSelected
                             ? Colors.white
                             : isAvailable
-                            ? AppColors.textPrimaryLight
+                            ? AppColors.textPrimary(context)
                             : Colors.grey.shade400,
                       ),
                     ),
@@ -376,10 +376,10 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
         children: [
           Text(
             'Darsiilee Ji\'a $_selectedMonth ($lessonCount)',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
-              color: AppColors.textPrimaryLight,
+              color: AppColors.textPrimary(context),
             ),
           ),
           Container(
@@ -416,7 +416,7 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isLocked
@@ -508,23 +508,23 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
                           fontWeight: FontWeight.bold,
                           color: isLocked
                               ? Colors.grey.shade700
-                              : AppColors.textPrimaryLight,
+                              : AppColors.textPrimary(context),
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(height: 4),
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.access_time_rounded,
                             size: 13,
-                            color: AppColors.textSecondaryLight,
+                            color: AppColors.textSecondary(context),
                           ),
-                          const SizedBox(width: 4),
+                          SizedBox(width: 4),
                           Text(
                             lesson.duration,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: AppColors.textSecondaryLight,
+                              color: AppColors.textSecondary(context),
                             ),
                           ),
                         ],
@@ -611,7 +611,7 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: FontWeight.bold,
               color: color,
             ),
@@ -631,30 +631,30 @@ class _MonthlyCurriculumScreenState extends State<MonthlyCurriculumScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: AppColors.surfaceBg(context),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.calendar_month_rounded,
                 size: 48,
                 color: Color(0xFF94A3B8),
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             Text(
               'Ji\'a $_selectedMonth keessa darsiin hin jiru',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimaryLight,
+                color: AppColors.textPrimary(context),
               ),
             ),
-            const SizedBox(height: 6),
-            const Text(
+            SizedBox(height: 6),
+            Text(
               'Darsiin ji\'a kanaa yeroo barnootni ga\'u kan gad-dhiifamu ta\'a.',
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.textSecondaryLight,
+                color: AppColors.textSecondary(context),
               ),
               textAlign: TextAlign.center,
             ),

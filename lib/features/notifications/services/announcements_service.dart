@@ -125,6 +125,13 @@ class AnnouncementsService {
     return true;
   }
 
+  /// Check if student has read the announcement
+  bool isReadByStudent(String announcementId, String studentId) {
+    return _readRecords.any(
+      (r) => r.announcementId == announcementId && r.studentId == studentId,
+    );
+  }
+
   /// Check if student acknowledged
   bool isAcknowledgedByStudent(String announcementId, String studentId) {
     return _readRecords.any(
@@ -152,6 +159,19 @@ class AnnouncementsService {
         !SupabaseConfig.demoDataEnabled) {
       return false;
     }
+    final client = _client;
+    if (SupabaseConfig.isConfigured && client != null) {
+      try {
+        await client
+            .from('announcements')
+            .update({'status': 'published'})
+            .eq('id', announcementId);
+        return true;
+      } catch (e) {
+        debugPrint('❌ [AnnouncementsService] Reactivate error: $e');
+        return false;
+      }
+    }
     final idx = _demoAnnouncements.indexWhere((a) => a.id == announcementId);
     if (idx != -1) {
       _demoAnnouncements[idx] = _demoAnnouncements[idx].copyWith(
@@ -168,14 +188,28 @@ class AnnouncementsService {
     String? academicLevelId,
     String? kebeleId,
     String? villageId,
+    List<String> courseIds = const [],
   }) async {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
       if (!SupabaseConfig.demoDataEnabled) return [];
-      return _demoAnnouncements
-          .where((a) => a.status == AnnouncementStatus.published)
-          .toList();
+      // Demo fixtures may simulate audience filters for local previews. Live
+      // rows rely exclusively on database RLS and are never filtered in Dart.
+      return _demoAnnouncements.where((announcement) {
+        if (announcement.status != AnnouncementStatus.published) return false;
+        return announcement.audienceType == AnnouncementAudienceType.all ||
+            (announcement.audienceType ==
+                    AnnouncementAudienceType.academicLevel &&
+                announcement.audienceReferenceId == academicLevelId) ||
+            (announcement.audienceType == AnnouncementAudienceType.course &&
+                announcement.audienceReferenceId != null &&
+                courseIds.contains(announcement.audienceReferenceId)) ||
+            (announcement.audienceType == AnnouncementAudienceType.kebele &&
+                announcement.audienceReferenceId == kebeleId) ||
+            (announcement.audienceType == AnnouncementAudienceType.village &&
+                announcement.audienceReferenceId == villageId);
+      }).toList();
     }
 
     try {
@@ -185,27 +219,9 @@ class AnnouncementsService {
           .eq('status', 'published')
           .order('published_at', ascending: false);
 
-      final list = (response as List<dynamic>)
+      return (response as List<dynamic>)
           .map((e) => AnnouncementModel.fromJson(e as Map<String, dynamic>))
           .toList();
-
-      // Filter in Dart if audience-specific logic applies
-      return list.where((a) {
-        if (a.audienceType == AnnouncementAudienceType.all) return true;
-        if (a.audienceType == AnnouncementAudienceType.academicLevel &&
-            a.audienceReferenceId == academicLevelId) {
-          return true;
-        }
-        if (a.audienceType == AnnouncementAudienceType.kebele &&
-            a.audienceReferenceId == kebeleId) {
-          return true;
-        }
-        if (a.audienceType == AnnouncementAudienceType.village &&
-            a.audienceReferenceId == villageId) {
-          return true;
-        }
-        return false;
-      }).toList();
     } catch (e) {
       debugPrint('⚠️ [AnnouncementsService] Error fetching announcements: $e');
       return [];
@@ -244,9 +260,41 @@ class AnnouncementsService {
     AnnouncementAudienceType audienceType = AnnouncementAudienceType.all,
     String? audienceReferenceId,
     String? audienceReferenceName,
+    String? audienceGender,
+    String? audienceAcademicLevelId,
+    String? audienceAcademicYearId,
+    String? audienceKebeleId,
+    String? audienceVillageId,
+    List<String> recipientAccountStatuses = const ['active'],
     AnnouncementStatus status = AnnouncementStatus.draft,
     DateTime? scheduledAt,
+    String priority = 'normal',
+    DateTime? expiresAt,
+    String? imageUrl,
+    String? attachmentUrl,
+    String? attachmentName,
+    String? relatedCourseId,
+    String? relatedLessonId,
   }) async {
+    if (status == AnnouncementStatus.scheduled) {
+      throw ArgumentError(
+        'Announcement scheduling is not configured. Save as a draft instead.',
+      );
+    }
+
+    const allowedStatuses = {'active', 'pending', 'suspended', 'deactivated'};
+    final statuses = recipientAccountStatuses.toSet().toList();
+    if (statuses.isEmpty || !statuses.every(allowedStatuses.contains)) {
+      throw ArgumentError(
+        'Select at least one valid recipient account status.',
+      );
+    }
+    if (audienceGender != null &&
+        audienceGender != 'male' &&
+        audienceGender != 'female') {
+      throw ArgumentError('Audience gender must be male or female.');
+    }
+
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
@@ -259,11 +307,24 @@ class AnnouncementsService {
         audienceType: audienceType,
         audienceReferenceId: audienceReferenceId,
         audienceReferenceName: audienceReferenceName,
+        audienceGender: audienceGender,
+        audienceAcademicLevelId: audienceAcademicLevelId,
+        audienceAcademicYearId: audienceAcademicYearId,
+        audienceKebeleId: audienceKebeleId,
+        audienceVillageId: audienceVillageId,
+        recipientAccountStatuses: statuses,
         status: status,
         scheduledAt: scheduledAt,
         publishedAt: status == AnnouncementStatus.published
             ? DateTime.now()
             : null,
+        expiresAt: expiresAt,
+        priority: priority,
+        imageUrl: imageUrl,
+        attachmentUrl: attachmentUrl,
+        attachmentName: attachmentName,
+        relatedCourseId: relatedCourseId,
+        relatedLessonId: relatedLessonId,
         createdAt: DateTime.now(),
       );
       _demoAnnouncements.insert(0, model);
@@ -277,10 +338,18 @@ class AnnouncementsService {
         'created_by': adminUserId,
         'audience_type': audienceType.value,
         'audience_reference_id': audienceReferenceId,
-        'status': status.value,
+        'audience_gender': audienceGender,
+        'audience_academic_level_id': audienceAcademicLevelId,
+        'audience_academic_year_id': audienceAcademicYearId,
+        'audience_kebele_id': audienceKebeleId,
+        'audience_village_id': audienceVillageId,
+        'recipient_account_statuses': statuses,
+        // Publish through the server RPC after saving a protected draft. If
+        // authorization/broadcasting fails, the announcement remains a draft.
+        'status': status == AnnouncementStatus.published
+            ? AnnouncementStatus.draft.value
+            : status.value,
         if (scheduledAt != null) 'scheduled_at': scheduledAt.toIso8601String(),
-        if (status == AnnouncementStatus.published)
-          'published_at': DateTime.now().toIso8601String(),
       };
 
       final response = await client
@@ -291,9 +360,14 @@ class AnnouncementsService {
 
       final created = AnnouncementModel.fromJson(response);
 
-      // If published immediately, broadcast notifications to target audience
+      // The RPC is the only path that sends notifications and publishes.
       if (status == AnnouncementStatus.published) {
-        await broadcastAnnouncement(created.id);
+        final broadcasted = await broadcastAnnouncement(created.id);
+        if (!broadcasted) return created;
+        return created.copyWith(
+          status: AnnouncementStatus.published,
+          publishedAt: DateTime.now(),
+        );
       }
 
       return created;
@@ -330,6 +404,113 @@ class AnnouncementsService {
       debugPrint('❌ [AnnouncementsService] Broadcast error: $e');
       // Publication must remain server-authoritative; do not bypass the RPC
       // with a direct client update after an authorization failure.
+      return false;
+    }
+  }
+
+  /// Admin only: Update an existing announcement
+  Future<AnnouncementModel?> updateAnnouncement({
+    required String announcementId,
+    required String title,
+    required String message,
+    AnnouncementAudienceType audienceType = AnnouncementAudienceType.all,
+    String? audienceReferenceId,
+    String? audienceReferenceName,
+    String? audienceGender,
+    String? audienceAcademicLevelId,
+    String? audienceAcademicYearId,
+    String? audienceKebeleId,
+    String? audienceVillageId,
+    List<String> recipientAccountStatuses = const ['active'],
+  }) async {
+    if (title.trim().isEmpty || message.trim().isEmpty) {
+      throw ArgumentError('Title and message are required.');
+    }
+    const allowedStatuses = {'active', 'pending', 'suspended', 'deactivated'};
+    final statuses = recipientAccountStatuses.toSet().toList();
+    if (statuses.isEmpty || !statuses.every(allowedStatuses.contains)) {
+      throw ArgumentError(
+        'Select at least one valid recipient account status.',
+      );
+    }
+    if (audienceGender != null &&
+        audienceGender != 'male' &&
+        audienceGender != 'female') {
+      throw ArgumentError('Audience gender must be male or female.');
+    }
+
+    final client = _client;
+
+    if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return null;
+      final idx = _demoAnnouncements.indexWhere((a) => a.id == announcementId);
+      if (idx == -1) return null;
+      final updated = _demoAnnouncements[idx].copyWith(
+        title: title.trim(),
+        message: message.trim(),
+        audienceType: audienceType,
+        audienceReferenceId: audienceReferenceId,
+        audienceReferenceName: audienceReferenceName,
+        audienceGender: audienceGender,
+        audienceAcademicLevelId: audienceAcademicLevelId,
+        audienceAcademicYearId: audienceAcademicYearId,
+        audienceKebeleId: audienceKebeleId,
+        audienceVillageId: audienceVillageId,
+        recipientAccountStatuses: statuses,
+      );
+      _demoAnnouncements[idx] = updated;
+      return updated;
+    }
+
+    try {
+      final data = {
+        'title': title.trim(),
+        'message': message.trim(),
+        'audience_type': audienceType.value,
+        'audience_reference_id': audienceReferenceId,
+        'audience_reference_name': audienceReferenceName,
+        'audience_gender': audienceGender,
+        'audience_academic_level_id': audienceAcademicLevelId,
+        'audience_academic_year_id': audienceAcademicYearId,
+        'audience_kebele_id': audienceKebeleId,
+        'audience_village_id': audienceVillageId,
+        'recipient_account_statuses': statuses,
+      };
+      final response = await client
+          .from('announcements')
+          .update(data)
+          .eq('id', announcementId)
+          .select()
+          .single();
+      return AnnouncementModel.fromJson(response);
+    } catch (e) {
+      debugPrint('❌ [AnnouncementsService] Update error: $e');
+      return null;
+    }
+  }
+
+  /// Admin only: Unpublish a published announcement back to draft
+  Future<bool> unpublishAnnouncement(String announcementId) async {
+    final client = _client;
+
+    if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
+      final idx = _demoAnnouncements.indexWhere((a) => a.id == announcementId);
+      if (idx == -1) return false;
+      _demoAnnouncements[idx] = _demoAnnouncements[idx].copyWith(
+        status: AnnouncementStatus.draft,
+      );
+      return true;
+    }
+
+    try {
+      await client
+          .from('announcements')
+          .update({'status': 'draft'})
+          .eq('id', announcementId);
+      return true;
+    } catch (e) {
+      debugPrint('❌ [AnnouncementsService] Unpublish error: $e');
       return false;
     }
   }

@@ -66,6 +66,31 @@ class LocationService {
         : [];
   }
 
+  /// Fetches all active villages for administrative audience selection.
+  Future<List<VillageModel>> getAllActiveVillages() async {
+    final client = _client;
+    if (SupabaseConfig.isConfigured && client != null) {
+      try {
+        final response = await client
+            .from('villages')
+            .select()
+            .eq('is_active', true)
+            .order('name');
+        return (response as List<dynamic>)
+            .map((e) => VillageModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+      } catch (e) {
+        debugPrint(
+          '⚠️ [LocationService] Failed to load active villages: $e',
+        );
+        rethrow;
+      }
+    }
+    return SupabaseConfig.demoDataEnabled
+        ? _fallbackVillages.where((village) => village.isActive).toList()
+        : [];
+  }
+
   /// Fetches only administrator-activated Academic Levels.
   Future<List<AcademicLevelModel>> getActiveAcademicLevels() async {
     final client = _client;

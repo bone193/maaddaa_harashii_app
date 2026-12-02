@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -131,7 +131,7 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
                       childAspectRatio: 1.1,
                       children: [
                         _statCard(
-                          'Total',
+                          loc.translate('qaTotalQuestions'),
                           stats['total'] ?? 0,
                           Icons.quiz,
                           AppColors.primaryGreen,
@@ -465,7 +465,7 @@ class _QaAdminDashboardScreenState extends State<QaAdminDashboardScreen> {
           const SizedBox(height: 2),
           Text(
             label,
-            style: TextStyle(color: mutedColor, fontSize: 10),
+            style: TextStyle(color: mutedColor, fontSize: 11),
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,

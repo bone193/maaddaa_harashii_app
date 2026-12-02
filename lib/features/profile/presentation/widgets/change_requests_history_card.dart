@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/models/profile_change_request_model.dart';
 
@@ -18,9 +18,9 @@ class ChangeRequestsHistoryCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.02),
@@ -35,30 +35,36 @@ class ChangeRequestsHistoryCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.amberBg,
-                      borderRadius: BorderRadius.circular(8),
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.amberBg,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.history_edu_rounded,
+                        color: AppColors.amberGold,
+                        size: 20,
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.history_edu_rounded,
-                      color: AppColors.amberGold,
-                      size: 20,
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        'Iyyannoowwan Jijjiirraa (Change Requests)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.textPrimary(context),
+                        ),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  const Text(
-                    'Iyyannoowwan Jijjiirraa (Change Requests)',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.textPrimaryLight,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               TextButton.icon(
                 style: TextButton.styleFrom(
@@ -67,27 +73,27 @@ class ChangeRequestsHistoryCard extends StatelessWidget {
                 ),
                 onPressed: onRequestNew,
                 icon: const Icon(Icons.add_rounded, size: 16),
-                label: const Text('Haaraa', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                label: Text('Haaraa', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
 
           if (requests.isEmpty)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: AppColors.surfaceBg(context),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.info_outline_rounded, size: 16, color: AppColors.textSecondaryLight),
+                  Icon(Icons.info_outline_rounded, size: 16, color: AppColors.textSecondary(context)),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Iyyannoon jijjiirraa dhiyaate hin jiru. Ganda ykn Mandhee jijjiiruuf "Haaraa" tuqaa.',
-                      style: TextStyle(fontSize: 11, color: AppColors.textSecondaryLight),
+                      style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                     ),
                   ),
                 ],
@@ -127,7 +133,7 @@ class ChangeRequestsHistoryCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border(context)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,10 +145,10 @@ class ChangeRequestsHistoryCard extends StatelessWidget {
                           req.requestType == ChangeRequestType.kebeleVillage
                               ? 'Ganda & Mandhee'
                               : 'Odeeffannoo Dhuunfaa',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimaryLight,
+                            color: AppColors.textPrimary(context),
                           ),
                         ),
                         Container(
@@ -159,7 +165,7 @@ class ChangeRequestsHistoryCard extends StatelessWidget {
                               Text(
                                 statusLabel,
                                 style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                   color: statusFg,
                                 ),
@@ -169,21 +175,21 @@ class ChangeRequestsHistoryCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4),
                     if (req.requestType == ChangeRequestType.kebeleVillage)
                       Text(
                         '${req.oldKebeleName ?? "Duraanii"} -> ${req.newKebeleName ?? "Haaraa"} (${req.newVillageName ?? ""})',
-                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondaryLight),
+                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                       )
                     else if (req.requestedValue != null)
                       Text(
                         'Jijjiirraa: ${req.requestedValue}',
-                        style: const TextStyle(fontSize: 11, color: AppColors.textSecondaryLight),
+                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                       ),
-                    const SizedBox(height: 3),
+                    SizedBox(height: 3),
                     Text(
                       'Sababa: "${req.reason}"',
-                      style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: AppColors.textSecondaryLight),
+                      style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: AppColors.textSecondary(context)),
                     ),
                   ],
                 ),

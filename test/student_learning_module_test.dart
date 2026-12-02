@@ -13,6 +13,7 @@ import 'package:maaddaa_harashii_app/features/courses/services/academic_service.
 import 'package:maaddaa_harashii_app/features/courses/services/download_service.dart';
 import 'package:maaddaa_harashii_app/features/courses/services/learning_service.dart';
 import 'package:provider/provider.dart';
+
 import 'test_bootstrap.dart';
 
 void main() {
@@ -155,59 +156,22 @@ void main() {
     });
 
     test(
-      'DownloadService handles multi-resource downloads and status reporting',
+      'DownloadService refuses offline downloads until entitlement exists',
       () async {
         final downloadService = DownloadService();
-        const lessonId = 'l_download_test';
-
-        expect(
-          downloadService.getStatus(lessonId, 'audio'),
-          DownloadStatus.notDownloaded,
-        );
-
-        final downloadFuture = downloadService.startDownload(
-          lessonId: lessonId,
-          resourceType: 'audio',
-          title: 'Sagalee Darsii',
-          authorizedByBackend: true,
-          url: 'https://example.com/audio.mp3',
-        );
-
-        expect(
-          downloadService.getStatus(lessonId, 'audio'),
-          DownloadStatus.downloading,
-        );
-
-        final success = await downloadFuture;
-        expect(success, isTrue);
-        expect(
-          downloadService.getStatus(lessonId, 'audio'),
-          DownloadStatus.downloaded,
-        );
-        expect(downloadService.isDownloaded(lessonId, 'audio'), isTrue);
-      },
-    );
-
-    test(
-      'DownloadService rejects resources without backend authorization',
-      () async {
-        final downloadService = DownloadService();
-        const lessonId = 'l_unauthorized_download_test';
-
-        final success = await downloadService.startDownload(
-          lessonId: lessonId,
-          resourceType: 'video',
-          title: 'Protected video',
-          authorizedByBackend: false,
-        );
-
+        final success = await downloadService.startDownload();
         expect(success, isFalse);
-        expect(
-          downloadService.getStatus(lessonId, 'video'),
-          DownloadStatus.notDownloaded,
-        );
+        expect(downloadService.downloadedCount, 0);
       },
     );
+
+    test('DownloadService never treats a client authorization flag as offline entitlement', () async {
+      final downloadService = DownloadService();
+      final success = await downloadService.startDownload();
+
+      expect(success, isFalse);
+      expect(downloadService.downloadedCount, 0);
+    });
 
     test('Redacting lesson content clears its authorization marker', () {
       final lesson = LessonModel(

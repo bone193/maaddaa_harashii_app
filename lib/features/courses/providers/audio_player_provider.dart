@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../core/config/supabase_config.dart';
 import '../../../core/models/lesson_model.dart';
 import '../services/download_service.dart';
@@ -30,32 +32,38 @@ class AudioPlayerProvider with ChangeNotifier {
 
   final LearningService _learningService = LearningService();
   final DownloadService _downloadService = DownloadService();
-  final AudioPlayer _player = AudioPlayer();
-  late final StreamSubscription<Duration> _positionSubscription =
-      _player.positionStream.listen((position) {
-        if (_usingFixturePlayback || _disposed) return;
-        _currentSeconds = position.inMilliseconds / 1000.0;
-        notifyListeners();
-      });
-  late final StreamSubscription<Duration?> _durationSubscription =
-      _player.durationStream.listen((duration) {
-        if (_usingFixturePlayback || _disposed || duration == null) return;
-        _totalSeconds = duration.inMilliseconds / 1000.0;
-        notifyListeners();
-      });
-  late final StreamSubscription<PlayerState> _playerStateSubscription =
-      _player.playerStateStream.listen((state) {
-        if (_usingFixturePlayback || _disposed) return;
-        _isPlaying = state.playing;
-        if (state.processingState == ProcessingState.completed) {
-          _isPlaying = false;
-          _persistCurrentPosition(
-            studentId: 'guest',
-            isFinished: true,
-          );
-        }
-        notifyListeners();
-      });
+  AudioPlayer? _player;
+  StreamSubscription<Duration>? _positionSubscription;
+  StreamSubscription<Duration?>? _durationSubscription;
+  StreamSubscription<PlayerState>? _playerStateSubscription;
+
+  AudioPlayer _ensurePlayer() {
+    final existing = _player;
+    if (existing != null) return existing;
+
+    final player = AudioPlayer();
+    _player = player;
+    _positionSubscription = player.positionStream.listen((position) {
+      if (_usingFixturePlayback || _disposed) return;
+      _currentSeconds = position.inMilliseconds / 1000.0;
+      notifyListeners();
+    });
+    _durationSubscription = player.durationStream.listen((duration) {
+      if (_usingFixturePlayback || _disposed || duration == null) return;
+      _totalSeconds = duration.inMilliseconds / 1000.0;
+      notifyListeners();
+    });
+    _playerStateSubscription = player.playerStateStream.listen((state) {
+      if (_usingFixturePlayback || _disposed) return;
+      _isPlaying = state.playing;
+      if (state.processingState == ProcessingState.completed) {
+        _isPlaying = false;
+        _persistCurrentPosition(studentId: 'guest', isFinished: true);
+      }
+      notifyListeners();
+    });
+    return player;
+  }
 
   bool _usingFixturePlayback = false;
   bool _disposed = false;
@@ -73,8 +81,9 @@ class AudioPlayerProvider with ChangeNotifier {
   int? get sleepTimerMinutes => _sleepTimerMinutes;
   int? get sleepTimerRemainingSeconds => _sleepTimerRemainingSeconds;
 
-  double get progressPercent =>
-      _totalSeconds > 0 ? (_currentSeconds / _totalSeconds).clamp(0.0, 1.0) : 0.0;
+  double get progressPercent => _totalSeconds > 0
+      ? (_currentSeconds / _totalSeconds).clamp(0.0, 1.0)
+      : 0.0;
 
   bool get isOffline =>
       _currentLesson != null &&
@@ -138,7 +147,10 @@ class AudioPlayerProvider with ChangeNotifier {
     );
 
     if (progress != null && progress.lastPositionSeconds > 0) {
-      _currentSeconds = progress.lastPositionSeconds.toDouble().clamp(0.0, _totalSeconds);
+      _currentSeconds = progress.lastPositionSeconds.toDouble().clamp(
+        0.0,
+        _totalSeconds,
+      );
     } else {
       // Check SharedPreferences fallback
       final prefs = await SharedPreferences.getInstance();
@@ -161,11 +173,14 @@ class AudioPlayerProvider with ChangeNotifier {
     }
 
     try {
-      await _player.setUrl(source);
+      final player = _ensurePlayer();
+      await player.setUrl(source);
       if (_currentSeconds > 0) {
-        await _player.seek(Duration(milliseconds: (_currentSeconds * 1000).round()));
+        await player.seek(
+          Duration(milliseconds: (_currentSeconds * 1000).round()),
+        );
       }
-      await _player.play();
+      await player.play();
     } catch (e) {
       _isPlaying = false;
       debugPrint('Audio media could not be loaded (${e.runtimeType}).');
@@ -176,7 +191,8 @@ class AudioPlayerProvider with ChangeNotifier {
   void resume([String? studentId]) {
     if (_currentLesson == null) return;
     if (!_usingFixturePlayback) {
-      unawaited(_player.play());
+      final player = _ensurePlayer();
+      unawaited(player.play());
       _isPlaying = true;
       notifyListeners();
       return;
@@ -188,7 +204,8 @@ class AudioPlayerProvider with ChangeNotifier {
 
   void pause([String? studentId]) {
     if (!_usingFixturePlayback) {
-      unawaited(_player.pause());
+      final player = _player;
+      if (player != null) unawaited(player.pause());
       _isPlaying = false;
       _persistCurrentPosition(studentId: studentId ?? 'guest');
       notifyListeners();
@@ -211,9 +228,12 @@ class AudioPlayerProvider with ChangeNotifier {
   void seekTo(double value, [String? studentId]) {
     _currentSeconds = value.clamp(0.0, _totalSeconds);
     if (!_usingFixturePlayback) {
-      unawaited(
-        _player.seek(Duration(milliseconds: (_currentSeconds * 1000).round())),
-      );
+      final player = _player;
+      if (player != null) {
+        unawaited(
+          player.seek(Duration(milliseconds: (_currentSeconds * 1000).round())),
+        );
+      }
     }
     notifyListeners();
     _persistCurrentPosition(studentId: studentId ?? 'guest');
@@ -230,7 +250,8 @@ class AudioPlayerProvider with ChangeNotifier {
   void setPlaybackSpeed(double speed) {
     _playbackSpeed = speed;
     if (!_usingFixturePlayback) {
-      unawaited(_player.setSpeed(speed));
+      final player = _player;
+      if (player != null) unawaited(player.setSpeed(speed));
     } else if (_isPlaying) {
       _startTimer('guest');
     }
@@ -244,7 +265,8 @@ class AudioPlayerProvider with ChangeNotifier {
     notifyListeners();
 
     _sleepTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_sleepTimerRemainingSeconds != null && _sleepTimerRemainingSeconds! > 0) {
+      if (_sleepTimerRemainingSeconds != null &&
+          _sleepTimerRemainingSeconds! > 0) {
         _sleepTimerRemainingSeconds = _sleepTimerRemainingSeconds! - 1;
         notifyListeners();
       } else {
@@ -302,7 +324,10 @@ class AudioPlayerProvider with ChangeNotifier {
       );
 
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('last_pos_${_currentLesson!.id}', _currentSeconds.toInt());
+      await prefs.setInt(
+        'last_pos_${_currentLesson!.id}',
+        _currentSeconds.toInt(),
+      );
 
       if (isFinished) {
         await _learningService.markLessonCompleted(
@@ -320,10 +345,20 @@ class AudioPlayerProvider with ChangeNotifier {
     _disposed = true;
     _playbackTimer?.cancel();
     _sleepTimer?.cancel();
-    unawaited(_positionSubscription.cancel());
-    unawaited(_durationSubscription.cancel());
-    unawaited(_playerStateSubscription.cancel());
-    unawaited(_player.dispose());
+    final positionSubscription = _positionSubscription;
+    final durationSubscription = _durationSubscription;
+    final playerStateSubscription = _playerStateSubscription;
+    final player = _player;
+    if (positionSubscription != null) {
+      unawaited(positionSubscription.cancel());
+    }
+    if (durationSubscription != null) {
+      unawaited(durationSubscription.cancel());
+    }
+    if (playerStateSubscription != null) {
+      unawaited(playerStateSubscription.cancel());
+    }
+    if (player != null) unawaited(player.dispose());
     super.dispose();
   }
 }

@@ -16,6 +16,8 @@ import 'package:maaddaa_harashii_app/features/community/services/analytics_servi
 import 'package:maaddaa_harashii_app/features/community/services/audit_log_service.dart';
 import 'package:maaddaa_harashii_app/features/community/services/community_service.dart';
 import 'package:maaddaa_harashii_app/features/community/services/staff_permission_service.dart';
+import 'package:maaddaa_harashii_app/features/notifications/presentation/widgets/notification_bell_icon.dart';
+import 'package:maaddaa_harashii_app/features/notifications/providers/notifications_provider.dart';
 import 'package:maaddaa_harashii_app/features/notifications/services/announcements_service.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,6 +30,7 @@ Widget _createTestWidget(Widget child, {Locale locale = const Locale('om')}) {
       ChangeNotifierProvider(create: (_) => AuthProvider()),
       ChangeNotifierProvider(create: (_) => CommunityProvider()),
       ChangeNotifierProvider(create: (_) => AdminManagementProvider()),
+      ChangeNotifierProvider(create: (_) => NotificationsProvider()),
     ],
     child: MaterialApp(
       locale: locale,
@@ -240,6 +243,7 @@ void main() {
       expect(find.text('Heeyyama'), findsOneWidget);
       expect(find.text('Qulqullina'), findsOneWidget);
       expect(find.text('Audit Log'), findsOneWidget);
+      expect(find.byType(NotificationBellIcon), findsOneWidget);
     });
 
     testWidgets('Arabic RTL layout works properly for Unified Dashboard', (tester) async {

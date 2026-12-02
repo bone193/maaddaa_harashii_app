@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/preset_avatars.dart';
@@ -102,8 +102,8 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
     return Padding(
       padding: EdgeInsets.only(bottom: mediaQuery.viewInsets.bottom),
       child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.cardBg(context),
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -144,14 +144,14 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                             size: 22,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        const Flexible(
+                        SizedBox(width: 12),
+                        Flexible(
                           child: Text(
                             'Profaayilii Haaromsi',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w900,
-                              color: AppColors.textPrimaryLight,
+                              color: AppColors.textPrimary(context),
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -234,7 +234,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                     ),
                     onPressed: _isUploadingPhoto ? null : _simulatePhotoUpload,
                     icon: const Icon(Icons.photo_camera_rounded, size: 16),
-                    label: const Text(
+                    label: Text(
                       'Suuraa Fe\'i (Upload)',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                     ),
@@ -252,15 +252,15 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                   ],
                 ],
               ),
-              const SizedBox(height: 18),
+              SizedBox(height: 18),
 
               // 2. Preset Avatars Grid
-              const Text(
+              Text(
                 'Filannoo 2: Mallattoo Barataa Filadhu (Preset Avatars)',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimaryLight,
+                  color: AppColors.textPrimary(context),
                 ),
               ),
               const SizedBox(height: 10),

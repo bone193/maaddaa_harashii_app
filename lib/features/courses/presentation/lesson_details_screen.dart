@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -207,7 +207,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
     }
   }
 
-  void _handleDownload(String resourceType, String title, String? url) async {
+  void _handleDownload(String resourceType) async {
     if (!await _requireAuthenticated()) return;
     final status = _downloadService.getStatus(_currentLesson.id, resourceType);
     if (status == DownloadStatus.downloaded) {
@@ -221,22 +221,20 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
       return;
     }
 
+    final downloaded = await _downloadService.startDownload();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$title buusuun jalqabameera...'),
-        duration: const Duration(seconds: 1),
+        content: Text(
+          downloaded
+              ? AppLocalizations.of(context).translate('downloaded')
+              : AppLocalizations.of(context)
+                    .translate('offlineDownloadUnavailable'),
+        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
-
-    await _downloadService.startDownload(
-      lessonId: _currentLesson.id,
-      resourceType: resourceType,
-      title: _currentLesson.title,
-      authorizedByBackend: _currentLesson.isAuthorized,
-      url: url,
-    );
-    if (mounted) setState(() {});
+    setState(() {});
   }
 
   @override
@@ -261,30 +259,34 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.scaffoldBg(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.textPrimaryLight,
-        elevation: 0.5,
+        backgroundColor: AppColors.cardBg(context),
+        foregroundColor: AppColors.textPrimary(context),
+        elevation: 0,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: AppColors.border(context)),
+        ),
         titleSpacing: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               widget.courseTitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimaryLight,
+                color: AppColors.textPrimary(context),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
             Text(
               '${loc.translate('monthTab')} ${_currentLesson.monthNumber} • ${loc.translate('lessons')} ${_currentLesson.lessonNumber}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppColors.textSecondaryLight,
+                color: AppColors.textSecondary(context),
               ),
             ),
           ],
@@ -299,11 +301,11 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                 children: [
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 18,
-                      ),
-                      child: Column(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 680),
+                          child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Educational Content Availability Notice (Section 3)
@@ -332,28 +334,28 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                           // Available Learning Materials Section
                           Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.folder_special_rounded,
                                 color: AppColors.primary,
                                 size: 20,
                               ),
-                              const SizedBox(width: 8),
+                              SizedBox(width: 8),
                               Text(
                                 loc.translate('monthlyMaterials'),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w900,
-                                  color: AppColors.textPrimaryLight,
+                                  color: AppColors.textPrimary(context),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
-                          const Text(
+                          SizedBox(height: 6),
+                          Text(
                             'Bifa barachuuf siif mijate filadhu (Dubbisi, Dhaggeeffadhu, ykn Daawwadhu):',
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondaryLight,
+                              color: AppColors.textSecondary(context),
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -380,6 +382,8 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                           _buildMyNotesSection(),
                           const SizedBox(height: 30),
                         ],
+                      ),
+                      ),
                       ),
                     ),
                   ),
@@ -427,9 +431,9 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.04),
@@ -489,9 +493,9 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                       size: 14,
                       color: isCompleted
                           ? const Color(0xFF16A34A)
-                          : AppColors.textSecondaryLight,
+                          : AppColors.textSecondary(context),
                     ),
-                    const SizedBox(width: 4),
+                    SizedBox(width: 4),
                     Text(
                       isCompleted ? 'Xumurameera' : 'Hin Xumuramne',
                       style: TextStyle(
@@ -499,7 +503,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                         fontWeight: FontWeight.bold,
                         color: isCompleted
                             ? const Color(0xFF16A34A)
-                            : AppColors.textSecondaryLight,
+                            : AppColors.textSecondary(context),
                       ),
                     ),
                   ],
@@ -507,45 +511,45 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Text(
             _currentLesson.title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w900,
-              color: AppColors.textPrimaryLight,
+              color: AppColors.textPrimary(context),
               height: 1.3,
             ),
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.person_pin_rounded,
                 size: 16,
                 color: AppColors.accentGold,
               ),
-              const SizedBox(width: 6),
+              SizedBox(width: 6),
               Text(
                 widget.instructor,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondaryLight,
+                  color: AppColors.textSecondary(context),
                 ),
               ),
-              const SizedBox(width: 14),
-              const Icon(
+              SizedBox(width: 14),
+              Icon(
                 Icons.access_time_rounded,
                 size: 15,
-                color: AppColors.textSecondaryLight,
+                color: AppColors.textSecondary(context),
               ),
-              const SizedBox(width: 4),
+              SizedBox(width: 4),
               Text(
                 _currentLesson.duration,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.textSecondaryLight,
+                  color: AppColors.textSecondary(context),
                 ),
               ),
             ],
@@ -554,10 +558,10 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
             const Divider(height: 20, color: Color(0xFFF1F5F9)),
             Text(
               _currentLesson.description,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 height: 1.5,
-                color: AppColors.textSecondaryLight,
+                color: AppColors.textSecondary(context),
               ),
             ),
           ],
@@ -590,7 +594,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
       },
       openButtonLabel: 'Dubbisi',
       downloadStatus: status,
-      onDownload: () => _handleDownload('text', 'Barreeffama', null),
+      onDownload: () => _handleDownload('text'),
     );
   }
 
@@ -622,8 +626,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
       },
       openButtonLabel: 'Ilaali (PDF)',
       downloadStatus: status,
-      onDownload: () =>
-          _handleDownload('pdf', 'Kitaaba PDF', _currentLesson.pdfUrl),
+      onDownload: () => _handleDownload('pdf'),
     );
   }
 
@@ -656,8 +659,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
       },
       openButtonLabel: 'Dhaggeeffadhu',
       downloadStatus: status,
-      onDownload: () =>
-          _handleDownload('audio', 'Sagalee', _currentLesson.audioUrl),
+      onDownload: () => _handleDownload('audio'),
     );
   }
 
@@ -690,8 +692,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
       },
       openButtonLabel: 'Daawwadhu',
       downloadStatus: status,
-      onDownload: () =>
-          _handleDownload('video', 'Viidiyoo', _currentLesson.videoUrl),
+      onDownload: () => _handleDownload('video'),
     );
   }
 
@@ -712,7 +713,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: borderColor, width: 1.2),
         boxShadow: [
@@ -735,7 +736,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
             ),
             child: Icon(icon, color: iconColor, size: 26),
           ),
-          const SizedBox(width: 14),
+          SizedBox(width: 14),
 
           // Details
           Expanded(
@@ -744,38 +745,38 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimaryLight,
+                    color: AppColors.textPrimary(context),
                   ),
                 ),
-                const SizedBox(height: 3),
+                SizedBox(height: 3),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textSecondaryLight,
+                    color: AppColors.textSecondary(context),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 7,
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    color: AppColors.surfaceBg(context),
                     borderRadius: BorderRadius.circular(5),
                   ),
                   child: Text(
                     metadataBadge,
-                    style: const TextStyle(
-                      fontSize: 10,
+                    style: TextStyle(
+                      fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondaryLight,
+                      color: AppColors.textSecondary(context),
                     ),
                   ),
                 ),
@@ -831,9 +832,9 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                         size: 14,
                         color: downloadStatus == DownloadStatus.downloaded
                             ? AppColors.primary
-                            : AppColors.textSecondaryLight,
+                            : AppColors.textSecondary(context),
                       ),
-                      const SizedBox(width: 4),
+                      SizedBox(width: 4),
                       Text(
                         downloadStatus == DownloadStatus.downloaded
                             ? 'Buufameera'
@@ -841,11 +842,11 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                             ? 'Buusaa...'
                             : 'Buusi',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: downloadStatus == DownloadStatus.downloaded
                               ? AppColors.primary
-                              : AppColors.textSecondaryLight,
+                              : AppColors.textSecondary(context),
                         ),
                       ),
                     ],
@@ -890,11 +891,11 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                   : Icons.radio_button_unchecked_rounded,
               color: isCompleted
                   ? AppColors.primary
-                  : AppColors.textSecondaryLight,
+                  : AppColors.textSecondary(context),
               size: 26,
             ),
           ),
-          const SizedBox(width: 14),
+          SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -903,20 +904,20 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                   isCompleted
                       ? 'Barumsa Kana Xumurtaniittu!'
                       : 'Barumsa kana xumurtanii jirtuu?',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimaryLight,
+                    color: AppColors.textPrimary(context),
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2),
                 Text(
                   isCompleted
                       ? 'Sadarkaan koorsii keessanii haaromeera.'
                       : 'Qabiyyee hunda erga xumurtanii booda tuqaa.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textSecondaryLight,
+                    color: AppColors.textSecondary(context),
                   ),
                 ),
               ],
@@ -928,7 +929,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                   ? const Color(0xFFE2E8F0)
                   : AppColors.primary,
               foregroundColor: isCompleted
-                  ? AppColors.textPrimaryLight
+                  ? AppColors.textPrimary(context)
                   : Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -971,8 +972,8 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
               size: 24,
             ),
           ),
-          const SizedBox(width: 14),
-          const Expanded(
+          SizedBox(width: 14),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -981,7 +982,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimaryLight,
+                    color: AppColors.textPrimary(context),
                   ),
                 ),
                 SizedBox(height: 2),
@@ -989,7 +990,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                   'Barsiisaa Sheekh Dawid Mohammed Shuneef kallattiin ergaa.',
                   style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textSecondaryLight,
+                    color: AppColors.textSecondary(context),
                   ),
                 ),
               ],
@@ -1030,33 +1031,33 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.edit_note_rounded,
                 color: AppColors.accentGold,
                 size: 22,
               ),
-              const SizedBox(width: 8),
-              const Text(
+              SizedBox(width: 8),
+              Text(
                 'Yaadannoo Koo (My Private Notes)',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimaryLight,
+                  color: AppColors.textPrimary(context),
                 ),
               ),
               const Spacer(),
               if (_lastSavedNoteText != null &&
                   _lastSavedNoteText == _noteController.text.trim())
-                const Text(
+                Text(
                   'Olkaa\'ameera ✓',
                   style: TextStyle(
                     fontSize: 11,
@@ -1066,12 +1067,12 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
-          const Text(
+          SizedBox(height: 8),
+          Text(
             'Qabxiiwwan darsii kanarraa hubattan asitti galmeessaa (isinii qofatu arga):',
-            style: TextStyle(fontSize: 11, color: AppColors.textSecondaryLight),
+            style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           TextField(
             controller: _noteController,
             maxLines: 4,
@@ -1082,7 +1083,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
               fillColor: const Color(0xFFF8FAFC),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                borderSide: BorderSide(color: AppColors.border(context)),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -1130,9 +1131,9 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
   ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+      decoration: BoxDecoration(
+        color: AppColors.cardBg(context),
+        border: Border(top: BorderSide(color: AppColors.border(context))),
       ),
       child: Row(
         children: [
@@ -1148,34 +1149,34 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppColors.surfaceBg(context),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.arrow_back_ios_rounded,
                             size: 14,
-                            color: AppColors.textPrimaryLight,
+                            color: AppColors.textPrimary(context),
                           ),
-                          const SizedBox(width: 6),
+                          SizedBox(width: 6),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   'Duraa',
                                   style: TextStyle(
-                                    fontSize: 10,
-                                    color: AppColors.textSecondaryLight,
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary(context),
                                   ),
                                 ),
                                 Text(
                                   prevLesson.title,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.textPrimaryLight,
+                                    color: AppColors.textPrimary(context),
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -1215,7 +1216,7 @@ class _LessonDetailsScreenState extends State<LessonDetailsScreen> {
                                 const Text(
                                   'Itti Aanu',
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 11,
                                     color: AppColors.primary,
                                   ),
                                 ),

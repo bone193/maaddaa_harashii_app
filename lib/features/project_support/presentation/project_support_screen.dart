@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -29,8 +29,8 @@ class _ProjectSupportScreenState extends State<ProjectSupportScreen> {
   bool get _isDark => false;
   Color get _scaffoldBg => AppColors.backgroundLight;
   Color get _cardBg => AppColors.cardLight;
-  Color get _headingColor => AppColors.textPrimaryLight;
-  Color get _bodyColor => AppColors.textSecondaryLight;
+  Color get _headingColor => AppColors.textPrimary(context);
+  Color get _bodyColor => AppColors.textSecondary(context);
   Color get _mutedColor => const Color(0xFF64748B);
   Color get _primaryAccent => AppColors.primary;
   Color get _goldAccentColor => AppColors.secondaryDark;
@@ -68,7 +68,6 @@ class _ProjectSupportScreenState extends State<ProjectSupportScreen> {
         child: Scaffold(
           backgroundColor: _scaffoldBg,
           appBar: AppBar(
-            backgroundColor: AppColors.primary,
             title: Text(loc.translate('projectDevSupportTitle')),
           ),
           body: Center(
@@ -112,7 +111,6 @@ class _ProjectSupportScreenState extends State<ProjectSupportScreen> {
         child: Scaffold(
           backgroundColor: _scaffoldBg,
           appBar: AppBar(
-            backgroundColor: AppColors.primary,
             elevation: 0,
             title: Text(
               loc.translate('projectDevSupportTitle'),
@@ -402,7 +400,7 @@ class _ProjectSupportScreenState extends State<ProjectSupportScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
+              color: AppColors.cardBg(context).withValues(alpha: 0.12),
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.goldAccent, width: 1.5),
             ),
@@ -769,7 +767,7 @@ class _ProjectSupportScreenState extends State<ProjectSupportScreen> {
                               child: Text(
                                 '${stage.weightPercentage.toInt()}%',
                                 style: TextStyle(
-                                  fontSize: 10 + fontDelta,
+                                  fontSize: 11 + fontDelta,
                                   fontWeight: FontWeight.bold,
                                   color: stageColor,
                                 ),

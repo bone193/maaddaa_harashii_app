@@ -1,6 +1,3 @@
-import 'dart:async';
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -115,29 +112,9 @@ class DownloadService with ChangeNotifier {
   Future<void> _loadFromPreferences() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final rawJson = prefs.getString(_prefKey);
-      if (rawJson != null && rawJson.isNotEmpty) {
-        final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
-        decoded.forEach((key, value) {
-          if (value is Map<String, dynamic>) {
-            _downloads[key] = DownloadItem.fromJson(value);
-          }
-        });
-        notifyListeners();
-      }
-    } catch (_) {}
-  }
-
-  Future<void> _saveToPreferences() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final mapToSave = <String, dynamic>{};
-      _downloads.forEach((key, item) {
-        if (item.status == DownloadStatus.downloaded) {
-          mapToSave[key] = item.toJson();
-        }
-      });
-      await prefs.setString(_prefKey, jsonEncode(mapToSave));
+      // Older builds stored simulated paths as completed downloads. They do
+      // not point to real files, so clear those misleading records.
+      await prefs.remove(_prefKey);
     } catch (_) {}
   }
 
@@ -187,81 +164,16 @@ class DownloadService with ChangeNotifier {
     return '${totalMb.toStringAsFixed(1)} MB';
   }
 
-  /// Start downloading a lesson resource (Text, PDF, Audio, or Video)
-  Future<bool> startDownload({
-    required String lessonId,
-    required String resourceType,
-    required String title,
-    required bool authorizedByBackend,
-    String? url,
-    String? courseTitle,
-    String? instructor,
-    String? fileSize,
-  }) async {
-    if (!authorizedByBackend) return false;
-    // Text can be reconstructed from an authorized lesson payload. Binary
-    // media must have a server-provided source; never mark a missing source
-    // as downloaded or substitute a client-generated URL.
-    if (resourceType != 'text' && (url == null || url.trim().isEmpty)) {
-      return false;
-    }
-    final key = _buildKey(lessonId, resourceType);
-
-    // If already downloaded, do not re-download
-    if (isDownloaded(lessonId, resourceType)) {
-      return true;
-    }
-
-    _downloads[key] = DownloadItem(
-      lessonId: lessonId,
-      resourceType: resourceType,
-      title: title,
-      status: DownloadStatus.downloading,
-      progress: 0.1,
-      courseTitle: courseTitle,
-      instructor: instructor,
-      fileSize: fileSize ?? (resourceType == 'audio' ? '14.5 MB' : '2.4 MB'),
-    );
-    notifyListeners();
-
-    try {
-      // Simulate stepwise progress for smooth UX demonstration
-      for (int step = 2; step <= 10; step++) {
-        await Future.delayed(const Duration(milliseconds: 100));
-        if (_downloads.containsKey(key)) {
-          _downloads[key] = _downloads[key]!.copyWith(progress: step / 10.0);
-          notifyListeners();
-        }
-      }
-
-      final simulatedLocalPath =
-          '/data/user/0/com.maaddaaharashii.maaddaa_harashii_app/app_flutter/downloads/${lessonId}_$resourceType';
-
-      _downloads[key] = _downloads[key]!.copyWith(
-        status: DownloadStatus.downloaded,
-        progress: 1.0,
-        localPath: simulatedLocalPath,
-        downloadedAt: DateTime.now(),
-      );
-      notifyListeners();
-      await _saveToPreferences();
-      return true;
-    } catch (e) {
-      _downloads[key] = _downloads[key]!.copyWith(
-        status: DownloadStatus.failed,
-        errorMessage: e.toString(),
-      );
-      notifyListeners();
-      return false;
-    }
-  }
+  /// Offline downloads stay disabled until a server-backed entitlement and
+  /// real file storage lifecycle are available. A client boolean is not
+  /// sufficient authorization for persistent offline access.
+  Future<bool> startDownload() async => false;
 
   /// Remove downloaded resource from local storage
   void removeDownload(String lessonId, String resourceType) {
     final key = _buildKey(lessonId, resourceType);
     _downloads.remove(key);
     notifyListeners();
-    _saveToPreferences();
   }
 
   /// Clear all offline downloads to free storage

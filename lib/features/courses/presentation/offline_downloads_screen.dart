@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../services/download_service.dart';
@@ -31,7 +31,6 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
         return Scaffold(
           backgroundColor: const Color(0xFFF8FAFC),
           appBar: AppBar(
-            backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
             elevation: 0,
             title: Text(
@@ -42,7 +41,7 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
               if (allDownloads.isNotEmpty)
                 IconButton(
                   tooltip: loc.translate('clearAllDownloads'),
-                  icon: const Icon(Icons.delete_sweep_rounded),
+                  icon: Icon(Icons.delete_sweep_rounded),
                   onPressed: () => _confirmClearAll(context, downloadService, loc),
                 ),
             ],
@@ -54,9 +53,9 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: const Border(
-                    bottom: BorderSide(color: Color(0xFFE2E8F0)),
+                  color: AppColors.cardBg(context),
+                  border: Border(
+                    bottom: BorderSide(color: AppColors.border(context)),
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -80,25 +79,25 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
                         size: 26,
                       ),
                     ),
-                    const SizedBox(width: 14),
+                    SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             loc.translate('offlineAvailable'),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimaryLight,
+                              color: AppColors.textPrimary(context),
                             ),
                           ),
-                          const SizedBox(height: 3),
+                          SizedBox(height: 3),
                           Text(
                             '${allDownloads.length} ${loc.translate('downloadedItems')} • ${downloadService.formattedTotalStorageUsed}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondaryLight,
+                              color: AppColors.textSecondary(context),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -138,16 +137,16 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
                     : ListView.separated(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         itemCount: filteredDownloads.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
+                        separatorBuilder: (_, __) => SizedBox(height: 10),
                         itemBuilder: (context, index) {
                           final item = filteredDownloads[index];
                           final isAudio = item.resourceType == 'audio';
 
                           return Container(
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: AppColors.cardBg(context),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: AppColors.border(context)),
                               boxShadow: [
                                 BoxShadow(
                                   color: Colors.black.withOpacity(0.02),
@@ -184,10 +183,10 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
                                 item.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimaryLight,
+                                  color: AppColors.textPrimary(context),
                                 ),
                               ),
                               subtitle: Padding(
@@ -200,24 +199,24 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
                                         vertical: 1.5,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF1F5F9),
+                                        color: AppColors.surfaceBg(context),
                                         borderRadius: BorderRadius.circular(4),
                                       ),
                                       child: Text(
                                         item.resourceType.toUpperCase(),
-                                        style: const TextStyle(
-                                          fontSize: 9,
+                                        style: TextStyle(
+                                          fontSize: 11,
                                           fontWeight: FontWeight.w800,
-                                          color: Color(0xFF475569),
+                                          color: AppColors.textSecondary(context),
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
+                                    SizedBox(width: 8),
                                     Text(
                                       item.fileSize ?? '2.4 MB',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 11,
-                                        color: AppColors.textSecondaryLight,
+                                        color: AppColors.textSecondary(context),
                                       ),
                                     ),
                                   ],
@@ -288,7 +287,7 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                color: isSelected ? Colors.white : AppColors.textPrimaryLight,
+                color: isSelected ? Colors.white : AppColors.textPrimary(context),
               ),
             ),
             const SizedBox(width: 6),
@@ -303,7 +302,7 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
               child: Text(
                 '$count',
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: FontWeight.bold,
                   color: isSelected ? Colors.white : const Color(0xFF475569),
                 ),
@@ -325,31 +324,31 @@ class _OfflineDownloadsScreenState extends State<OfflineDownloadsScreen> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: AppColors.surfaceBg(context),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.file_download_off_rounded,
                 size: 48,
                 color: Color(0xFF94A3B8),
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             Text(
               loc.translate('noDownloadsYet'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimaryLight,
+                color: AppColors.textPrimary(context),
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Text(
               loc.translate('noDownloadsDesc'),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: AppColors.textSecondaryLight,
+                color: AppColors.textSecondary(context),
                 height: 1.5,
               ),
             ),

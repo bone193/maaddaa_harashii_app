@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
@@ -186,9 +186,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     return Directionality(
       textDirection: langProv.textDirection,
       child: Scaffold(
-        backgroundColor: AppColors.backgroundLight,
+        backgroundColor: AppColors.scaffoldBg(context),
         appBar: AppBar(
-          backgroundColor: AppColors.primary,
           elevation: 0,
           title: Text(
             loc.translate('communityFeedTitle'),
@@ -332,12 +331,12 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       // Language filter
                       Row(
                         children: [
-                          const Icon(Icons.translate_rounded, size: 14, color: Color(0xFF64748B)),
-                          const SizedBox(width: 4),
+                          Icon(Icons.translate_rounded, size: 14, color: Color(0xFF64748B)),
+                          SizedBox(width: 4),
                           DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
                               value: commProv.activeLanguage,
-                              style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                              style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary(context)),
                               items: const [
                                 DropdownMenuItem(value: 'all', child: Text('Afaan Hunda (All)')),
                                 DropdownMenuItem(value: 'om', child: Text('Afaan Oromoo')),
@@ -492,8 +491,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           if (post.isPinned)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: const BoxDecoration(
-                color: Color(0xFFFFFBEB),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceBg(context),
                 borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
               ),
               child: Row(
@@ -503,7 +502,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                   Text(
                     loc.translate('pinnedPostBanner'),
                     style: const TextStyle(
-                      fontSize: 10.5,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF92400E),
                     ),
@@ -523,19 +522,19 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     CircleAvatar(
                       radius: 18,
                       backgroundColor: AppColors.primaryContainer,
-                      child: const Icon(Icons.person_rounded, size: 20, color: AppColors.primary),
+                      child: Icon(Icons.person_rounded, size: 20, color: AppColors.primary),
                     ),
-                    const SizedBox(width: 10),
+                    SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             post.authorName,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
-                              color: AppColors.textPrimaryLight,
+                              color: AppColors.textPrimary(context),
                             ),
                           ),
                           Row(
@@ -543,7 +542,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                               Text(
                                 post.authorRole == UserRole.admin ? 'Admin' : 'Teacher',
                                 style: const TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 11.5,
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -553,7 +552,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                               const SizedBox(width: 6),
                               Text(
                                 '${post.createdAt.day}/${post.createdAt.month}/${post.createdAt.year}',
-                                style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+                                style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
                               ),
                             ],
                           ),
@@ -608,10 +607,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                   },
                   child: Text(
                     post.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimaryLight,
+                      color: AppColors.textPrimary(context),
                       height: 1.25,
                     ),
                   ),
@@ -621,7 +620,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 // Achievement Card (if achievement post)
                 if (post.achievement != null) ...[
                   _buildAchievementPill(post.achievement!),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                 ],
 
                 // Description
@@ -629,9 +628,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                   post.description,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: AppColors.textSecondaryLight,
+                    color: AppColors.textSecondary(context),
                     height: 1.4,
                   ),
                 ),
@@ -666,8 +665,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                               alignment: Alignment.center,
                               child: Container(
                                 padding: const EdgeInsets.all(10),
-                                decoration: const BoxDecoration(
-                                  color: Colors.white,
+                                decoration: BoxDecoration(
+                                  color: AppColors.cardBg(context),
                                   shape: BoxShape.circle,
                                 ),
                                 child: const Icon(

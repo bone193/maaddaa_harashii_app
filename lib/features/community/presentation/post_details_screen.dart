@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -178,9 +178,8 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
     final comments = commProv.getComments(_currentPost.id);
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.scaffoldBg(context),
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
         elevation: 0,
         title: Text(
           loc.translate('postDetailsTitle'),
@@ -214,26 +213,26 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
                       CircleAvatar(
                         radius: 20,
                         backgroundColor: AppColors.primaryContainer,
-                        child: const Icon(Icons.person_rounded, color: AppColors.primary),
+                        child: Icon(Icons.person_rounded, color: AppColors.primary),
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               _currentPost.authorName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14,
-                                color: AppColors.textPrimaryLight,
+                                color: AppColors.textPrimary(context),
                               ),
                             ),
                             Text(
                               _currentPost.authorRole == UserRole.admin
                                   ? 'Bulchaa (Admin)'
                                   : 'Barsiisaa (Teacher)',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w600,
@@ -245,30 +244,30 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: AppColors.surfaceBg(context),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: const Color(0xFFCBD5E1)),
                         ),
                         child: Text(
                           _currentPost.category.value.replaceAll('_', ' ').toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 9.5,
+                          style: TextStyle(
+                            fontSize: 11.5,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF475569),
+                            color: AppColors.textSecondary(context),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14),
 
                   // Title
                   Text(
                     _currentPost.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16.5,
                       fontWeight: FontWeight.w900,
-                      color: AppColors.textPrimaryLight,
+                      color: AppColors.textPrimary(context),
                       height: 1.25,
                     ),
                   ),
@@ -277,15 +276,15 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
                   // Achievement Card (if present)
                   if (_currentPost.achievement != null) ...[
                     _buildAchievementCard(_currentPost.achievement!, loc),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                   ],
 
                   // Description
                   Text(
                     _currentPost.description,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      color: AppColors.textSecondaryLight,
+                      color: AppColors.textSecondary(context),
                       height: 1.5,
                     ),
                   ),
@@ -325,23 +324,23 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
                     children: [
                       Text(
                         '${loc.translate('commentsTitle')} (${comments.length})',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       Text(
                         loc.translate('textOnlyCommentsNote'),
                         style: const TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 11.5,
                           color: Color(0xFF64748B),
                           fontStyle: FontStyle.italic,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
 
                   // Comments List
                   if (comments.isEmpty) ...[
@@ -349,9 +348,9 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
                       padding: const EdgeInsets.all(20),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.cardBg(context),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: AppColors.border(context)),
                       ),
                       child: Text(
                         loc.translate('noCommentsYet'),
@@ -375,8 +374,8 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
               bottom: MediaQuery.of(context).padding.bottom + 10,
             ),
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: const Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+              color: AppColors.cardBg(context),
+              border: Border(top: BorderSide(color: AppColors.border(context))),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.04),
@@ -426,12 +425,12 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
                       height: 42,
                       alignment: Alignment.center,
                       child: _isSubmitting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: AppColors.cardBg(context),
                               ),
                             )
                           : const Icon(Icons.send_rounded, color: Colors.white, size: 19),
@@ -505,9 +504,9 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -574,9 +573,9 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -586,10 +585,10 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
             children: [
               Text(
                 comment.userName,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimaryLight,
+                  color: AppColors.textPrimary(context),
                 ),
               ),
               Row(
@@ -600,7 +599,7 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
                       child: Text(
                         '(${loc.translate('editedIndicator')})',
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: 11,
                           color: Color(0xFF94A3B8),
                           fontStyle: FontStyle.italic,
                         ),
@@ -628,12 +627,12 @@ class _PostDetailsScreenState extends State<PostDetailsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4),
           Text(
             comment.content,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
-              color: AppColors.textSecondaryLight,
+              color: AppColors.textSecondary(context),
               height: 1.35,
             ),
           ),

@@ -1,8 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+import '../../../core/config/supabase_config.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/annual_subscription_model.dart';
 import '../../../core/models/user_model.dart';
+import '../../../core/widgets/auth_required_dialog.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../courses/providers/courses_provider.dart';
 import '../providers/subscription_provider.dart';
@@ -18,12 +22,14 @@ class StudentSubscriptionScreen extends StatefulWidget {
 }
 
 class _StudentSubscriptionScreenState extends State<StudentSubscriptionScreen> {
+  int _selectedPlanMonths = 12; // 12 = Annual, 3 = Quarterly (3 Months)
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final user = context.read<AuthProvider>().currentUser;
-      if (user != null) {
+      if (user != null && !context.read<AuthProvider>().isVisitor) {
         context.read<SubscriptionProvider>().loadStudentData(user.id);
       }
     });
@@ -33,37 +39,54 @@ class _StudentSubscriptionScreenState extends State<StudentSubscriptionScreen> {
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
     final authProv = context.watch<AuthProvider>();
+    if (authProv.isVisitor &&
+        !(SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady)) {
+      return const AuthRequiredPage();
+    }
     final subProv = context.watch<SubscriptionProvider>();
     final coursesProv = context.watch<CoursesProvider>();
 
     final user = authProv.currentUser;
     final sub = subProv.currentSubscription;
-    final status = user?.subscriptionStatus ?? sub?.status ?? SubscriptionStatus.none;
+    final status =
+        user?.subscriptionStatus ?? sub?.status ?? SubscriptionStatus.none;
 
     final feeSetting = subProv.settings;
     final isFeeConfigured = feeSetting.isConfigured;
     final feeAmount = feeSetting.annualFee;
+    final canStartPayment =
+        user?.role == UserRole.student &&
+        isFeeConfigured &&
+        feeAmount != null &&
+        feeAmount > 0 &&
+        subProv.paymentMethods.any((method) => method.isActive);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.scaffoldBg(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.cardBg(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
+          icon: Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.textPrimary(context),
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           loc.translate('annualSubscriptionTitle'),
-          style: const TextStyle(
-            color: Color(0xFF0F172A),
+          style: TextStyle(
+            color: AppColors.textPrimary(context),
             fontWeight: FontWeight.bold,
             fontSize: 16,
           ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.history_rounded, color: Color(0xFF15803D)),
+            icon: Icon(
+              Icons.history_rounded,
+              color: AppColors.accent(context),
+            ),
             tooltip: loc.translate('paymentHistory'),
             onPressed: () {
               Navigator.of(context).push(
@@ -87,15 +110,15 @@ class _StudentSubscriptionScreenState extends State<StudentSubscriptionScreen> {
                   // 1. Status Overview Card
                   _buildStatusBanner(context, loc, status, sub),
 
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
 
                   // 2. Annual Fee Card
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.cardBg(context),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppColors.border(context)),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withOpacity(0.03),
@@ -112,7 +135,7 @@ class _StudentSubscriptionScreenState extends State<StudentSubscriptionScreen> {
                           children: [
                             Text(
                               loc.translate('subscriptionOverview'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 color: Color(0xFF64748B),
@@ -124,41 +147,156 @@ class _StudentSubscriptionScreenState extends State<StudentSubscriptionScreen> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
+                                color: AppColors.surfaceBg(context),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
                                 '${feeSetting.durationMonths} ${loc.translate('monthTab')}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF475569),
+                                  color: AppColors.textSecondary(context),
                                 ),
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 12),
-                        if (isFeeConfigured && feeAmount != null && feeAmount > 0) ...[
+                        if (isFeeConfigured &&
+                            feeAmount != null &&
+                            feeAmount > 0) ...[
+                          // Plan Toggle: Annual (12 Months) vs Quarterly (3 Months)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () =>
+                                      setState(() => _selectedPlanMonths = 12),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                      horizontal: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _selectedPlanMonths == 12
+                                          ? AppColors.accent(
+                                              context,
+                                            ).withOpacity(0.16)
+                                          : AppColors.surfaceBg(context),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: _selectedPlanMonths == 12
+                                            ? AppColors.accent(context)
+                                            : AppColors.border(context),
+                                        width: _selectedPlanMonths == 12
+                                            ? 1.5
+                                            : 1,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Text(
+                                          'Waggaa (12 Ji\'a)',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.textPrimary(
+                                              context,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${feeAmount.toInt()} ${feeSetting.currency}',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.accent(context),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () =>
+                                      setState(() => _selectedPlanMonths = 3),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 10,
+                                      horizontal: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _selectedPlanMonths == 3
+                                          ? AppColors.accent(
+                                              context,
+                                            ).withOpacity(0.16)
+                                          : AppColors.surfaceBg(context),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: _selectedPlanMonths == 3
+                                            ? AppColors.accent(context)
+                                            : AppColors.border(context),
+                                        width: _selectedPlanMonths == 3
+                                            ? 1.5
+                                            : 1,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Text(
+                                          'Ji\'a 3 (Quarterly)',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColors.textPrimary(
+                                              context,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${(feeSetting.effectiveQuarterlyFee ?? feeAmount).toInt()} ${feeSetting.currency}',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.accent(context),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.baseline,
                             textBaseline: TextBaseline.alphabetic,
                             children: [
                               Text(
-                                '${feeAmount.toInt()}',
-                                style: const TextStyle(
+                                '${(_selectedPlanMonths == 3 ? (feeSetting.effectiveQuarterlyFee ?? feeAmount) : feeAmount).toInt()}',
+                                style: TextStyle(
                                   fontSize: 36,
                                   fontWeight: FontWeight.w900,
-                                  color: Color(0xFF0F172A),
+                                  color: AppColors.textPrimary(context),
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Text(
-                                '${feeSetting.currency} (${loc.translate('annualSubscriptionTitle')})',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF64748B),
+                              Flexible(
+                                child: Text(
+                                  _selectedPlanMonths == 3
+                                      ? '${feeSetting.currency} (Ji\'a 3)'
+                                      : '${feeSetting.currency} (${loc.translate('annualSubscriptionTitle')})',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textSecondary(context),
+                                  ),
                                 ),
                               ),
                             ],
@@ -192,12 +330,12 @@ class _StudentSubscriptionScreenState extends State<StudentSubscriptionScreen> {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 12),
-                        const Text(
+                        SizedBox(height: 12),
+                        Text(
                           'Kaffaltiin waggaa kun darsiilee, barreeffamoota, sagalee, fi viidiyoolee sadarkaa keessaniif qophaa\'an hunda kan hammate dha.',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF475569),
+                            color: AppColors.textSecondary(context),
                             height: 1.4,
                           ),
                         ),
@@ -205,33 +343,33 @@ class _StudentSubscriptionScreenState extends State<StudentSubscriptionScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
 
                   // 3. Courses Included Card
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.cardBg(context),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppColors.border(context)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.menu_book_rounded,
                               size: 18,
                               color: Color(0xFF15803D),
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Text(
                               loc.translate('coursesIncluded'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary(context),
                               ),
                             ),
                           ],
@@ -242,19 +380,19 @@ class _StudentSubscriptionScreenState extends State<StudentSubscriptionScreen> {
                             padding: const EdgeInsets.only(bottom: 8),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.check_circle_rounded,
                                   size: 16,
                                   color: Color(0xFF16A34A),
                                 ),
-                                const SizedBox(width: 10),
+                                SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
                                     course.title,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w500,
-                                      color: Color(0xFF1E293B),
+                                      color: AppColors.textPrimary(context),
                                     ),
                                   ),
                                 ),
@@ -266,25 +404,25 @@ class _StudentSubscriptionScreenState extends State<StudentSubscriptionScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
 
                   // 4. Subscription Benefits
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.cardBg(context),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppColors.border(context)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           loc.translate('subscriptionBenefitsTitle'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textPrimary(context),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -328,15 +466,34 @@ class _StudentSubscriptionScreenState extends State<StudentSubscriptionScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const PaymentMethodSelectionScreen(),
-                          ),
-                        );
-                      },
+                      onPressed: canStartPayment
+                          ? () {
+                              final selectedAmount = _selectedPlanMonths == 3
+                                  ? feeSetting.effectiveQuarterlyFee
+                                  : feeAmount;
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => PaymentMethodSelectionScreen(
+                                    planMonths: _selectedPlanMonths,
+                                    planAmount: selectedAmount,
+                                  ),
+                                ),
+                              );
+                            }
+                          : null,
                     ),
                   ),
+                  if (isFeeConfigured && subProv.paymentMethods.isEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      loc.translate('paymentMethodUnavailable'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFFB45309),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
 
                   const SizedBox(height: 10),
 
@@ -380,18 +537,18 @@ class _StudentSubscriptionScreenState extends State<StudentSubscriptionScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
+          Icon(
             Icons.check_circle_outline_rounded,
             size: 16,
             color: Color(0xFF15803D),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: Color(0xFF334155),
+                color: AppColors.textPrimary(context),
                 height: 1.4,
               ),
             ),
@@ -474,13 +631,10 @@ class _StudentSubscriptionScreenState extends State<StudentSubscriptionScreen> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.cardBg(context),
               shape: BoxShape.circle,
               boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 4,
-                ),
+                BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 4),
               ],
             ),
             child: Icon(icon, size: 24, color: iconColor),
@@ -498,12 +652,12 @@ class _StudentSubscriptionScreenState extends State<StudentSubscriptionScreen> {
                     color: iconColor,
                   ),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF475569),
+                    color: AppColors.textSecondary(context),
                     height: 1.4,
                   ),
                 ),

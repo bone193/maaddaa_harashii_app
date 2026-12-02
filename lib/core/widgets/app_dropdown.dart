@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 
@@ -37,12 +37,12 @@ class AppDropdown<T> extends StatelessWidget {
     final bool active = isEnabled && !isLoading;
     final bool isEmpty = items.isEmpty;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final labelColor = isDark ? Colors.white70 : AppColors.textSecondaryLight;
+    final labelColor = isDark ? Colors.white70 : AppColors.textSecondary(context);
     final fieldColor = active
         ? (isDark ? AppColors.surfaceDark : AppColors.surfaceLight)
         : (isDark ? AppColors.backgroundDark : AppColors.backgroundLight);
     final borderColor = isDark ? AppColors.dividerDark : AppColors.dividerLight;
-    final valueColor = isDark ? Colors.white : AppColors.textPrimaryLight;
+    final valueColor = isDark ? Colors.white : AppColors.textPrimary(context);
     final hintColor = isDark ? Colors.white60 : const Color(0xFF64748B);
     final iconColor = isDark ? Colors.white70 : AppColors.primary;
 

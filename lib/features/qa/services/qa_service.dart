@@ -210,6 +210,36 @@ class QaService {
     return QuestionModel.fromJson(row);
   }
 
+  /// Allows a student to edit their own question while it is still pending.
+  Future<QuestionModel> updatePendingQuestion({
+    required String questionId,
+    required String studentId,
+    required String questionText,
+    String? topic,
+  }) async {
+    final client = _client;
+    final authenticatedUserId = client.auth.currentUser?.id;
+    if (authenticatedUserId == null || authenticatedUserId != studentId) {
+      throw StateError(
+        'Sign in with your student account before editing your question.',
+      );
+    }
+
+    final payload = <String, dynamic>{
+      'question_text': questionText.trim(),
+      if (topic != null) 'topic': topic.trim(),
+    };
+    final row = await client
+        .from('qa_questions')
+        .update(payload)
+        .eq('id', questionId)
+        .eq('student_id', authenticatedUserId)
+        .inFilter('status', ['pending', 'sent'])
+        .select('*, subject:qa_subjects(name)')
+        .single();
+    return QuestionModel.fromJson(row);
+  }
+
   Future<Map<String, dynamic>> submitAnswer({
     required String questionId,
     required String answerText,

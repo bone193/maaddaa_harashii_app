@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../../core/localization/app_localizations.dart';
 import '../../providers/notifications_provider.dart';
 import '../notification_center_screen.dart';
 
@@ -29,7 +30,7 @@ class NotificationBellIcon extends StatelessWidget {
             color: iconColor,
             size: size,
           ),
-          tooltip: 'Notifications',
+          tooltip: AppLocalizations.of(context).translate('notifications'),
           onPressed: () {
             Navigator.of(context).push(
               MaterialPageRoute(
@@ -39,8 +40,8 @@ class NotificationBellIcon extends StatelessWidget {
           },
         ),
         if (unreadCount > 0)
-          Positioned(
-            right: 6,
+          PositionedDirectional(
+            end: 6,
             top: 6,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
@@ -61,7 +62,7 @@ class NotificationBellIcon extends StatelessWidget {
                   unreadCount > 99 ? '99+' : '$unreadCount',
                   style: const TextStyle(
                     color: Color(0xFF0D3823),
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w900,
                   ),
                 ),

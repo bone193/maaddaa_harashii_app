@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/config/supabase_config.dart';
@@ -16,6 +16,7 @@ import '../providers/auth_provider.dart';
 import '../services/location_service.dart';
 import '../services/supabase_auth_service.dart';
 import '../../home/presentation/main_navigation_screen.dart';
+import 'welcome_gateway_screen.dart';
 
 class StudentRegisterScreen extends StatefulWidget {
   const StudentRegisterScreen({super.key});
@@ -43,6 +44,7 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
   AcademicYearModel? _selectedAcademicYear;
   KebeleModel? _selectedKebele;
   VillageModel? _selectedVillage;
+  String? _selectedGender;
 
   // Data Lists from Backend
   List<AcademicLevelModel> _academicLevels = [];
@@ -215,6 +217,7 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
         fullName: _nameController.text.trim(),
         phoneNumber: _phoneController.text.trim(),
         password: _passController.text.trim(),
+        gender: _selectedGender!,
         academicLevelId: _selectedLevel!.id,
         academicYearId: _selectedAcademicYear!.id,
         kebeleId: _selectedKebele!.id,
@@ -258,38 +261,53 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
     );
   }
 
+  void _handleBackNavigation(BuildContext context) {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const WelcomeGatewayScreen()),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authProv = context.watch<AuthProvider>();
     final langProv = context.watch<LanguageProvider>();
     final loc = AppLocalizations.of(context);
 
-    return Theme(
-      data: AppTheme.lightTheme,
-      child: Directionality(
-        textDirection: langProv.textDirection,
-        child: Scaffold(
-          backgroundColor: AppColors.backgroundLight,
-          appBar: AppBar(
-            backgroundColor: AppColors.primary,
-            elevation: 0,
-            centerTitle: true,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            title: Text(
-              loc.translate('registerStudentTitle'),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBackNavigation(context);
+      },
+      child: Theme(
+        data: AppTheme.lightTheme,
+        child: Directionality(
+          textDirection: langProv.textDirection,
+          child: Scaffold(
+            backgroundColor: AppColors.scaffoldBg(context),
+            appBar: AppBar(
+              elevation: 0,
+              centerTitle: true,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                onPressed: () => _handleBackNavigation(context),
+              ),
+              title: Text(
+                loc.translate('registerStudentTitle'),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-          ),
           body: SafeArea(
             child: _isLoadingData
-                ? const Center(
+                ? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -298,7 +316,7 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
                         Text(
                           'Odeeffannoo bakka fi sadarkaa fe\'aa jira...',
                           style: TextStyle(
-                            color: Color(0xFF475569),
+                            color: AppColors.textSecondary(context),
                             fontSize: 13,
                           ),
                         ),
@@ -312,18 +330,18 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.cloud_off_rounded,
                             size: 48,
                             color: Color(0xFFDC2626),
                           ),
-                          const SizedBox(height: 12),
+                          SizedBox(height: 12),
                           Text(
                             _dataLoadError!,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
-                              color: Color(0xFF475569),
+                              color: AppColors.textSecondary(context),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -357,7 +375,7 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
                               margin: const EdgeInsets.only(bottom: 16),
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFFBEB),
+                                color: AppColors.surfaceBg(context),
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
                                   color: const Color(0xFFFDE68A),
@@ -468,6 +486,32 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
                               }
                               return null;
                             },
+                          ),
+                          const SizedBox(height: 16),
+                          DropdownButtonFormField<String>(
+                            value: _selectedGender,
+                            decoration: InputDecoration(
+                              labelText: 'Saala (Gender)',
+                              prefixIcon: const Icon(Icons.wc_outlined),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'male',
+                                child: Text('Dhiira (Male)'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'female',
+                                child: Text('Dubartii (Female)'),
+                              ),
+                            ],
+                            onChanged: (value) =>
+                                setState(() => _selectedGender = value),
+                            validator: (value) => value == null
+                                ? loc.translate('requiredError')
+                                : null,
                           ),
 
                           // ====================================================
@@ -647,6 +691,7 @@ class _StudentRegisterScreenState extends State<StudentRegisterScreen> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

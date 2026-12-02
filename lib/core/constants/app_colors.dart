@@ -24,11 +24,13 @@ class AppColors {
   static const Color cardLight = Color(0xFFFFFFFF);
   static const Color dividerLight = Color.fromARGB(255, 175, 203, 240);
 
-  // Dark Mode Palette
-  static const Color backgroundDark = Color(0xFF0F172A);
-  static const Color surfaceDark = Color(0xFF1E293B);
-  static const Color cardDark = Color(0xFF1E293B);
-  static const Color dividerDark = Color(0xFF334155);
+  // Dark Mode Palette (2030 Obsidian & Cyber-Slate)
+  static const Color backgroundDark = Color(0xFF060A14);
+  static const Color surfaceDark = Color(0xFF0F172A);
+  static const Color cardDark = Color(0xFF111B30);
+  static const Color dividerDark = Color(0xFF1E293B);
+  static const Color cyberCyan = Color(0xFF38BDF8);
+  static const Color cyberEmerald = Color(0xFF10B981);
 
   // Deep High-Contrast Text Colors (Master Prompt: #17231E)
   static const Color textPrimaryLight = Color(0xFF17231E); // Crisp dark text
@@ -38,8 +40,8 @@ class AppColors {
     51,
     63,
   ); // Rich dark slate
-  static const Color textPrimaryDark = Color(0xFF09090A);
-  static const Color textSecondaryDark = Color.fromARGB(255, 19, 19, 20);
+  static const Color textPrimaryDark = Color(0xFFF8FAFC);
+  static const Color textSecondaryDark = Color(0xFF94A3B8);
 
   // Vibrant Multicolored Category & Status Palette
   static const Color sapphireBlue = Color(0xFF2563EB);
@@ -86,4 +88,29 @@ class AppColors {
   static const Color statusRejected = Color(0xFFDC2626);
   static const Color statusRejectedBg = Color(0xFFFEE2E2);
   static const Color statusLocked = Color(0xFF64748B);
+
+  // Theme-aware helpers for app-wide Dark / Light switching
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color scaffoldBg(BuildContext context) =>
+      isDark(context) ? backgroundDark : backgroundLight;
+
+  static Color cardBg(BuildContext context) =>
+      isDark(context) ? cardDark : cardLight;
+
+  static Color surfaceBg(BuildContext context) =>
+      isDark(context) ? surfaceDark : surfaceLight;
+
+  static Color border(BuildContext context) =>
+      isDark(context) ? Colors.white.withOpacity(0.1) : const Color(0xFFE2E8F0);
+
+  static Color textPrimary(BuildContext context) =>
+      isDark(context) ? textPrimaryDark : textPrimaryLight;
+
+  static Color textSecondary(BuildContext context) =>
+      isDark(context) ? textSecondaryDark : textSecondaryLight;
+
+  static Color accent(BuildContext context) =>
+      isDark(context) ? cyberCyan : primary;
 }

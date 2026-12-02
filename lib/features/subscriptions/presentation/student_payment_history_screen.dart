@@ -1,9 +1,21 @@
+﻿import '../../../core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import 'package:provider/provider.dart';
+
+import '../../../core/constants/app_colors.dart';
+import '../../../core/config/supabase_config.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/models/payment_model.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/auth_required_dialog.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../core/constants/app_colors.dart';
 import '../providers/subscription_provider.dart';
+import '../../../core/constants/app_colors.dart';
 import 'payment_method_selection_screen.dart';
 
 class StudentPaymentHistoryScreen extends StatefulWidget {
@@ -21,7 +33,7 @@ class _StudentPaymentHistoryScreenState
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final user = context.read<AuthProvider>().currentUser;
-      if (user != null) {
+      if (user != null && !context.read<AuthProvider>().isVisitor) {
         context.read<SubscriptionProvider>().loadStudentData(user.id);
       }
     });
@@ -94,6 +106,10 @@ class _StudentPaymentHistoryScreenState
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
     final authProv = context.watch<AuthProvider>();
+    if (authProv.isVisitor &&
+        !(SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady)) {
+      return const AuthRequiredPage();
+    }
     final subProv = context.watch<SubscriptionProvider>();
     final user = authProv.currentUser;
     final payments = subProv.studentPayments;
@@ -104,13 +120,13 @@ class _StudentPaymentHistoryScreenState
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
+          icon: Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           loc.translate('paymentHistory'),
-          style: const TextStyle(
-            color: Color(0xFF0F172A),
+          style: TextStyle(
+            color: AppColors.textPrimary(context),
             fontWeight: FontWeight.bold,
             fontSize: 16,
           ),
@@ -147,22 +163,22 @@ class _StudentPaymentHistoryScreenState
                         width: 64,
                         height: 64,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: AppColors.surfaceBg(context),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.receipt_long_rounded,
                           size: 32,
                           color: Color(0xFF94A3B8),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      const Text(
+                      SizedBox(height: 16),
+                      Text(
                         'Seenaan kaffaltii hin jiru',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1E293B),
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -207,9 +223,9 @@ class _StudentPaymentHistoryScreenState
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.cardBg(context),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppColors.border(context)),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withOpacity(0.02),
@@ -226,10 +242,10 @@ class _StudentPaymentHistoryScreenState
                           children: [
                             Text(
                               p.paymentMethodName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
+                                color: AppColors.textPrimary(context),
                               ),
                             ),
                             _buildStatusPill(p.status, loc),
@@ -256,7 +272,7 @@ class _StudentPaymentHistoryScreenState
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
@@ -265,22 +281,22 @@ class _StudentPaymentHistoryScreenState
                           decoration: BoxDecoration(
                             color: const Color(0xFFF8FAFC),
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: AppColors.border(context)),
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.tag_rounded,
                                 size: 14,
                                 color: Color(0xFF64748B),
                               ),
-                              const SizedBox(width: 6),
+                              SizedBox(width: 6),
                               Text(
                                 'Ref: ${p.transactionReference}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF334155),
+                                  color: AppColors.textPrimary(context),
                                 ),
                               ),
                             ],
@@ -293,7 +309,9 @@ class _StudentPaymentHistoryScreenState
                             decoration: BoxDecoration(
                               color: const Color(0xFFFEF2F2),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFFECACA)),
+                              border: Border.all(
+                                color: const Color(0xFFFECACA),
+                              ),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,

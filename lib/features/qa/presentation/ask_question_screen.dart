@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/qa_model.dart';
 import '../../../core/models/user_model.dart';
+import '../../../core/widgets/auth_required_dialog.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../courses/providers/courses_provider.dart';
 import '../providers/qa_provider.dart';
@@ -60,6 +62,7 @@ class _AskQuestionScreenState extends State<AskQuestionScreen> {
   void _saveDraft() {
     if (_questionController.text.trim().isEmpty) return;
     final auth = context.read<AuthProvider>();
+    if (auth.isVisitor) return;
     final draft = QaDraft(
       id:
           widget.prefillDraft?.id ??
@@ -181,6 +184,11 @@ class _AskQuestionScreenState extends State<AskQuestionScreen> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
+    final auth = context.watch<AuthProvider>();
+    if (auth.isVisitor &&
+        !(SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady)) {
+      return const AuthRequiredPage();
+    }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? AppColors.backgroundDark : AppColors.backgroundLight;
     final cardBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);

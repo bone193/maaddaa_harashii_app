@@ -86,6 +86,12 @@ class AnnouncementModel {
   final AnnouncementAudienceType audienceType;
   final String? audienceReferenceId;
   final String? audienceReferenceName;
+  final String? audienceGender;
+  final String? audienceAcademicLevelId;
+  final String? audienceAcademicYearId;
+  final String? audienceKebeleId;
+  final String? audienceVillageId;
+  final List<String> recipientAccountStatuses;
   final AnnouncementStatus status;
   final DateTime? scheduledAt;
   final DateTime? publishedAt;
@@ -98,6 +104,15 @@ class AnnouncementModel {
   final DateTime? updatedAt;
   final Map<String, String>? localizedTitles;
   final Map<String, String>? localizedMessages;
+  final String priority;
+  final String? imageUrl;
+  final String? attachmentUrl;
+  final String? attachmentName;
+  final String? relatedCourseId;
+  final String? relatedLessonId;
+
+  bool get isImportant => priority == 'important' || priority == 'urgent';
+  bool get isExpired => expiresAt != null && DateTime.now().isAfter(expiresAt!);
 
   bool hasContentForLanguage(String langCode) {
     if (langCode == 'om') return true;
@@ -126,6 +141,17 @@ class AnnouncementModel {
     this.audienceType = AnnouncementAudienceType.all,
     this.audienceReferenceId,
     this.audienceReferenceName,
+    this.audienceGender,
+    this.audienceAcademicLevelId,
+    this.audienceAcademicYearId,
+    this.audienceKebeleId,
+    this.audienceVillageId,
+    this.recipientAccountStatuses = const [
+      'active',
+      'pending',
+      'suspended',
+      'deactivated',
+    ],
     this.status = AnnouncementStatus.draft,
     this.scheduledAt,
     this.publishedAt,
@@ -138,6 +164,12 @@ class AnnouncementModel {
     this.updatedAt,
     this.localizedTitles,
     this.localizedMessages,
+    this.priority = 'normal',
+    this.imageUrl,
+    this.attachmentUrl,
+    this.attachmentName,
+    this.relatedCourseId,
+    this.relatedLessonId,
   });
 
   AnnouncementModel copyWith({
@@ -148,6 +180,12 @@ class AnnouncementModel {
     AnnouncementAudienceType? audienceType,
     String? audienceReferenceId,
     String? audienceReferenceName,
+    String? audienceGender,
+    String? audienceAcademicLevelId,
+    String? audienceAcademicYearId,
+    String? audienceKebeleId,
+    String? audienceVillageId,
+    List<String>? recipientAccountStatuses,
     AnnouncementStatus? status,
     DateTime? scheduledAt,
     DateTime? publishedAt,
@@ -158,6 +196,12 @@ class AnnouncementModel {
     int? acknowledgedCount,
     DateTime? createdAt,
     DateTime? updatedAt,
+    String? priority,
+    String? imageUrl,
+    String? attachmentUrl,
+    String? attachmentName,
+    String? relatedCourseId,
+    String? relatedLessonId,
   }) {
     return AnnouncementModel(
       id: id ?? this.id,
@@ -167,6 +211,15 @@ class AnnouncementModel {
       audienceType: audienceType ?? this.audienceType,
       audienceReferenceId: audienceReferenceId ?? this.audienceReferenceId,
       audienceReferenceName: audienceReferenceName ?? this.audienceReferenceName,
+      audienceGender: audienceGender ?? this.audienceGender,
+      audienceAcademicLevelId:
+          audienceAcademicLevelId ?? this.audienceAcademicLevelId,
+      audienceAcademicYearId:
+          audienceAcademicYearId ?? this.audienceAcademicYearId,
+      audienceKebeleId: audienceKebeleId ?? this.audienceKebeleId,
+      audienceVillageId: audienceVillageId ?? this.audienceVillageId,
+      recipientAccountStatuses:
+          recipientAccountStatuses ?? this.recipientAccountStatuses,
       status: status ?? this.status,
       scheduledAt: scheduledAt ?? this.scheduledAt,
       publishedAt: publishedAt ?? this.publishedAt,
@@ -181,6 +234,12 @@ class AnnouncementModel {
       updatedAt: updatedAt ?? this.updatedAt,
       localizedTitles: localizedTitles ?? this.localizedTitles,
       localizedMessages: localizedMessages ?? this.localizedMessages,
+      priority: priority ?? this.priority,
+      imageUrl: imageUrl ?? this.imageUrl,
+      attachmentUrl: attachmentUrl ?? this.attachmentUrl,
+      attachmentName: attachmentName ?? this.attachmentName,
+      relatedCourseId: relatedCourseId ?? this.relatedCourseId,
+      relatedLessonId: relatedLessonId ?? this.relatedLessonId,
     );
   }
 
@@ -195,6 +254,16 @@ class AnnouncementModel {
       ),
       audienceReferenceId: json['audience_reference_id']?.toString(),
       audienceReferenceName: json['audience_reference_name'] as String?,
+      audienceGender: json['audience_gender'] as String?,
+      audienceAcademicLevelId: json['audience_academic_level_id']?.toString(),
+      audienceAcademicYearId: json['audience_academic_year_id']?.toString(),
+      audienceKebeleId: json['audience_kebele_id']?.toString(),
+      audienceVillageId: json['audience_village_id']?.toString(),
+      recipientAccountStatuses:
+          (json['recipient_account_statuses'] as List<dynamic>?)
+              ?.map((status) => status.toString())
+              .toList() ??
+          const ['active', 'pending', 'suspended', 'deactivated'],
       status: AnnouncementStatusExtension.fromString(
         json['status'] as String?,
       ),
@@ -220,6 +289,12 @@ class AnnouncementModel {
       updatedAt: json['updated_at'] != null
           ? DateTime.tryParse(json['updated_at'] as String)
           : null,
+      priority: json['priority'] as String? ?? 'normal',
+      imageUrl: json['image_url'] as String?,
+      attachmentUrl: json['attachment_url'] as String?,
+      attachmentName: json['attachment_name'] as String?,
+      relatedCourseId: json['related_course_id']?.toString(),
+      relatedLessonId: json['related_lesson_id']?.toString(),
     );
   }
 
@@ -231,6 +306,12 @@ class AnnouncementModel {
       'created_by': createdBy,
       'audience_type': audienceType.value,
       'audience_reference_id': audienceReferenceId,
+      'audience_gender': audienceGender,
+      'audience_academic_level_id': audienceAcademicLevelId,
+      'audience_academic_year_id': audienceAcademicYearId,
+      'audience_kebele_id': audienceKebeleId,
+      'audience_village_id': audienceVillageId,
+      'recipient_account_statuses': recipientAccountStatuses,
       'status': status.value,
       if (scheduledAt != null) 'scheduled_at': scheduledAt!.toIso8601String(),
       if (publishedAt != null) 'published_at': publishedAt!.toIso8601String(),
@@ -242,6 +323,12 @@ class AnnouncementModel {
       'acknowledged_count': acknowledgedCount,
       'created_at': createdAt.toIso8601String(),
       if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
+      'priority': priority,
+      if (imageUrl != null) 'image_url': imageUrl,
+      if (attachmentUrl != null) 'attachment_url': attachmentUrl,
+      if (attachmentName != null) 'attachment_name': attachmentName,
+      if (relatedCourseId != null) 'related_course_id': relatedCourseId,
+      if (relatedLessonId != null) 'related_lesson_id': relatedLessonId,
     };
   }
 }

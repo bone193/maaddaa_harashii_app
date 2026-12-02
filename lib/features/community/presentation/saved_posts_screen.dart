@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -16,9 +16,8 @@ class SavedPostsScreen extends StatelessWidget {
     final savedPosts = commProv.getSavedPosts();
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.scaffoldBg(context),
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
         elevation: 0,
         title: Text(
           loc.translate('savedPostsTitle'),
@@ -42,28 +41,28 @@ class SavedPostsScreen extends StatelessWidget {
                         color: AppColors.primaryContainer,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.bookmark_border_rounded,
                         size: 48,
                         color: AppColors.primary,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     Text(
                       loc.translate('noSavedPostsTitle'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimaryLight,
+                        color: AppColors.textPrimary(context),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Text(
                       loc.translate('noSavedPostsDesc'),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
-                        color: AppColors.textSecondaryLight,
+                        color: AppColors.textSecondary(context),
                       ),
                     ),
                   ],
@@ -79,7 +78,7 @@ class SavedPostsScreen extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
-                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                    side: BorderSide(color: AppColors.border(context)),
                   ),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(14),
@@ -110,7 +109,7 @@ class SavedPostsScreen extends StatelessWidget {
                                 child: Text(
                                   post.category.value.replaceAll('_', ' ').toUpperCase(),
                                   style: const TextStyle(
-                                    fontSize: 9.5,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.primary,
                                   ),
@@ -129,25 +128,25 @@ class SavedPostsScreen extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
+                          SizedBox(height: 8),
                           Text(
                             post.title,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimaryLight,
+                              color: AppColors.textPrimary(context),
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          SizedBox(height: 6),
                           Text(
                             post.description,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondaryLight,
+                              color: AppColors.textSecondary(context),
                             ),
                           ),
                         ],

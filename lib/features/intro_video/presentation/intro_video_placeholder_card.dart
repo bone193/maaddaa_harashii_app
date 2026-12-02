@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -104,7 +104,7 @@ class IntroVideoPlaceholderCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Color(0xFFDDF5E6),
-                              fontSize: 9,
+                              fontSize: 11,
                             ),
                           ),
                         ),

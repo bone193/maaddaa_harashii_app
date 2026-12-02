@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -50,9 +50,8 @@ class _ClientPortalAccessScreenState extends State<ClientPortalAccessScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
         elevation: 0,
-        title: const Text(
+        title: Text(
           'Seensa Poortaalii Maamilaa (Client Portal)',
           style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
         ),
@@ -66,7 +65,7 @@ class _ClientPortalAccessScreenState extends State<ClientPortalAccessScreen> {
               elevation: 2,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
+                side: BorderSide(color: AppColors.border(context)),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -89,24 +88,24 @@ class _ClientPortalAccessScreenState extends State<ClientPortalAccessScreen> {
                           size: 36,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
 
-                      const Text(
+                      Text(
                         'Poortaalii Pirojektii Dhuunfaa',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      const Text(
+                      SizedBox(height: 6),
+                      Text(
                         'Poortaaliin kun maamiltoota afeeramaniif qofa banaadha. Koodii seensaa qopheessaa irraa isiniif kenname galchaa.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondaryLight,
+                          color: AppColors.textSecondary(context),
                           height: 1.4,
                         ),
                       ),

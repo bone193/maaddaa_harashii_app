@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_localizations.dart';
 
@@ -55,8 +55,8 @@ class _HelpSupportDialogState extends State<HelpSupportDialog> {
       padding: EdgeInsets.only(bottom: mediaQuery.viewInsets.bottom),
       child: Container(
         constraints: BoxConstraints(maxHeight: mediaQuery.size.height * 0.85),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.cardBg(context),
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -89,19 +89,19 @@ class _HelpSupportDialogState extends State<HelpSupportDialog> {
                           color: AppColors.primaryContainer,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.support_agent_rounded,
                           color: AppColors.primary,
                           size: 22,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      SizedBox(width: 12),
                       Text(
                         AppLocalizations.of(context).translate('helpAndSupport'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w900,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                     ],
@@ -136,7 +136,7 @@ class _HelpSupportDialogState extends State<HelpSupportDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'MAADDAA HARAASHII SHEEKH ADAM TUULA',
                       style: TextStyle(
                         fontSize: 12,
@@ -155,34 +155,34 @@ class _HelpSupportDialogState extends State<HelpSupportDialog> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
 
               // Frequently Asked Questions
-              const Text(
+              Text(
                 'Gaaffilee Yeroo Baay\'ee Gaafataman (FAQ):',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimaryLight,
+                  color: AppColors.textPrimary(context),
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               ..._faqs.map((faq) {
                 return Container(
                   margin: const EdgeInsets.only(bottom: 8),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppColors.border(context)),
                   ),
                   child: ExpansionTile(
                     tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
                     title: Text(
                       faq['q']!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimaryLight,
+                        color: AppColors.textPrimary(context),
                       ),
                     ),
                     children: [
@@ -190,10 +190,10 @@ class _HelpSupportDialogState extends State<HelpSupportDialog> {
                         padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
                         child: Text(
                           faq['a']!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             height: 1.5,
-                            color: AppColors.textSecondaryLight,
+                            color: AppColors.textSecondary(context),
                           ),
                         ),
                       ),
@@ -201,15 +201,15 @@ class _HelpSupportDialogState extends State<HelpSupportDialog> {
                   ),
                 );
               }),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
 
               // Quick Message Form
-              const Text(
+              Text(
                 'Ergaa Deggersaa Ergi (Send a Message):',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimaryLight,
+                  color: AppColors.textPrimary(context),
                 ),
               ),
               const SizedBox(height: 6),

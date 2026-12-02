@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/models/exam_model.dart';
@@ -24,7 +24,7 @@ class OfficialExamResultsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Bu\'aa Qormaata Idilee',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
         ),
@@ -43,9 +43,9 @@ class OfficialExamResultsScreen extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.cardBg(context),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border(context)),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.03),
@@ -111,22 +111,22 @@ class OfficialExamResultsScreen extends StatelessWidget {
                         ),
                         Text(
                           ' / ${attempt.totalPossible}',
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10),
 
                     Text(
                       exam.title,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimaryLight),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary(context)),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4),
                     Text(
                       exam.courseTitle,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondaryLight),
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
                     ),
                     const SizedBox(height: 12),
 

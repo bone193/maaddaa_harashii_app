@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 import '../localization/app_localizations.dart';
@@ -68,5 +68,68 @@ class AuthRequiredDialog {
         : const StudentRegisterScreen();
     await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => destination));
+  }
+}
+
+/// Full-page boundary for routes that belong only to authenticated accounts.
+///
+/// This protects direct navigation as well as buttons that lead to the route.
+class AuthRequiredPage extends StatelessWidget {
+  const AuthRequiredPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.lock_outline_rounded,
+                size: 64,
+                color: AppColors.primary,
+              ),
+              SizedBox(height: 18),
+              Text(
+                loc.translate('authRequiredTitle'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary(context),
+                ),
+              ),
+              SizedBox(height: 10),
+              Text(
+                loc.translate('authRequiredMessage'),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.45,
+                  color: AppColors.textSecondary(context),
+                ),
+              ),
+              const SizedBox(height: 22),
+              ElevatedButton(
+                onPressed: () => AuthRequiredDialog.show(context),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(loc.translate('login')),
+              ),
+              TextButton(
+                onPressed: () => AuthRequiredDialog.show(context),
+                child: Text(loc.translate('registerStudentTitle')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

@@ -1,12 +1,14 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/course_model.dart';
 import '../../../core/models/qa_model.dart';
 import '../../../core/models/user_model.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/auth_required_dialog.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../courses/providers/courses_provider.dart';
 import '../providers/qa_provider.dart';
@@ -36,6 +38,10 @@ class _QaListScreenState extends State<QaListScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final auth = context.read<AuthProvider>();
+      if (auth.isVisitor &&
+          !(SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady)) {
+        return;
+      }
       context.read<QaProvider>().load(
         studentId: auth.isAuthenticated ? auth.currentUser?.id : null,
         isTeacher: auth.currentUser?.role == UserRole.teacher,
@@ -255,15 +261,20 @@ class _QaListScreenState extends State<QaListScreen> {
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
+    final auth = context.watch<AuthProvider>();
+    if (auth.isVisitor &&
+        !(SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady)) {
+      return const AuthRequiredPage();
+    }
     final provider = context.watch<QaProvider>();
-    final user = context.watch<AuthProvider>().currentUser;
+    final user = auth.currentUser;
     final isTeacher = user?.role == UserRole.teacher;
     final isAdmin = user?.role == UserRole.admin;
 
     return Theme(
       data: AppTheme.lightTheme,
       child: Scaffold(
-        backgroundColor: AppColors.backgroundLight,
+        backgroundColor: AppColors.scaffoldBg(context),
         body: Column(
           children: [
             Padding(
@@ -278,10 +289,10 @@ class _QaListScreenState extends State<QaListScreen> {
                   foregroundColor: WidgetStateProperty.resolveWith(
                     (states) => states.contains(WidgetState.selected)
                         ? Colors.white
-                        : AppColors.textPrimaryLight,
+                        : AppColors.textPrimary(context),
                   ),
                   side: WidgetStateProperty.all(
-                    const BorderSide(color: AppColors.dividerLight),
+                    BorderSide(color: AppColors.border(context)),
                   ),
                 ),
                 segments: [
@@ -317,7 +328,7 @@ class _QaListScreenState extends State<QaListScreen> {
                     TextField(
                       controller: _searchController,
                       textInputAction: TextInputAction.search,
-                      style: const TextStyle(color: AppColors.textPrimaryLight),
+                      style: TextStyle(color: AppColors.textPrimary(context)),
                       onSubmitted: (_) => _search(),
                       decoration: InputDecoration(
                         hintText: loc.translate('qaSearchHint'),
@@ -384,16 +395,16 @@ class _QaListScreenState extends State<QaListScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.info_outline_rounded,
                       color: AppColors.primaryDark,
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         loc.translate('qaBackendUnavailable'),
-                        style: const TextStyle(
-                          color: AppColors.textPrimaryLight,
+                        style: TextStyle(
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                     ),
@@ -612,8 +623,8 @@ class _AskQuestionSheetState extends State<_AskQuestionSheet> {
       padding: EdgeInsets.only(bottom: mediaQuery.viewInsets.bottom),
       child: Container(
         constraints: BoxConstraints(maxHeight: mediaQuery.size.height * 0.88),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.cardBg(context),
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: SingleChildScrollView(
@@ -1002,8 +1013,8 @@ class _AnswerQuestionSheetState extends State<_AnswerQuestionSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: mediaQuery.viewInsets.bottom),
       child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.cardBg(context),
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),

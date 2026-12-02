@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/models/exam_model.dart';
@@ -132,7 +132,7 @@ class ExamTakingScreen extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 4),
-        Text(text, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+        Text(text, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
       ],
     );
   }
@@ -160,7 +160,7 @@ class ExamTakingScreen extends StatelessWidget {
           children: [
             Text(
               'Deebii keessan erguuf qophiidhaa? Erga ergitee booda deebitanii sirreessuu hin dandeessan.',
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondaryLight),
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
             ),
             if (unanswered > 0) ...[
               const SizedBox(height: 12),
@@ -282,7 +282,7 @@ class ExamTakingScreen extends StatelessWidget {
         backgroundColor: const Color(0xFFF8FAFC),
         appBar: AppBar(
           backgroundColor: Colors.white,
-          foregroundColor: AppColors.textPrimaryLight,
+          foregroundColor: AppColors.textPrimary(context),
           elevation: 0.5,
           leading: IconButton(
             icon: const Icon(Icons.close_rounded),
@@ -305,7 +305,7 @@ class ExamTakingScreen extends StatelessWidget {
                 exam.courseTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
               ),
             ],
           ),
@@ -416,38 +416,38 @@ class ExamTakingScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
 
                       // Question Text
                       Text(
                         question.questionText,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                           height: 1.4,
                         ),
                       ),
 
                       // Arabic Text (RTL)
                       if (question.questionArabic != null && question.questionArabic!.isNotEmpty) ...[
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12),
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.cardBg(context),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: AppColors.border(context)),
                           ),
                           child: Text(
                             question.questionArabic!,
                             textDirection: TextDirection.rtl,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'ScheherazadeNew',
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF0F172A),
+                              color: AppColors.textPrimary(context),
                               height: 1.7,
                             ),
                           ),
@@ -504,14 +504,14 @@ class ExamTakingScreen extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 12),
+                                    SizedBox(width: 12),
                                     Expanded(
                                       child: Text(
                                         optText,
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                                          color: isSelected ? const Color(0xFF14532D) : AppColors.textPrimaryLight,
+                                          color: isSelected ? const Color(0xFF14532D) : AppColors.textPrimary(context),
                                         ),
                                       ),
                                     ),
@@ -532,7 +532,7 @@ class ExamTakingScreen extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.cardBg(context),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(color: const Color(0xFFCBD5E1)),
                           ),
@@ -557,8 +557,8 @@ class ExamTakingScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: const Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+                  color: AppColors.cardBg(context),
+                  border: Border(top: BorderSide(color: AppColors.border(context))),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.04),

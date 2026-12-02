@@ -13,6 +13,7 @@ class NotificationsProvider with ChangeNotifier {
   // Filtering & Pagination
   NotificationCategory? _selectedCategory;
   bool _unreadOnly = false;
+  String _searchQuery = '';
   int _currentPage = 1;
   bool _hasMore = true;
   String? _currentUserId;
@@ -23,7 +24,14 @@ class NotificationsProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
   NotificationCategory? get selectedCategory => _selectedCategory;
   bool get unreadOnly => _unreadOnly;
+  String get searchQuery => _searchQuery;
   bool get hasMore => _hasMore;
+
+  void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
+    _searchQuery = query;
+    fetchNotifications(refresh: true);
+  }
 
   /// Initialize and load notifications for user
   Future<void> initialize(String userId) async {
@@ -37,8 +45,9 @@ class NotificationsProvider with ChangeNotifier {
     _service.subscribeToRealtime(
       userId: userId,
       onNewNotification: (newNotif) {
+        if (_notifications.any((n) => n.id == newNotif.id)) return;
         _notifications.insert(0, newNotif);
-        _unreadCount++;
+        if (!newNotif.isRead) _unreadCount++;
         notifyListeners();
       },
       onUpdated: () {
@@ -67,6 +76,7 @@ class NotificationsProvider with ChangeNotifier {
         pageSize: 15,
         category: _selectedCategory,
         unreadOnly: _unreadOnly,
+        searchQuery: _searchQuery,
       );
 
       if (refresh) {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
@@ -135,9 +135,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         );
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.scaffoldBg(context),
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
         elevation: 0,
         title: Text(
           loc.translate('createPostTitle'),
@@ -314,13 +313,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
 
               // Achievement Toggle Card (Section 3: Achievement Posts)
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.cardBg(context),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: _isAchievement ? AppColors.goldAccent : const Color(0xFFE2E8F0),

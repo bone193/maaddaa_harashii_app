@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/models/project_support_models.dart';
@@ -37,10 +37,10 @@ class PortfolioDetailsDialog extends StatelessWidget {
                   Expanded(
                     child: Text(
                       project.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimaryLight,
+                        color: AppColors.textPrimary(context),
                       ),
                     ),
                   ),
@@ -72,10 +72,10 @@ class PortfolioDetailsDialog extends StatelessWidget {
                       // Description
                       Text(
                         project.description,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           height: 1.5,
-                          color: AppColors.textSecondaryLight,
+                          color: AppColors.textSecondary(context),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -89,7 +89,7 @@ class PortfolioDetailsDialog extends StatelessWidget {
                           color: AppColors.primary,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
@@ -98,10 +98,10 @@ class PortfolioDetailsDialog extends StatelessWidget {
                             backgroundColor: const Color(0xFFF1F5F9),
                             label: Text(
                               tech,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF334155),
+                                color: AppColors.textPrimary(context),
                               ),
                             ),
                             padding: const EdgeInsets.symmetric(horizontal: 4),

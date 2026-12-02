@@ -187,4 +187,122 @@ void main() {
       expect(json['is_enabled'], true);
     });
   });
+
+  group('Complete Lifecycle, Targeting, Search & Preferences Tests', () {
+    test('Admin announcement CRUD, edit, unpublish, archive, restore, and delete', () async {
+      final service = AnnouncementsService();
+      final created = await service.createAnnouncement(
+        title: 'Initial Draft Title',
+        message: 'Initial draft message body',
+        adminUserId: 'admin-001',
+        audienceType: AnnouncementAudienceType.course,
+        audienceReferenceId: 'course-fiqh-101',
+        status: AnnouncementStatus.draft,
+      );
+      expect(created, isNotNull);
+      expect(created!.status, AnnouncementStatus.draft);
+
+      final updated = await service.updateAnnouncement(
+        announcementId: created.id,
+        title: 'Updated Title',
+        message: 'Updated message body',
+        audienceType: AnnouncementAudienceType.course,
+        audienceReferenceId: 'course-fiqh-101',
+      );
+      expect(updated, isNotNull);
+      expect(updated!.title, 'Updated Title');
+
+      final published = await service.broadcastAnnouncement(created.id);
+      expect(published, true);
+
+      // Enrolled student sees course announcement; non-enrolled does not
+      final enrolledList = await service.getStudentAnnouncements(
+        courseIds: ['course-fiqh-101'],
+      );
+      expect(enrolledList.any((a) => a.id == created.id), true);
+
+      final otherList = await service.getStudentAnnouncements(
+        courseIds: ['course-other-999'],
+      );
+      expect(otherList.any((a) => a.id == created.id), false);
+
+      // Read & acknowledge tracking
+      await service.markAsRead(
+        announcementId: created.id,
+        studentId: 'stu-42',
+        studentName: 'Ahmad',
+      );
+      await service.acknowledgeAnnouncement(
+        announcementId: created.id,
+        studentId: 'stu-42',
+        studentName: 'Ahmad',
+      );
+      expect(service.isAcknowledgedByStudent(created.id, 'stu-42'), true);
+      expect(service.getReadRecords(created.id).length, 1);
+
+      // Unpublish -> Archive -> Restore -> Delete
+      expect(await service.unpublishAnnouncement(created.id), true);
+      final afterUnpublish = await service.getStudentAnnouncements(
+        courseIds: ['course-fiqh-101'],
+      );
+      expect(afterUnpublish.any((a) => a.id == created.id), false);
+
+      expect(await service.archiveAnnouncement(created.id), true);
+      expect(await service.reactivateAnnouncement(created.id), true);
+      expect(await service.deleteAnnouncement(created.id), true);
+    });
+
+    test('Notifications duplicate guard, search query, and preferences round-trip', () async {
+      final service = NotificationsService();
+      const userId = 'student_001';
+
+      final first = await service.createNotification(
+        recipientUserId: userId,
+        title: 'Unique Lesson Update',
+        message: 'Lesson 5 PDF uploaded',
+        category: NotificationCategory.learningMaterial,
+        relatedEntityType: 'lesson',
+        relatedEntityId: 'lesson-unique-5',
+      );
+      expect(first, true);
+
+      final beforeCount = (await service.getNotifications(
+        userId: userId,
+        pageSize: 50,
+        searchQuery: 'Unique Lesson Update',
+      )).length;
+
+      final duplicate = await service.createNotification(
+        recipientUserId: userId,
+        title: 'Unique Lesson Update',
+        message: 'Lesson 5 PDF uploaded',
+        category: NotificationCategory.learningMaterial,
+        relatedEntityType: 'lesson',
+        relatedEntityId: 'lesson-unique-5',
+      );
+      expect(duplicate, true);
+
+      final afterCount = (await service.getNotifications(
+        userId: userId,
+        pageSize: 50,
+        searchQuery: 'Unique Lesson Update',
+      )).length;
+      expect(afterCount, beforeCount);
+
+      final saved = await service.savePreferences(userId, {
+        'qa_replies': true,
+        'learning_materials': false,
+        'exams_meetings': true,
+        'payments': true,
+        'announcements': true,
+        'community': false,
+      });
+      expect(saved, true);
+
+      final loaded = await service.getPreferences(userId);
+      expect(loaded['learning_materials'], false);
+      expect(loaded['community'], false);
+      expect(loaded['payments'], true);
+    });
+  });
 }

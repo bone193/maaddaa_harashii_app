@@ -6,6 +6,7 @@ import 'core/config/supabase_config.dart';
 import 'core/localization/app_localizations.dart';
 import 'core/localization/language_provider.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_provider.dart';
 import 'features/admin/providers/admin_management_provider.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/community/providers/community_provider.dart';
@@ -37,6 +38,7 @@ class MaaddaaHarashiiApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(create: (_) => LanguageProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => CoursesProvider()),
@@ -52,14 +54,14 @@ class MaaddaaHarashiiApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ProjectSupportAdminProvider()),
         ChangeNotifierProvider(create: (_) => ClientPortalProvider()),
       ],
-      child: Consumer<LanguageProvider>(
-        builder: (context, langProv, child) {
+      child: Consumer2<LanguageProvider, ThemeProvider>(
+        builder: (context, langProv, themeProv, child) {
           return MaterialApp(
             title: 'MAADDAA HARAASHII SHEEKH ADAM TUULA',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
-            themeMode: ThemeMode.system,
+            themeMode: themeProv.themeMode,
             locale: langProv.currentLocale,
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const [

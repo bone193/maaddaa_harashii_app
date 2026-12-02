@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/course_model.dart';
 import '../../../core/models/lesson_model.dart';
@@ -23,25 +24,43 @@ class CoursesListScreen extends StatefulWidget {
 }
 
 class _CoursesListScreenState extends State<CoursesListScreen> {
+  String? _lastLoadScope;
+
   @override
   void initState() {
     super.initState();
+  }
+
+  void _ensureCoursesLoaded(AuthProvider authProv) {
+    final isFixtureVisitor =
+        SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady;
+    final isGuestView =
+        widget.guestOnly || (authProv.isVisitor && !isFixtureVisitor);
+    final user = authProv.currentUser;
+    final profile = authProv.currentProfile;
+    final scopeKey = [
+      widget.guestOnly,
+      isGuestView,
+      user?.id,
+      user?.role,
+      profile?.academicLevelId,
+      profile?.academicYearId,
+      profile?.academicYearName,
+    ].join('|');
+
+    if (_lastLoadScope == scopeKey) return;
+    _lastLoadScope = scopeKey;
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final authProv = context.read<AuthProvider>();
-      final levelId = authProv.currentProfile?.academicLevelId;
-      final yearId = authProv.currentProfile?.academicYearId;
-      final yearName = authProv.currentProfile?.academicYearName;
-      final isGuestView = widget.guestOnly || authProv.isVisitor;
-      final isAdmin = !isGuestView &&
-          authProv.currentUser?.role == UserRole.admin;
+      if (!mounted) return;
       context.read<CoursesProvider>().loadAcademicData(
-        academicLevelId: levelId,
-        academicYearId: yearId,
-        academicYearName: yearName,
-        requireAcademicYear: !isGuestView &&
-            authProv.currentUser?.role == UserRole.student,
+        academicLevelId: profile?.academicLevelId,
+        academicYearId: profile?.academicYearId,
+        academicYearName: profile?.academicYearName,
+        requireAcademicYear:
+            !isGuestView && user?.role == UserRole.student,
         publicOnly: isGuestView,
-        isAdmin: isAdmin,
+        isAdmin: !isGuestView && user?.role == UserRole.admin,
       );
     });
   }
@@ -103,64 +122,80 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
     final coursesProv = context.watch<CoursesProvider>();
     final authProv = context.watch<AuthProvider>();
     final user = authProv.currentUser;
-    final isGuestView = widget.guestOnly || authProv.isVisitor;
+    final isFixtureVisitor =
+        SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady;
+    final isGuestView =
+        widget.guestOnly || (authProv.isVisitor && !isFixtureVisitor);
     final isSubscribed = !isGuestView && (user?.isSubscribed ?? false);
+
+    _ensureCoursesLoaded(authProv);
 
     // Filter courses for currently selected month
     final courses = coursesProv.coursesForSelectedMonth;
 
+    final isDark = AppColors.isDark(context);
+    final accent = AppColors.accent(context);
+
     return Container(
-      color: const Color(0xFFF8FAFC),
-      child: Column(
-        children: [
-          // Top Bar: Month Selector & Archive Button
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: List.generate(6, (index) {
-                        final monthNum = index + 1;
-                        final isSelected =
-                            coursesProv.selectedMonth == monthNum;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(20),
-                            onTap: () => coursesProv.setSelectedMonth(monthNum),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : Colors.white,
+      color: AppColors.scaffoldBg(context),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: Column(
+            children: [
+              // Top Bar: Month Selector & Archive Button
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.cardBg(context),
+                  border: Border(
+                    bottom: BorderSide(color: AppColors.border(context)),
+                  ),
+                ),
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: List.generate(6, (index) {
+                            final monthNum = index + 1;
+                            final isSelected =
+                                coursesProv.selectedMonth == monthNum;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: InkWell(
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? AppColors.primary
-                                      : const Color(0xFFCBD5E1),
-                                  width: isSelected ? 1.5 : 1,
-                                ),
-                                boxShadow: isSelected
-                                    ? [
-                                        BoxShadow(
-                                          color: AppColors.primary.withOpacity(
-                                            0.25,
-                                          ),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
+                                onTap: () => coursesProv.setSelectedMonth(monthNum),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? accent
+                                        : (isDark
+                                            ? Colors.white.withOpacity(0.05)
+                                            : Colors.white),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? accent
+                                          : AppColors.border(context),
+                                      width: isSelected ? 1.5 : 1,
+                                    ),
+                                    boxShadow: isSelected
+                                        ? [
+                                            BoxShadow(
+                                              color: accent.withOpacity(0.25),
+                                              blurRadius: 8,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -171,13 +206,13 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                         ? Colors.white
                                         : AppColors.primary,
                                   ),
-                                  const SizedBox(width: 6),
+                                  SizedBox(width: 6),
                                   Text(
                                     'Ji\'a $monthNum',
                                     style: TextStyle(
                                       color: isSelected
                                           ? Colors.white
-                                          : AppColors.textPrimaryLight,
+                                          : AppColors.textPrimary(context),
                                       fontWeight: isSelected
                                           ? FontWeight.w900
                                           : FontWeight.w700,
@@ -223,7 +258,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
           const Divider(height: 1, color: Color(0xFFE2E8F0)),
 
           // Vibrant Locked Banner if not subscribed
-          if (!isSubscribed)
+          if (!isSubscribed && !isGuestView)
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
               padding: const EdgeInsets.all(12),
@@ -329,37 +364,34 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                             shape: BoxShape.circle,
                             border: Border.all(color: AppColors.emeraldBorder),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.menu_book_rounded,
                             size: 40,
                             color: AppColors.primary,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: 16),
                         Text(
                           'Ji\'a ${coursesProv.selectedMonth} keessatti darsiin hin jiru.',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimaryLight,
+                            color: AppColors.textPrimary(context),
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        const Text(
+                        SizedBox(height: 4),
+                        Text(
                           'Ji\'oota biroo filachuun darsiilee ilaalaa.',
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.textSecondaryLight,
+                            color: AppColors.textSecondary(context),
                           ),
                         ),
                       ],
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
                     itemCount: courses.length,
                     itemBuilder: (context, index) {
                       final course = courses[index];
@@ -375,6 +407,8 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                   ),
           ),
         ],
+      ),
+      ),
       ),
     );
   }
@@ -415,9 +449,9 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0), width: 1.1),
+        border: Border.all(color: AppColors.border(context), width: 1.1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.04),
@@ -454,10 +488,10 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
             ),
             title: Text(
               course.title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w900,
                 fontSize: 15,
-                color: AppColors.textPrimaryLight,
+                color: AppColors.textPrimary(context),
               ),
             ),
             subtitle: Column(
@@ -525,7 +559,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                           Text(
                             '${course.lessons.length} ${loc.translate('lessons')}',
                             style: const TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
                               color: AppColors.sapphireBlue,
                             ),
@@ -557,7 +591,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                             Text(
                               'Cufamaa (Locked)',
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.rubyRed,
                               ),
@@ -579,7 +613,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppColors.surfaceBg(context),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Column(
@@ -587,10 +621,10 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                         children: [
                           Text(
                             course.description,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               height: 1.4,
-                              color: AppColors.textSecondaryLight,
+                              color: AppColors.textSecondary(context),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -610,12 +644,12 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'Guddina Koorsii (Progress):',
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.textSecondaryLight,
+                                          color: AppColors.textSecondary(context),
                                         ),
                                       ),
                                       Text(
@@ -665,11 +699,10 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                         onPressed: () {
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  MonthlyCurriculumScreen(
-                                    course: course,
-                                    guestOnly: isGuestView,
-                                  ),
+                              builder: (_) => MonthlyCurriculumScreen(
+                                course: course,
+                                guestOnly: isGuestView,
+                              ),
                             ),
                           );
                         },
@@ -700,7 +733,7 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.cardBg(context),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Material(
@@ -724,10 +757,10 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                       ),
                       title: Text(
                         lesson.title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       subtitle: Row(
@@ -745,20 +778,20 @@ class _CoursesListScreenState extends State<CoursesListScreen> {
                             child: Text(
                               lesson.contentType.name.toUpperCase(),
                               style: TextStyle(
-                                fontSize: 9,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w900,
                                 color: iconColor,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          SizedBox(width: 8),
                           Padding(
                             padding: const EdgeInsets.only(top: 3),
                             child: Text(
                               '⏱ ${lesson.duration}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: AppColors.textSecondaryLight,
+                                color: AppColors.textSecondary(context),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),

@@ -1,12 +1,14 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/preset_avatars.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/lesson_model.dart';
 import '../../../core/models/student_profile_model.dart';
 import '../../../core/models/user_model.dart';
+import '../../../core/widgets/auth_required_dialog.dart';
 import '../../admin/presentation/unified_admin_dashboard_screen.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../community/presentation/community_feed_screen.dart';
@@ -30,7 +32,11 @@ class HomeDashboardScreen extends StatelessWidget {
   final Function(int)? onNavigateTab;
   final bool guestOnly;
 
-  const HomeDashboardScreen({super.key, this.onNavigateTab, this.guestOnly = false});
+  const HomeDashboardScreen({
+    super.key,
+    this.onNavigateTab,
+    this.guestOnly = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -42,8 +48,11 @@ class HomeDashboardScreen extends StatelessWidget {
 
     final user = authProv.currentUser;
     final liveProfile = profileProv.profile ?? authProv.currentProfile;
-    final isAdmin = !guestOnly && user?.role == UserRole.admin;
-    final isSubscribed = user?.isSubscribed ?? false;
+    final isFixtureVisitor =
+        SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady;
+    final isGuest = guestOnly || (authProv.isVisitor && !isFixtureVisitor);
+    final isAdmin = !isGuest && user?.role == UserRole.admin;
+    final isSubscribed = !isGuest && (user?.isSubscribed ?? false);
 
     // Student identity details from unified profile source (Section 3)
     final studentName =
@@ -78,49 +87,70 @@ class HomeDashboardScreen extends StatelessWidget {
         : 0.0;
     final overallPercent = (overallProgress * 100).toInt();
 
+    final isDark = AppColors.isDark(context);
+
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.scaffoldBg(context),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 1. ANNUAL SUBSCRIPTION CARD (Magariisaa & Silver luxury styling)
-              _buildAnnualSubscriptionCard(
-                context,
-                loc,
-                user,
-                subProv,
-                academicLevel,
-              ),
+              // 1. ANNUAL SUBSCRIPTION CARD (2030 Dark Spatial Card)
+              if (!isGuest)
+                _buildAnnualSubscriptionCard(
+                  context,
+                  loc,
+                  user,
+                  subProv,
+                  academicLevel,
+                  isGuest: isGuest,
+                ),
+
+              // 1.5 CONTINUE LEARNING ENGAGEMENT CARD (Real Progress)
+              if (!isGuest && coursesProv.courses.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _buildContinueLearningCard(
+                  context,
+                  loc,
+                  coursesProv,
+                  completedLessons,
+                  totalLessons,
+                  overallPercent,
+                ),
+              ],
 
               // ADMIN SHORTCUT BANNERS (If admin logged in)
               if (isAdmin) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 _buildAdminShortcuts(context, loc),
               ],
 
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
 
-              // 2. MAIN SERVICES SECTION ("Tajaajiloota Ijoo") (4x2 button grid matching screenshot)
+              // 2. MAIN SERVICES SECTION ("Tajaajiloota Ijoo") (4x2 button grid)
               Row(
                 children: [
                   Container(
-                    width: 3.5,
+                    width: 4,
                     height: 16,
                     decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(2),
+                      gradient: const LinearGradient(
+                        colors: [AppColors.cyberCyan, AppColors.cyberEmerald],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                      borderRadius: BorderRadius.circular(3),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   Text(
                     loc.translate('mainServicesTitle'),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.textPrimaryLight,
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary(context),
                       letterSpacing: 0.2,
                     ),
                   ),
@@ -128,7 +158,13 @@ class HomeDashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              _buildMainServicesGrid(context, loc),
+              _buildMainServicesGrid(
+                context,
+                loc,
+                hidePaymentShortcut:
+                    isSubscribed &&
+                    (subProv.currentSubscription?.daysRemaining ?? 312) > 14,
+              ),
 
               const SizedBox(height: 16),
 
@@ -150,21 +186,28 @@ class HomeDashboardScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         Container(
-                          width: 3.5,
+                          width: 4,
                           height: 16,
                           decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(2),
+                            gradient: const LinearGradient(
+                              colors: [
+                                AppColors.cyberCyan,
+                                AppColors.cyberEmerald,
+                              ],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
+                            borderRadius: BorderRadius.circular(3),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             loc.translate('monthlyMaterialsHeader'),
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w900,
-                              color: AppColors.textPrimaryLight,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary(context),
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -176,12 +219,12 @@ class HomeDashboardScreen extends StatelessWidget {
                   const SizedBox(width: 6),
                   Flexible(
                     child: Align(
-                      alignment: Alignment.centerRight,
+                      alignment: AlignmentDirectional.centerEnd,
                       child: TextButton.icon(
                         style: TextButton.styleFrom(
-                          foregroundColor: AppColors.primary,
+                          foregroundColor: AppColors.cyberCyan,
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
+                            horizontal: 8,
                             vertical: 4,
                           ),
                         ),
@@ -236,8 +279,9 @@ class HomeDashboardScreen extends StatelessWidget {
     AppLocalizations loc,
     UserModel? user,
     SubscriptionProvider subProv,
-    String levelName,
-  ) {
+    String levelName, {
+    required bool isGuest,
+  }) {
     final status = user?.subscriptionStatus ?? SubscriptionStatus.none;
     final isFeeConfigured = subProv.settings.isConfigured;
     final feeAmount = subProv.settings.annualFee;
@@ -246,32 +290,36 @@ class HomeDashboardScreen extends StatelessWidget {
     final currentSub = subProv.currentSubscription;
     final int remainingDays = currentSub?.daysRemaining ?? 312;
 
+    final isDark = AppColors.isDark(context);
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFFFFFFFF),
-            Color(0xFFF4FAF6), // Gentle emerald-silver luxury tint
-          ],
+        gradient: LinearGradient(
+          colors: isDark
+              ? const [Color(0xFF0E172C), Color(0xFF121E38)]
+              : const [Color(0xFFFFFFFF), Color(0xFFF4FAF6)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: const Color(0xFFCBD5E1), // Refined Silver border
-          width: 1.4,
+          color: isDark
+              ? Colors.white.withOpacity(0.11)
+              : const Color(0xFFCBD5E1),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF087A45).withOpacity(0.08), // Soft green glow
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: (isDark ? AppColors.cyberCyan : AppColors.primary)
+                .withOpacity(isDark ? 0.12 : 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
-          const BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 4,
-            offset: Offset(0, 1),
+          BoxShadow(
+            color: Colors.black.withOpacity(isDark ? 0.35 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -285,34 +333,38 @@ class HomeDashboardScreen extends StatelessWidget {
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
+                    horizontal: 11,
+                    vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC), // Silver-white surface
+                    color: isDark
+                        ? Colors.white.withOpacity(0.06)
+                        : const Color(0xFFF8FAFC),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: const Color(0xFFCBD5E1), // Silver border
+                      color: isDark
+                          ? Colors.white.withOpacity(0.12)
+                          : const Color(0xFFCBD5E1),
                       width: 1.0,
                     ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.school_outlined,
-                        size: 13,
-                        color: AppColors.primary,
+                        size: 14,
+                        color: AppColors.accent(context),
                       ),
-                      const SizedBox(width: 5),
+                      SizedBox(width: 6),
                       Flexible(
                         child: Text(
                           levelName,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11.5,
+                          style: TextStyle(
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimaryLight,
+                            color: AppColors.textPrimary(context),
                           ),
                         ),
                       ),
@@ -324,124 +376,166 @@ class HomeDashboardScreen extends StatelessWidget {
               _buildStatusPill(status, loc),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 14),
 
           // Row 2: Calendar & Days Remaining (Left) and Annual Fee (Right)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.event_available_rounded,
-                    size: 18,
-                    color: AppColors.primary, // Islamic Green
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    loc.translate(
-                      'daysRemaining',
-                      params: {'days': '$remainingDays'},
-                    ),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimaryLight,
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                loc.translate(
-                  'annualFeeSub',
-                  params: {
-                    'fee':
-                        '${isFeeConfigured && feeAmount != null ? feeAmount.toInt() : 500}',
-                  },
-                ),
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF475569), // Silver/slate tone
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Row 3: Action Button with Green & Silver styling
-          Container(
-            height: 44,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [
-                  Color(0xFF087A45), // Deep Islamic Green
-                  Color(0xFF045A33), // Rich Dark Green
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: const Color(0xFFCBD5E1), // Polished Silver border
-                width: 1.4,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF087A45).withOpacity(0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const StudentSubscriptionScreen(),
-                    ),
-                  );
-                },
+              Expanded(
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.credit_card_rounded,
-                      size: 18,
-                      color: Color(0xFFF1F5F9), // Silver-white icon
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppColors.accent(context).withOpacity(0.14),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.event_available_rounded,
+                        size: 16,
+                        color: AppColors.accent(context),
+                      ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      status == SubscriptionStatus.approved
-                          ? loc.translate(
-                              'renewAnnualBtn',
-                              params: {
-                                'fee':
-                                    '${feeAmount != null ? feeAmount.toInt() : 500}',
-                              },
-                            )
-                          : loc.translate(
-                              'payAnnualBtn',
-                              params: {
-                                'fee':
-                                    '${feeAmount != null ? feeAmount.toInt() : 500}',
-                              },
-                            ),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: 0.2,
+                    Flexible(
+                      child: Text(
+                        loc.translate(
+                          'daysRemaining',
+                          params: {'days': '$remainingDays'},
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary(context),
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  loc.translate(
+                    'annualFeeSub',
+                    params: {
+                      'fee':
+                          '${isFeeConfigured && feeAmount != null ? feeAmount.toInt() : 500}',
+                    },
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.accent(context),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 10),
+
+          // Subtle visual progress bar for remaining days
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: (remainingDays / 365).clamp(0.0, 1.0),
+              minHeight: 4.5,
+              backgroundColor: isDark
+                  ? Colors.white.withOpacity(0.08)
+                  : const Color(0xFFE2E8F0),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                AppColors.accent(context),
+              ),
             ),
           ),
+          // Row 3: Luminous 3D Action Button (hidden for active paid students until near expiry)
+          if (status != SubscriptionStatus.approved || remainingDays <= 14) ...[
+            const SizedBox(height: 14),
+            Container(
+              height: 46,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFF2563EB),
+                    Color(0xFF06B6D4),
+                  ],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                borderRadius: BorderRadius.circular(14),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.cyberCyan.withOpacity(0.32),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () {
+                    if (isGuest) {
+                      AuthRequiredDialog.show(context);
+                      return;
+                    }
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const StudentSubscriptionScreen(),
+                      ),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.credit_card_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            status == SubscriptionStatus.approved
+                                ? loc.translate(
+                                    'renewAnnualBtn',
+                                    params: {
+                                      'fee':
+                                          '${feeAmount != null ? feeAmount.toInt() : 500}',
+                                    },
+                                  )
+                                : loc.translate(
+                                    'payAnnualBtn',
+                                    params: {
+                                      'fee':
+                                          '${feeAmount != null ? feeAmount.toInt() : 500}',
+                                    },
+                                  ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -455,43 +549,43 @@ class HomeDashboardScreen extends StatelessWidget {
 
     switch (status) {
       case SubscriptionStatus.approved:
-        bg = const Color(0xFFDDF5E6); // Soft green
-        fg = const Color(0xFF087A45);
+        bg = AppColors.cyberEmerald.withOpacity(0.16);
+        fg = const Color(0xFF34D399);
         icon = Icons.check_circle_rounded;
         text = loc.translate('statusActive');
         break;
       case SubscriptionStatus.pending:
-        bg = const Color(0xFFFFF1CC); // Soft amber
-        fg = const Color(0xFFD97706);
+        bg = const Color(0xFFF59E0B).withOpacity(0.16);
+        fg = const Color(0xFFFBBF24);
         icon = Icons.schedule_rounded;
         text = loc.translate('statusPending');
         break;
       case SubscriptionStatus.rejected:
-        bg = const Color(0xFFFFE4E6);
-        fg = AppColors.rubyRed;
+        bg = AppColors.rubyRed.withOpacity(0.18);
+        fg = const Color(0xFFFB7185);
         icon = Icons.cancel_rounded;
         text = loc.translate('statusRejectedPill');
         break;
       case SubscriptionStatus.expired:
-        bg = const Color(0xFFF1F5F9);
-        fg = const Color(0xFF64748B);
+        bg = Colors.white.withOpacity(0.08);
+        fg = const Color(0xFF94A3B8);
         icon = Icons.history_rounded;
         text = loc.translate('statusExpiredPill');
         break;
       case SubscriptionStatus.none:
-        bg = const Color(0xFFF1F5F9);
-        fg = const Color(0xFF475569);
+        bg = const Color(0xFFF59E0B).withOpacity(0.14);
+        fg = const Color(0xFFFCD34D);
         icon = Icons.lock_outline_rounded;
         text = loc.translate('statusNotPaidPill');
         break;
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: fg.withOpacity(0.35)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: fg.withOpacity(0.4)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -511,23 +605,155 @@ class HomeDashboardScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildContinueLearningCard(
+    BuildContext context,
+    AppLocalizations loc,
+    CoursesProvider coursesProv,
+    int completedLessons,
+    int totalLessons,
+    int overallPercent,
+  ) {
+    LessonModel? nextLesson;
+    String nextCourseId = '';
+    String nextCourseTitle = '';
+    String nextCourseInstructor = '';
+    for (final c in coursesProv.courses) {
+      for (final l in c.lessons) {
+        if (!coursesProv.isLessonCompleted(l.id)) {
+          nextLesson = l;
+          nextCourseId = c.id;
+          nextCourseTitle = c.title;
+          nextCourseInstructor = c.instructor;
+          break;
+        }
+      }
+      if (nextLesson != null) break;
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardBg(context),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.25),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha: AppColors.isDark(context) ? 0.22 : 0.04,
+            ),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.statusApprovedBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.play_lesson_rounded,
+              color: AppColors.primary,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  loc.translate('continueLearning'),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  nextLesson != null
+                      ? '$nextCourseTitle • ${nextLesson.title}'
+                      : '${loc.translate('lessonsCompletedLabel')}: $completedLessons/$totalLessons ($overallPercent%)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+            onPressed: () {
+              if (nextLesson != null) {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => LessonDetailsScreen(
+                      lesson: nextLesson!,
+                      courseId: nextCourseId,
+                      courseTitle: nextCourseTitle,
+                      instructor: nextCourseInstructor,
+                    ),
+                  ),
+                );
+              } else {
+                onNavigateTab?.call(1);
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   /// 2. MAIN SERVICES SECTION (8 Services in 4x2 Grid Matching Screenshot)
-  Widget _buildMainServicesGrid(BuildContext context, AppLocalizations loc) {
+  Widget _buildMainServicesGrid(
+    BuildContext context,
+    AppLocalizations loc, {
+    bool hidePaymentShortcut = false,
+  }) {
+    bool requireAccount() {
+      final auth = context.read<AuthProvider>();
+      final isFixtureVisitor =
+          SupabaseConfig.demoDataEnabled && !SupabaseConfig.isBackendReady;
+      if (!guestOnly && (!auth.isVisitor || isFixtureVisitor)) return false;
+      AuthRequiredDialog.show(context);
+      return true;
+    }
+
     final services = [
       // Row 1
       {
         'title': loc.translate('courses'), // Koorsoota
         'icon': Icons.menu_book_rounded,
+        'color': const Color(0xFF34D399),
         'action': () => onNavigateTab?.call(1), // Tab 1: Koorsoota
       },
       {
         'title': loc.translate('serviceArticles'), // Barreeffama
         'icon': Icons.article_rounded,
+        'color': const Color(0xFF22D3EE),
         'action': () => onNavigateTab?.call(1), // Tab 1: Materials
       },
       {
         'title': loc.translate('serviceVideos'), // Viidiyoo
         'icon': Icons.play_circle_fill_rounded,
+        'color': const Color(0xFF38BDF8),
         'action': () => onNavigateTab?.call(1), // Tab 1: Videos
       },
       {
@@ -535,7 +761,9 @@ class HomeDashboardScreen extends StatelessWidget {
           'serviceBooks',
         ), // Kitaabota (Books / Offline Library)
         'icon': Icons.auto_stories_rounded,
+        'color': const Color(0xFFFBBF24),
         'action': () {
+          if (requireAccount()) return;
           Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const OfflineDownloadsScreen()),
           );
@@ -545,12 +773,13 @@ class HomeDashboardScreen extends StatelessWidget {
       {
         'title': loc.translate('serviceQa'), // Gaaffii fi Deebii
         'icon': Icons.chat_bubble_outline_rounded,
+        'color': const Color(0xFFA78BFA),
         'action': () {
+          if (requireAccount()) return;
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => Scaffold(
                 appBar: AppBar(
-                  backgroundColor: AppColors.primary,
                   title: Text(loc.translate('serviceQa')),
                 ),
                 body: const QaListScreen(),
@@ -562,17 +791,19 @@ class HomeDashboardScreen extends StatelessWidget {
       {
         'title': loc.translate('serviceAnnouncements'), // Beeksisa
         'icon': Icons.campaign_outlined,
+        'color': const Color(0xFFFB7185),
         'action': () => onNavigateTab?.call(3), // Tab 3: Beeksisa
       },
       {
         'title': loc.translate('serviceExams'), // Qormaata
         'icon': Icons.fact_check_outlined,
+        'color': const Color(0xFF818CF8),
         'action': () {
+          if (requireAccount()) return;
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => Scaffold(
                 appBar: AppBar(
-                  backgroundColor: AppColors.primary,
                   title: Text(loc.translate('serviceExams')),
                 ),
                 body: const ExamsListScreen(),
@@ -581,17 +812,32 @@ class HomeDashboardScreen extends StatelessWidget {
           );
         },
       },
-      {
-        'title': loc.translate('serviceOnlinePayment'), // Kaffaltii Online
-        'icon': Icons.account_balance_wallet_outlined,
-        'action': () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => const StudentSubscriptionScreen(),
-            ),
-          );
-        },
-      },
+      hidePaymentShortcut
+          ? {
+              'title': loc.translate('browseArchive'), // Archive
+              'icon': Icons.archive_rounded,
+              'color': const Color(0xFF2DD4BF),
+              'action': () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const MonthlyArchiveScreen(),
+                  ),
+                );
+              },
+            }
+          : {
+              'title': loc.translate('serviceOnlinePayment'), // Kaffaltii Online
+              'icon': Icons.account_balance_wallet_outlined,
+              'color': const Color(0xFF2DD4BF),
+              'action': () {
+                if (requireAccount()) return;
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const StudentSubscriptionScreen(),
+                  ),
+                );
+              },
+            },
     ];
 
     return LayoutBuilder(
@@ -601,30 +847,35 @@ class HomeDashboardScreen extends StatelessWidget {
         final double spacing = totalWidth < 350 ? 8.0 : 10.0;
         final double itemWidth =
             (totalWidth - (spacing * (crossAxisCount - 1))) / crossAxisCount;
-        final double itemHeight = totalWidth < 350 ? 76.0 : 82.0;
+        final double itemHeight = totalWidth < 350 ? 94.0 : 98.0;
 
         Widget buildTile(Map<String, dynamic> s) {
-          return SizedBox(
-            width: itemWidth,
-            height: itemHeight,
+          final isDark = AppColors.isDark(context);
+          final Color accent = s['color'] as Color;
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              minWidth: itemWidth,
+              maxWidth: itemWidth,
+              minHeight: itemHeight,
+            ),
             child: Material(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
+              color: AppColors.cardBg(context),
+              borderRadius: BorderRadius.circular(18),
               child: InkWell(
                 onTap: s['action'] as VoidCallback?,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(18),
                 child: Container(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(
-                      color: const Color(0xFFE2E8F0),
-                      width: 1.1,
+                      color: AppColors.border(context),
+                      width: 1.0,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.025),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
+                        color: Colors.black.withOpacity(isDark ? 0.28 : 0.03),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
                       ),
                     ],
                   ),
@@ -635,23 +886,29 @@ class HomeDashboardScreen extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        s['icon'] as IconData,
-                        size: 26,
-                        color: const Color(
-                          0xFF1E293B,
-                        ), // Dark slate icon as in screenshot
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: accent.withOpacity(isDark ? 0.14 : 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          s['icon'] as IconData,
+                          size: 21,
+                          color: isDark ? accent : AppColors.primary,
+                        ),
                       ),
-                      const SizedBox(height: 6),
+                      SizedBox(height: 6),
                       Text(
                         s['title'] as String,
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimaryLight,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary(context),
                           height: 1.15,
                         ),
                       ),
@@ -699,17 +956,19 @@ class HomeDashboardScreen extends StatelessWidget {
     BuildContext context,
     AppLocalizations loc,
   ) {
+    final isDark = AppColors.isDark(context);
+    final accent = AppColors.accent(context);
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFCBD5E1), width: 1.2),
+        color: AppColors.cardBg(context),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border(context), width: 1.1),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF087A45).withOpacity(0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+            color: Colors.black.withOpacity(isDark ? 0.32 : 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -719,18 +978,21 @@ class HomeDashboardScreen extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryContainer,
-                  borderRadius: BorderRadius.circular(10),
+                  color: accent.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: accent.withOpacity(0.35),
+                  ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.groups_rounded,
-                  color: AppColors.primary,
+                  color: accent,
                   size: 22,
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -739,39 +1001,43 @@ class HomeDashboardScreen extends StatelessWidget {
                       children: [
                         Text(
                           loc.translate('communityFeedTitle'),
-                          style: const TextStyle(
-                            fontSize: 14,
+                          style: TextStyle(
+                            fontSize: 14.5,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimaryLight,
+                            color: AppColors.textPrimary(context),
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
+                            horizontal: 7,
+                            vertical: 2.5,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFDDF5E6),
-                            borderRadius: BorderRadius.circular(6),
+                            color: accent.withOpacity(0.16),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: accent.withOpacity(0.45),
+                            ),
                           ),
-                          child: const Text(
+                          child: Text(
                             'HAARAA',
                             style: TextStyle(
-                              fontSize: 9,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF087A45),
+                              color: accent,
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 3),
                     Text(
                       loc.translate('communityCardDesc'),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textSecondaryLight,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.textSecondary(context),
+                        height: 1.35,
                       ),
                     ),
                   ],
@@ -779,17 +1045,22 @@ class HomeDashboardScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           SizedBox(
-            height: 40,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+            height: 42,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                backgroundColor: isDark
+                    ? accent.withOpacity(0.14)
+                    : AppColors.primary,
+                foregroundColor: isDark ? accent : Colors.white,
+                side: BorderSide(
+                  color: isDark ? accent.withOpacity(0.45) : AppColors.primary,
+                  width: 1.1,
                 ),
-                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
               icon: const Icon(Icons.forum_rounded, size: 17),
               label: Text(
@@ -823,20 +1094,22 @@ class HomeDashboardScreen extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [
-            Color(0xFF0F5132), // Modern deep Islamic forest green
-            Color(0xFF087A45), // Modern emerald green
-            Color(0xFF136A3C), // Rich green
+            Color(0xFF0A2E26),
+            Color(0xFF0E1B33),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.goldAccent, width: 1.5),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: AppColors.cyberEmerald.withOpacity(0.35),
+          width: 1.2,
+        ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F5132).withOpacity(0.25),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: AppColors.cyberEmerald.withOpacity(0.14),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -848,14 +1121,17 @@ class HomeDashboardScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: AppColors.goldAccent.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.goldAccent, width: 1.5),
+                  color: AppColors.cyberEmerald.withOpacity(0.16),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppColors.cyberEmerald.withOpacity(0.45),
+                    width: 1.2,
+                  ),
                 ),
                 child: const Icon(
                   Icons.laptop_chromebook_rounded,
-                  color: AppColors.goldAccent,
-                  size: 26,
+                  color: AppColors.cyberEmerald,
+                  size: 24,
                 ),
               ),
               const SizedBox(width: 12),
@@ -879,7 +1155,7 @@ class HomeDashboardScreen extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Color(0xFFDDF5E6),
+                        color: Color(0xFFB4D8CC),
                         height: 1.3,
                       ),
                     ),
@@ -891,12 +1167,12 @@ class HomeDashboardScreen extends StatelessWidget {
           const SizedBox(height: 14),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.goldAccent,
-              foregroundColor: const Color(0xFF0F5132),
-              elevation: 2,
+              backgroundColor: AppColors.cyberEmerald,
+              foregroundColor: const Color(0xFF04140E),
+              elevation: 0,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
               ),
             ),
             icon: const Icon(Icons.volunteer_activism_rounded, size: 18),
@@ -921,13 +1197,12 @@ class HomeDashboardScreen extends StatelessWidget {
     AppLocalizations loc,
   ) {
     return InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => Scaffold(
               appBar: AppBar(
-                backgroundColor: AppColors.primary,
                 title: Text(loc.translate('progressReportTitle')),
               ),
               body: const ExamsListScreen(),
@@ -938,53 +1213,56 @@ class HomeDashboardScreen extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 1.1),
+          color: AppColors.cardBg(context),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.border(context), width: 1.0),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+              color: Colors.black.withOpacity(
+                AppColors.isDark(context) ? 0.28 : 0.03,
+              ),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
         child: Row(
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
-                color: const Color(
-                  0xFF0F5132,
-                ), // Deep Green container as in screenshot
-                borderRadius: BorderRadius.circular(10),
+                color: AppColors.accent(context).withOpacity(0.14),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.accent(context).withOpacity(0.35),
+                ),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.bar_chart_rounded,
-                color: Colors.white,
+                color: AppColors.accent(context),
                 size: 22,
               ),
             ),
-            const SizedBox(width: 14),
+            SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     loc.translate('progressReportTitle'),
-                    style: const TextStyle(
-                      fontSize: 13.5,
+                    style: TextStyle(
+                      fontSize: 14,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimaryLight,
+                      color: AppColors.textPrimary(context),
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  SizedBox(height: 2),
                   Text(
                     loc.translate('progressReportSubtitle'),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textSecondaryLight,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textSecondary(context),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -996,7 +1274,7 @@ class HomeDashboardScreen extends StatelessWidget {
                   ? Icons.arrow_back_ios_rounded
                   : Icons.arrow_forward_ios_rounded,
               size: 15,
-              color: AppColors.textSecondaryLight,
+              color: AppColors.textSecondary(context),
             ),
           ],
         ),
@@ -1015,7 +1293,7 @@ class HomeDashboardScreen extends StatelessWidget {
       return const SizedBox(
         height: 130,
         child: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
+          child: CircularProgressIndicator(color: AppColors.cyberCyan),
         ),
       );
     }
@@ -1026,9 +1304,9 @@ class HomeDashboardScreen extends StatelessWidget {
       return Container(
         height: 100,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          color: const Color(0xFF0F172A),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white.withOpacity(0.1)),
         ),
         child: Center(
           child: Column(
@@ -1036,7 +1314,7 @@ class HomeDashboardScreen extends StatelessWidget {
             children: [
               const Icon(
                 Icons.menu_book_rounded,
-                color: Color(0xFF94A3B8),
+                color: AppColors.textSecondaryDark,
                 size: 28,
               ),
               const SizedBox(height: 6),
@@ -1045,7 +1323,7 @@ class HomeDashboardScreen extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondaryLight,
+                  color: AppColors.textSecondaryDark,
                 ),
               ),
             ],
@@ -1055,7 +1333,7 @@ class HomeDashboardScreen extends StatelessWidget {
     }
 
     return SizedBox(
-      height: 134,
+      height: 152,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: allLessons.take(5).length,
@@ -1097,16 +1375,18 @@ class HomeDashboardScreen extends StatelessWidget {
           return Container(
             width: 220,
             margin: const EdgeInsets.only(right: 12),
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0), width: 1.1),
+              color: AppColors.cardBg(context),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.border(context), width: 1.0),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
+                  color: Colors.black.withOpacity(
+                    AppColors.isDark(context) ? 0.28 : 0.03,
+                  ),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
                 ),
               ],
             ),
@@ -1146,7 +1426,7 @@ class HomeDashboardScreen extends StatelessWidget {
                             Text(
                               lesson.contentType.name.toUpperCase(),
                               style: TextStyle(
-                                fontSize: 9,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w900,
                                 color: tagFg,
                               ),
@@ -1171,9 +1451,9 @@ class HomeDashboardScreen extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimaryLight,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimaryDark,
                       height: 1.3,
                     ),
                   ),
@@ -1183,16 +1463,16 @@ class HomeDashboardScreen extends StatelessWidget {
                       Text(
                         'Ji\'a ${lesson.monthNumber}',
                         style: const TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
+                          color: AppColors.cyberCyan,
                         ),
                       ),
                       Text(
                         lesson.duration,
                         style: const TextStyle(
-                          fontSize: 10.5,
-                          color: AppColors.textSecondaryLight,
+                          fontSize: 11,
+                          color: AppColors.textSecondaryDark,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1332,7 +1612,6 @@ class HomeDashboardScreen extends StatelessWidget {
                 MaterialPageRoute(
                   builder: (_) => Scaffold(
                     appBar: AppBar(
-                      backgroundColor: AppColors.primary,
                       title: Text(loc.translate('progressReportTitle')),
                     ),
                     body: const ExamsListScreen(),
@@ -1375,7 +1654,7 @@ class HomeDashboardScreen extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 9.5,
+              fontSize: 11.5,
               fontWeight: FontWeight.w700,
               color: color,
             ),

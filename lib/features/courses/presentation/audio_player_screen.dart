@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -139,25 +139,20 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen>
       return;
     }
 
+    final downloaded = await _downloadService.startDownload();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Sagalee buusuun jalqabameera...'),
-        duration: Duration(seconds: 1),
+      SnackBar(
+        content: Text(
+          downloaded
+              ? AppLocalizations.of(context).translate('downloaded')
+              : AppLocalizations.of(context)
+                    .translate('offlineDownloadUnavailable'),
+        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
-
-    await _downloadService.startDownload(
-      lessonId: widget.lesson.id,
-      resourceType: 'audio',
-      title: widget.lesson.title,
-      authorizedByBackend: widget.lesson.isAuthorized,
-      url: widget.lesson.audioUrl,
-      courseTitle: widget.courseTitle,
-      instructor: widget.instructor,
-      fileSize: '14.5 MB',
-    );
-    if (mounted) setState(() {});
+    setState(() {});
   }
 
   void _toggleBookmark() async {
@@ -327,8 +322,8 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen>
             bottom: MediaQuery.of(ctx).viewInsets.bottom,
           ),
           child: Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: AppColors.cardBg(context),
               borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
             ),
             padding: const EdgeInsets.all(20),
@@ -339,12 +334,12 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Yaadannoo Darsii Kanaa',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimaryLight,
+                        color: AppColors.textPrimary(context),
                       ),
                     ),
                     IconButton(
@@ -566,7 +561,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: Colors.white.withOpacity(0.15),
+                                color: AppColors.cardBg(context).withOpacity(0.15),
                                 width: 1.5,
                               ),
                             ),
@@ -596,7 +591,7 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen>
                                       ? 'TAPHACHAA JIRA'
                                       : 'DHABBACHUU',
                                   style: const TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 11,
                                     letterSpacing: 1.1,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.gold,

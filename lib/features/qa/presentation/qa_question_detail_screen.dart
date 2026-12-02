@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/localization/language_provider.dart';
 import '../../../core/models/qa_model.dart';
 import '../../../core/models/user_model.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -230,12 +231,13 @@ class _QaQuestionDetailScreenState extends State<QaQuestionDetailScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel')),
+              child: Text(AppLocalizations.of(context).translate('cancelBtn'))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryGreen),
             onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('OK', style: TextStyle(color: Colors.white)),
+            child: Text(AppLocalizations.of(context).translate('submit'),
+                style: const TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -274,9 +276,76 @@ class _QaQuestionDetailScreenState extends State<QaQuestionDetailScreen> {
     super.dispose();
   }
 
+  Future<void> _showEditPendingQuestionDialog(
+    BuildContext context,
+    String studentId,
+    AppLocalizations loc,
+  ) async {
+    final textCtrl = TextEditingController(text: _question.questionText);
+    final topicCtrl = TextEditingController(text: _question.topic ?? '');
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(loc.translate('qaEditQuestion')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: topicCtrl,
+              decoration: InputDecoration(
+                labelText: loc.translate('qaTopic'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: textCtrl,
+              maxLines: 4,
+              decoration: InputDecoration(
+                labelText: loc.translate('qaQuestionText'),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(loc.translate('cancelBtn')),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (textCtrl.text.trim().isEmpty) return;
+              Navigator.pop(ctx, true);
+            },
+            child: Text(loc.translate('submit')),
+          ),
+        ],
+      ),
+    );
+    if (saved == true && mounted) {
+      final ok = await context.read<QaProvider>().updatePendingQuestion(
+        questionId: _question.id,
+        studentId: studentId,
+        questionText: textCtrl.text.trim(),
+        topic: topicCtrl.text.trim(),
+      );
+      if (mounted && ok) {
+        setState(() {
+          _question = _question.copyWith(
+            questionText: textCtrl.text.trim(),
+            topic: topicCtrl.text.trim().isEmpty ? null : topicCtrl.text.trim(),
+          );
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(loc.translate('qaQuestionUpdated'))),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
+    final langProv = context.watch<LanguageProvider>();
     final auth = context.watch<AuthProvider>();
     final qa = context.watch<QaProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -293,8 +362,14 @@ class _QaQuestionDetailScreenState extends State<QaQuestionDetailScreen> {
     final isStudent = user?.role == UserRole.student;
     final isMyAssigned = isTeacher &&
         _question.assignedTeacherId == user?.id;
+    final canEditOwnPending = isStudent &&
+        _question.studentId == user?.id &&
+        (_question.status == QuestionStatus.pending ||
+            _question.status == QuestionStatus.sent);
 
-    return Scaffold(
+    return Directionality(
+      textDirection: langProv.textDirection,
+      child: Scaffold(
       backgroundColor: bg,
       appBar: AppBar(
         backgroundColor: AppColors.primaryGreen,
@@ -305,6 +380,13 @@ class _QaQuestionDetailScreenState extends State<QaQuestionDetailScreen> {
               color: Colors.white, fontWeight: FontWeight.bold),
         ),
         actions: [
+          if (canEditOwnPending)
+            IconButton(
+              icon: const Icon(Icons.edit_rounded, color: Colors.white),
+              tooltip: loc.translate('qaEditQuestion'),
+              onPressed: () =>
+                  _showEditPendingQuestionDialog(context, user!.id, loc),
+            ),
           IconButton(
             icon: Icon(
               _question.bookmarked
@@ -946,8 +1028,9 @@ class _QaQuestionDetailScreenState extends State<QaQuestionDetailScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   void _showFeedbackSnack(String key) {
     final loc = AppLocalizations.of(context);

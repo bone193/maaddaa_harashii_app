@@ -92,13 +92,15 @@ class CoursesProvider with ChangeNotifier {
 
   /// Get courses belonging to currently selected month
   List<CourseModel> get coursesForSelectedMonth {
-    return _courses
+    final list = _courses
         .where(
           (c) =>
               c.monthIndex == _selectedMonth ||
               c.lessons.any((l) => l.monthNumber == _selectedMonth),
         )
         .toList();
+    list.sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    return list;
   }
 
   /// Get course by id
@@ -349,13 +351,15 @@ class CoursesProvider with ChangeNotifier {
     required String lessonId,
     required String fileName,
     required Uint8List bytes,
-    String? contentType,
-  }) => _academicService.uploadLessonFile(
-    lessonId: lessonId,
-    fileName: fileName,
-    bytes: bytes,
-    contentType: contentType,
-  );
+  }) async {
+    final success = await _academicService.uploadLessonFile(
+      lessonId: lessonId,
+      fileName: fileName,
+      bytes: bytes,
+    );
+    if (success) await loadAcademicData(isAdmin: true);
+    return success;
+  }
 
   Future<bool> adminToggleLessonStatus(
     String lessonId,
@@ -363,6 +367,118 @@ class CoursesProvider with ChangeNotifier {
   ) async {
     final success = await _academicService.toggleLessonPublicationStatus(
       lessonId,
+      newStatus,
+    );
+    if (success) {
+      await loadAcademicData(isAdmin: true);
+    }
+    return success;
+  }
+
+  Future<bool> adminUpdateCourse(CourseModel course) async {
+    final success = await _academicService.updateCourse(course);
+    if (success) {
+      await loadAcademicData(isAdmin: true);
+    }
+    return success;
+  }
+
+  Future<bool> adminSetCourseActive(String courseId, bool isActive) async {
+    final success = await _academicService.setCourseActive(courseId, isActive);
+    if (success) {
+      await loadAcademicData(isAdmin: true);
+    }
+    return success;
+  }
+
+  Future<bool> adminDeleteCourse(String courseId) async {
+    final success = await _academicService.deleteCourse(courseId);
+    if (success) {
+      await loadAcademicData(isAdmin: true);
+    }
+    return success;
+  }
+
+  Future<bool> adminReorderCoursesInLevel(
+    String academicLevelId,
+    List<CourseModel> orderedCourses,
+  ) async {
+    final success = await _academicService.reorderCoursesInLevel(
+      academicLevelId,
+      orderedCourses,
+    );
+    if (success) {
+      await loadAcademicData(isAdmin: true);
+    }
+    return success;
+  }
+
+  Future<bool> adminMoveCourseToLevel({
+    required String courseId,
+    required String targetLevelId,
+  }) async {
+    final success = await _academicService.moveCourseToLevel(
+      courseId: courseId,
+      targetLevelId: targetLevelId,
+    );
+    if (success) {
+      await loadAcademicData(isAdmin: true);
+    }
+    return success;
+  }
+
+  Future<bool> adminUpdateLesson(LessonModel lesson) async {
+    final success = await _academicService.updateLesson(lesson);
+    if (success) {
+      await loadAcademicData(isAdmin: true);
+    }
+    return success;
+  }
+
+  Future<bool> adminDeleteLesson(String lessonId) async {
+    final success = await _academicService.deleteLesson(lessonId);
+    if (success) {
+      await loadAcademicData(isAdmin: true);
+    }
+    return success;
+  }
+
+  Future<bool> adminRemoveLessonMedia(
+    String lessonId,
+    String? storagePath,
+  ) async {
+    final success = await _academicService.removeLessonMedia(
+      lessonId,
+      storagePath,
+    );
+    if (success) {
+      await loadAcademicData(isAdmin: true);
+    }
+    return success;
+  }
+
+  Future<bool> adminReorderLessonsInCourse({
+    required String courseId,
+    required int monthNumber,
+    required List<LessonModel> orderedLessons,
+  }) async {
+    final success = await _academicService.reorderLessonsInCourse(
+      courseId: courseId,
+      monthNumber: monthNumber,
+      orderedLessons: orderedLessons,
+    );
+    if (success) {
+      await loadAcademicData(isAdmin: true);
+    }
+    return success;
+  }
+
+  Future<bool> adminBulkUpdateLessonStatus(
+    List<String> lessonIds,
+    PublicationStatus newStatus,
+  ) async {
+    final success = await _academicService.bulkUpdateLessonStatus(
+      lessonIds,
       newStatus,
     );
     if (success) {

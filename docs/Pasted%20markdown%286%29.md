@@ -3711,6 +3711,64 @@ Backup created before this documentation update:
 
 WP-11 remains **OPEN**. WP-12 remains **NOT SAFE TO EXECUTE**.
 
+# LOCAL IMPLEMENTATION PROGRESS — GUEST ACCOUNT-OWNED ROUTE GATES
+
+## Scope
+
+This local correction closes the remaining guest entry points that belong to a registered account. Guests can still browse the student-facing course route and open only lessons already classified and authorized as `public_free`. The client gate is a UX boundary only; Supabase RLS and authorized RPCs remain the final security boundary.
+
+## Implemented local correction
+
+- `lib/core/widgets/auth_required_dialog.dart` now also provides `AuthRequiredPage`, a full-page boundary for direct navigation to account-owned routes.
+- `lib/features/profile/presentation/profile_screen.dart` blocks production visitors from the profile page and avoids loading a visitor profile. Explicit local fixture mode remains available to tests only.
+- `lib/features/subscriptions/presentation/student_subscription_screen.dart` and `lib/features/subscriptions/presentation/student_payment_history_screen.dart` block direct guest access and do not load student subscription data for visitors.
+- `lib/features/qa/presentation/qa_list_screen.dart` and `lib/features/qa/presentation/ask_question_screen.dart` block the Q&A list and question-entry routes for visitors. Visitor draft saving and Q&A loading are also skipped.
+- `lib/features/home/presentation/home_dashboard_screen.dart` hides the annual-subscription card from guests and gates Q&A, exams, offline books/downloads, and online-payment service actions.
+- `lib/features/home/presentation/main_navigation_screen.dart` does not initialize account notifications or profiles for the guest-only route, while preserving explicit local fixture behavior for tests.
+- `lib/features/courses/presentation/courses_list_screen.dart` no longer presents the subscription-payment banner to guests; protected lesson taps continue through the existing account-required gate in `monthly_curriculum_screen.dart`.
+- Existing reader-level gates remain active for mark-complete, download, bookmark, private note, and lesson-question actions in the lesson, text, PDF, audio, and video screens.
+- `lib/core/localization/app_localizations.dart` contains the account-required title and message in Oromo, Amharic, Arabic, and English.
+
+## Validation evidence
+
+- Direct Dart analysis of all changed route, localization, widget, and test files reported **no compile errors**. The remaining output consists of existing warnings/informational diagnostics, including deprecated opacity APIs, unused legacy dashboard items, and duplicate localization keys.
+- `dart format` completed for the changed files.
+- `test/qa_module_test.dart`: **3 tests passed**, including the visitor Q&A boundary and no-fabricated-data assertion.
+- Focused learning, profile, academic, and Q&A regression run: **43 tests passed**.
+- Local Android debug build completed successfully: `build\\app\\outputs\\flutter-apk\\app-debug.apk`. The only build output beyond normal Gradle messages was the existing `device_info_plus` Kotlin Gradle Plugin compatibility warning.
+- The combined Q&A/home regression run reached the new Q&A assertions successfully. Three existing home-test expectations remain red because the repository already contains different Oromo labels (`Barnoota`/`Baga Nagaan dhuftan!`) and the pre-existing home-layout expectation for `Koorsoota`; these are not Supabase or guest-route errors.
+- No Supabase, database, migration, RLS, grant, RPC, Storage, Auth, production-data, or deployment operation was performed.
+- WP-11 remains **OPEN**. WP-12 remains **NOT SAFE TO EXECUTE** until its mandatory production evidence is available.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-guest-account-route-gates-20261122-235402.md`
+
+Production verification is still required for anonymous `public_free` lesson access, protected lesson/media authorization, and account-owned write denial. This local change must not be interpreted as a production RLS or RPC correction.
+
+# LOCAL IMPLEMENTATION PROGRESS — MONTHLY ARCHIVE GUEST PAYMENT GATE
+
+## Correction
+
+`lib/features/courses/presentation/monthly_archive_screen.dart` now distinguishes visitors from authenticated unpaid students.
+
+- A visitor who presses the archive's unlock button receives the shared login/register account-required dialog; the visitor is not sent to subscription plans or payment-method screens.
+- A visitor cannot open `authenticated_free` or `subscription_required` lessons directly from the archive. Only `public_free` lessons continue to open.
+- An authenticated unpaid student may still be directed to the subscription-plan flow for protected lessons.
+- The existing secure lesson authorization in `LessonPlayerScreen` remains in place as a second boundary.
+
+## Validation
+
+- Dart analysis reported no compile errors; only the existing `withOpacity` deprecation information remains in this file.
+- Android debug APK build completed successfully at `build\\app\\outputs\\flutter-apk\\app-debug.apk`.
+- No database, migration, Supabase, RLS, grant, RPC, Storage, Auth, production-data, or deployment operation was performed.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-monthly-archive-guest-gate-20261123-001416.md`
+
+WP-11 remains **OPEN**. WP-12 remains **NOT SAFE TO EXECUTE**.
+
 # LOCAL IMPLEMENTATION PROGRESS — READER-LEVEL ACCOUNT ACTION GATES
 
 ## Scope
@@ -3740,3 +3798,282 @@ Backup created before this documentation update:
 `C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-reader-auth-gates-20261118-053016.md`
 
 WP-11 remains **OPEN**. WP-12 remains **NOT SAFE TO EXECUTE**.
+
+# LOCAL IMPLEMENTATION PROGRESS — REGISTRATION ADMINISTRATION AND STUDENT DIRECTORY
+
+## Scope
+
+The registration administration page now covers academic-level management and richer student administration, including filtering by the owner-selected gender values (male/female), academic level, academic year, kebele, village, and account status. This is local implementation evidence only; it does not establish that the corresponding production schema, privileges, or policies are present.
+
+## Implemented locally
+
+- `lib/features/admin/presentation/registration_administration_screen.dart`: added an Academic Levels tab with create/edit, ordering, and active/inactive controls; added active/inactive controls to Kebele, Village, and Academic Year rows; expanded the student directory with search and filters for gender, academic level, year, kebele, village, and account status; added student detail display and editing for gender and academic/location assignments; active assignments are selectable, while an existing inactive assignment is shown only so it can be retained; multi-select account-status actions require a recorded reason, and the selection is cleared when search, filters, or data reloads change the visible set.
+- `lib/features/admin/services/registration_admin_service.dart`: added academic-level fetch/save and a scoped student academic-profile update operation. Existing writes remain subject to Supabase RLS and grants and will report failures if production does not authorize them.
+- `lib/core/models/student_profile_model.dart`: added nullable `gender` parsing and serialization while preserving existing profiles without a gender value.
+- `lib/features/auth/presentation/student_register_screen.dart`, `lib/features/auth/providers/auth_provider.dart`, and `lib/features/auth/services/supabase_auth_service.dart`: added required Male/Female selection to new student registration and passes the value through signup metadata.
+- `supabase/migrations/20261127090000_student_gender_and_admin_registration.sql`: prepared a local migration to add a nullable gender column constrained to `male`/`female`, store it through the locally expected `handle_new_student_profile()` trigger function, grant reference-table INSERT/UPDATE and profile UPDATE privileges, and use active-admin checks for management policies. A `BEFORE UPDATE` trigger prevents non-active-admin changes to gender, role, account status/audit fields, and academic/location assignments without recursive profile reads in the profile RLS policy. Existing rows remain nullable and are not changed.
+
+## Validation and boundaries
+
+- `dart format` completed for the changed Dart files.
+- Direct Dart analysis completed with **no errors**. It reported only informational lint notices, including pre-existing-style deprecated `DropdownButtonFormField.value` notices.
+- `flutter test test/student_gender_model_test.dart test/admin_route_guard_test.dart --reporter expanded`: **7 tests passed**, covering gender parsing/serialization, legacy profiles without gender, and unauthenticated access denial for the registration administration page and other admin routes.
+- `flutter build apk --debug` completed successfully and produced `build/app/outputs/flutter-apk/app-debug.apk`. Gradle emitted the existing restricted-Java-method and `device_info_plus` Kotlin Gradle Plugin warnings; neither prevented the build.
+- The new gender migration is local only and has not been applied to any database. The current production migration history, active trigger definition, gender column, grants, and RLS behavior remain **NOT VERIFIED**. Do not apply this migration until the outstanding WP-11 production-evidence and migration-reconciliation gates are satisfied and deployment is separately approved.
+- No Supabase settings, remote schema, policies, grants, functions, Storage, Auth settings, production data, or deployment were changed.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-admin-registration-student-directory-20261128-0004EAT.md`
+
+WP-11 remains **OPEN**. WP-12 remains **NOT SAFE TO EXECUTE**.
+
+# LOCAL IMPLEMENTATION PROGRESS — ADMIN ANNOUNCEMENT RECIPIENT TARGETING
+
+## Owner decision applied
+
+The project owner selected **“Choose recipients for each announcement.”** The composer now requires an explicit set of recipient account statuses for each new announcement. This is a per-announcement delivery choice; it does not establish a general rule about every suspended or deactivated user's ability to read unrelated records.
+
+## Implemented locally
+
+- `lib/features/notifications/presentation/admin_announcements_screen.dart`: admins can target students by any combination of gender (Male/Female), academic level, academic year, kebele, and village. Selected filters are combined with AND semantics. The admin explicitly selects one or more recipient statuses (active, pending, suspended, deactivated). Empty status selection is rejected. New announcements are first saved as drafts; the screen reports a draft if database creation or server publication fails. Scheduling is clearly unavailable and unchecked publication saves a draft.
+- `lib/features/notifications/services/announcements_service.dart` and `lib/core/models/announcement_model.dart`: targeting fields and recipient statuses are serialized. Live student announcement listing no longer makes a client-side audience authorization decision; it relies on database RLS. Demo filtering remains limited to demo fixtures. Legacy rows without the new field retain the historical all-status default in the model.
+- `lib/features/home/presentation/beeksisa_screen.dart`: removed profile-based client filtering from live announcement reads so the database remains authoritative.
+- `lib/features/auth/services/location_service.dart`: added active-village lookup for administrative audience selection.
+- `lib/features/admin/presentation/unified_admin_dashboard_screen.dart`: the dashboard's announcement entry opens the guarded announcement-management screen rather than the former shortcut that used a synthetic admin ID.
+- `lib/features/admin/presentation/registration_administration_screen.dart`: the student directory shows summary counts for the currently loaded/filtered students, gender categories, and account statuses to help admins understand the selected group before taking action.
+- `supabase/migrations/20261127214500_announcement_recipient_targeting.sql`: prepared a **local-only** migration. It adds audience criteria and per-announcement status columns, keeps existing rows' historical all-status recipient behavior, defaults new direct inserts to active recipients, restricts publishing to the active-admin RPC path, broadcasts idempotently using the authenticated administrator and profile data, and makes newly broadcast rows visible only to their server-recorded recipients. Legacy published rows that have not gone through the new broadcast path keep their prior audience-read behavior. Course-based announcements are explicitly rejected because course targeting is not implemented. The migration depends on the local `20261127090000_student_gender_and_admin_registration.sql` and must not be applied remotely until WP-11 reconciliation and separate deployment approval are complete.
+- `lib/core/localization/app_localizations.dart`: added recipient-targeting, status, and draft-flow text in Afaan Oromoo, Amharic, Arabic, and English.
+- `test/announcement_targeting_model_test.dart`: covers targeting serialization, legacy-row compatibility, rejection of an empty recipient-status choice, and rejection of scheduling while no scheduler exists.
+
+## Validation and boundaries
+
+- Dart analyzer: **no errors** in the inspected implementation files. Remaining diagnostics are informational notices and existing duplicate `targetAudienceLabel` map-key warnings in the localization file.
+- Focused Flutter tests for announcement targeting, notifications, and student gender: **15 passed**.
+- Android debug APK: **built successfully** at `build/app/outputs/flutter-apk/app-debug.apk`. Existing restricted-Java-method and `device_info_plus` Kotlin Gradle Plugin warnings remain.
+- SQL was not executed or applied. Production schema, migration history, grants, RLS policies, RPC definitions, Auth state, and Storage were not inspected or changed by this work. The migration is a proposed local definition only; its production compatibility remains **NOT VERIFIED**.
+- Scheduling, course targeting, and broader read/retention behavior for suspended users remain outside this implementation. WP-11 remains **OPEN**; WP-12 remains **NOT SAFE TO EXECUTE**.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-announcement-recipient-targeting-20261128-0045EAT.md`
+
+# LOCAL IMPLEMENTATION PROGRESS — ADMIN PAYMENT DASHBOARD
+
+## Scope and evidence status
+
+Local Flutter work on the administrator payment dashboard is complete for this package. This is local implementation and test evidence only. It does not prove that the production database has the required columns, grants, RLS policies, RPC definitions, or active-administrator checks. WP-11 remains **OPEN** and WP-12 remains **NOT SAFE TO EXECUTE**.
+
+## Implemented locally
+
+- `lib/features/subscriptions/presentation/admin_payment_dashboard_screen.dart`: annual-fee setup no longer substitutes a sample 500 ETB when the setting is missing; it validates a positive fee and positive duration, prevents duplicate submission while saving, records the current administrator ID and update time, and reports success only when the provider confirms the write. Failed writes remain visible in the dialog. Payment-method editing validates required name/code values, stays open on failure, and shows an in-progress state. Payment approval and rejection require a real current administrator ID; the synthetic `admin_001` fallback was removed. Approval passes the configured subscription duration. Rejection requires a reason and keeps database failures visible. The dashboard now shows load errors with retry instead of presenting a failed query as an empty payment list. A receipt storage path is no longer described as “Storage Verified”; the screen states that the path is not a verified image preview.
+- `lib/features/subscriptions/providers/subscription_provider.dart`: fee-setting and payment-method writes now use `try/catch/finally`, expose failure messages, and reliably clear loading state. A successful method write is kept distinct from a subsequent list-refresh failure to prevent unsafe retries that could create duplicates.
+- `lib/features/subscriptions/services/subscription_service.dart`: admin payment and payment-method read failures and write failures are rethrown for the provider to display; settings updates now include `updated_by`; payment-method update versus insert is determined by whether the database ID is empty rather than by a UUID-format guess.
+- `test/admin_payment_dashboard_test.dart`: added a widget test proving invalid fee input is rejected without closing the dialog and a valid fee is saved.
+
+## Validation
+
+- Dart analyzer on the three changed implementation files and new widget test: **no errors**. Three existing informational notices remain in the dashboard (`withOpacity` deprecations and an unnecessary underscore warning).
+- `test/admin_payment_dashboard_test.dart` and `test/payment_and_subscription_management_test.dart`: **12 tests passed**.
+- Android debug APK build: **passed**, output at `build/app/outputs/flutter-apk/app-debug.apk`. Existing Gradle restricted-Java-method and `device_info_plus` Kotlin Gradle Plugin warnings remain.
+
+## Remaining blockers and boundaries
+
+- Actual production authorization is still determined by database RLS/grants and the payment approval/rejection RPCs. The app model only exposes the user's role here; it does not independently establish active account status. Production RPCs must enforce an active administrator, authenticated identity, pending-payment transition rules, and atomic subscription updates. Current production definitions and privileges are **NOT VERIFIED**; local migration files are not proof of production behavior.
+- Receipt selection/upload remains a demo placeholder in the student payment screen. No receipt bucket, upload policy, or working preview path was verified. The dashboard therefore does not claim that a stored path proves an uploaded receipt. Real receipt upload and review must wait for verified Storage design and production evidence.
+- Production `payment_methods` and `subscription_settings` schema/grants/RLS, including permission to write `updated_by`, remain subject to WP-11 evidence and migration reconciliation.
+
+No SQL or migration file was edited or run. No Supabase configuration, database object, RLS policy, grant, function, trigger, Storage bucket/policy, Auth setting, production data, or deployment was changed. No remote connection was made.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-admin-payment-dashboard-20261128-0112EAT.md`
+
+# LOCAL IMPLEMENTATION PROGRESS — STUDENT PAYMENT SUBMISSION GUARDS
+
+## Scope and evidence status
+
+The student-side payment submission flow now fails closed in the local Flutter client when the user is not a student or the annual fee is not configured. This is local app behavior only. It is not proof of server-side authorization, production payment settings, or production Storage configuration. WP-11 remains **OPEN**; WP-12 remains **NOT SAFE TO EXECUTE**.
+
+## Implemented locally
+
+- `lib/features/subscriptions/presentation/payment_submission_screen.dart`: removed the fake receipt-selection interaction and its fabricated storage path; receipt image upload is stated as unavailable until a real private receipt bucket and authorization policy are verified. A student must have a real student account to submit. The amount is read-only and comes from the configured annual fee; the 500 ETB fallback and `temp_student` identity were removed. Missing fee configuration blocks submission with an explanation. Failed payment submission errors are shown to the student.
+- `lib/features/subscriptions/presentation/student_subscription_screen.dart`: the payment-method flow is disabled unless the account is a student, a positive annual fee is configured, and an active payment method is available. A missing payment-method setup is explained.
+- `lib/core/localization/app_localizations.dart`: added receipt-upload-unavailable and student/payment-method requirement text in Afaan Oromoo, Amharic, Arabic, and English.
+- `lib/features/subscriptions/providers/subscription_provider.dart` and `lib/features/subscriptions/services/subscription_service.dart`: payment submission now reliably clears loading state and reports database errors rather than leaving the form stuck or silently failing.
+- `test/payment_submission_guard_test.dart`: verifies a guest is sent to the account-required page and an unconfigured fee leaves the amount empty/read-only and disables submission.
+
+## Validation
+
+- Dart analyzer: **no errors** in the changed implementation and test files. It reports four duplicate localization-map-key warnings and two deprecated-opacity informational notices.
+- `test/payment_submission_guard_test.dart`, `test/admin_payment_dashboard_test.dart`, and `test/payment_and_subscription_management_test.dart`: **14 tests passed**.
+- Android debug APK rebuilt successfully at `build/app/outputs/flutter-apk/app-debug.apk`. Gradle continues to show its restricted-Java-method and `device_info_plus` Kotlin Gradle Plugin warnings.
+
+## Remaining blockers and boundaries
+
+- Receipt image upload and preview still require a confirmed private Storage bucket, object-path design, and policies. None were created or verified. Students submit the real transaction reference and payment details without a receipt image for now.
+- Read-only amount display is a client-side correctness guard, not a security boundary. Production authorization/RPC must be reviewed to determine whether the submitted amount is checked against the configured fee before approval. Production RPC definitions, policies, grants, and migration state remain unverified.
+- Production `payments`, `payment_methods`, and `subscription_settings` definitions and privileges remain subject to WP-11 evidence collection and migration reconciliation.
+
+No SQL or migration was edited or executed. No Supabase configuration, remote database, RLS, grant, RPC, Storage, Auth, production data, deployment, or phone installation was changed.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-student-payment-guard-20261128-0125EAT.md`
+
+# LOCAL IMPLEMENTATION PROGRESS — STUDENT LESSON ACADEMIC-YEAR AUTHORIZATION
+
+## Scope and evidence status
+
+This local-only package closes a server authorization gap in the current local migration definition: Flutter filters the course list by a student's registered academic year, but the lesson-content RPC did not enforce the same condition. The inspected local migrations do not establish current production behavior. WP-11 remains **OPEN**; WP-12 remains **NOT SAFE TO EXECUTE**.
+
+## Implemented locally
+
+- `supabase/migrations/20261127223000_student_lesson_academic_year_authorization.sql`: replaces the local `get_lesson_secure_content(uuid)` definition to require an active account for authenticated protected lesson access and to require a student's registered academic year to match the course before returning lesson content. It prefers `academic_year_id`; for legacy courses without an ID, it permits a normalized name match against `academic_years.name`, consistent with the existing Flutter listing fallback. It also preserves publication/course-active checks, academic-level checks, subscription checks for subscription-required lessons, and active teacher-assignment checks. `public_free` remains available to guests. The function returns protected fields only after its authorization branches pass. This migration is **not applied** to a local or remote database.
+- `test/lesson_authorization_migration_contract_test.dart`: added a static migration-contract test for the year, account-status, academic-level, subscription, teacher-assignment, publication, and protected-field clauses. This is not a PostgreSQL runtime authorization test.
+- Existing local Flutter year filtering remains in `lib/features/courses/services/academic_service.dart`; existing UI-level year filtering coverage is in `test/academic_and_learning_materials_test.dart`.
+
+## Validation
+
+- Migration-contract assertions executed against the local migration file: **passed**.
+- `git diff --check`: **passed**; Git printed line-ending conversion notices for existing modified files.
+- Dart formatter on the new test: **passed**.
+- Flutter test execution was attempted for the new contract test and the existing academic-year test, but the Flutter test runner produced no output and did not complete; the runs were interrupted. Therefore those Flutter tests are **not verified as passing in this package**. PostgreSQL behavior has not been exercised in a disposable local database.
+
+## Remaining blockers and boundaries
+
+- This migration is local preparation only. Production schema, migration history, RPC definition, grants, RLS, and deployment readiness remain **NOT VERIFIED** under WP-11. Do not apply it remotely without the required evidence and separate deployment approval.
+- The inspected local subscription schema does not associate a subscription with an academic year. This package checks the student's current course-year eligibility, but it does not enforce the approved no-automatic-carryover subscription rule. Historical subscription year cannot be inferred from the local schema; a separate design must address this without inventing backfill data.
+- The inspected local migrations contain no server-recorded previous-open lesson entitlement. The approved post-expiry same-lesson rule therefore remains unimplemented. Product decisions about entitlement revocation after an academic-level change or lesson archival remain pending; this package makes no decision on either behavior.
+- `public_free` intentionally remains public to guests, so it is not restricted by a student's academic year. This preserves the approved guest access rule.
+
+No remote database, Supabase setting, Auth, Storage policy, production data, or deployment was changed. No migration was executed.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-lesson-year-authorization-20261128-0136EAT.md`
+
+## Validation update — user-run Flutter test
+
+The earlier note that the new Flutter test had not completed is superseded for the migration-contract test only. The project owner ran `flutter test --no-pub test/lesson_authorization_migration_contract_test.dart` from the Flutter project root and reported **1 test passed**. The broader `test/academic_and_learning_materials_test.dart` run did not complete in the agent's execution session and remains unverified here. PostgreSQL runtime behavior and production behavior remain unverified.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-lesson-year-test-result-20261128-0150EAT.md`
+
+# LOCAL IMPLEMENTATION PROGRESS — OFFLINE DOWNLOAD FAIL-CLOSED GUARD
+
+## Scope and evidence status
+
+Inspection found that the local `DownloadService.startDownload()` simulated progress, returned a synthetic Android path, and persisted a `downloaded` status without transferring or saving a file. Flutter screens also displayed a “download started” message without checking whether an actual download succeeded. This local code behavior is confirmed; production behavior is not relevant to this client-side defect.
+
+## Implemented locally
+
+- `lib/features/courses/services/download_service.dart`: removed the simulated progress and synthetic local path. Offline downloads now return unavailable until a trusted offline-entitlement and real-file lifecycle exist. The service clears legacy persisted records created by the simulated implementation so they cannot continue to appear as real downloads.
+- `lib/features/courses/presentation/lesson_details_screen.dart`, `pdf_reader_screen.dart`, `audio_player_screen.dart`, `video_player_screen.dart`, and `text_reader_screen.dart`: download actions no longer claim a download has started or completed; they report that offline downloads are unavailable.
+- `lib/core/localization/app_localizations.dart`: added that message in Afaan Oromoo, Amharic, Arabic, and English.
+- `test/offline_media_player_test.dart` and `test/student_learning_module_test.dart`: updated expectations so the client cannot mark content downloaded without a real, authorized offline implementation.
+
+## Validation
+
+- Dart analyzer on changed Dart files: **no errors**. Existing infos remain (BuildContext-across-async-gap and deprecated opacity notices); the localization file also retains four pre-existing duplicate-key warnings.
+- Flutter test execution was attempted for `test/offline_media_player_test.dart` but stalled without output and was interrupted. Test results are therefore **not verified as passing** in this environment. The project owner should run the targeted tests from the project root.
+- Formatter completed successfully.
+
+## Remaining blockers and boundaries
+
+- Actual offline downloads remain unavailable. Implementing them requires a server-trusted entitlement, expiry and suspension enforcement, real file storage, user/account binding, and lifecycle/cleanup behavior. This preserves the approved rule that paid offline access stops at subscription expiry.
+- The separate server-side entitlement design, production Storage/RPC evidence, and WP-11 remain outstanding. No remote migration or deployment is authorized by this local change.
+- Existing simulated download entries will be cleared when the updated app starts. The inspected implementation did not create actual files, so those entries represented placeholders.
+
+No database, migration, Supabase configuration, production data, Storage policy, or deployment was changed for this package.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-offline-download-fail-closed-20261128-0205EAT.md`
+
+# LOCAL IMPLEMENTATION PROGRESS — ADMIN LESSON MEDIA UPLOAD FLOW
+
+## Scope and evidence status
+
+Inspection of this local checkout found that PDF/audio/video/image lessons could be inserted directly as published before any selected file was validated or uploaded. Upload failures left published lessons with no media. The admin UI also sent wildcard MIME types such as `video/*` and `audio/*`, and the client treated a Storage upload as success even if the subsequent lesson-row update affected no row. These are confirmed local-code findings only; current production Storage policies and table permissions remain unverified under WP-11.
+
+## Implemented locally
+
+- `lib/features/courses/services/lesson_media_upload_rules.dart`: centralizes the accepted file extensions and concrete MIME types for PDF, audio, video, and image lessons, including case-insensitive matching.
+- `lib/features/courses/presentation/admin_content_management_screen.dart`: requires a non-empty file whose extension matches the selected media type. Media lessons are inserted as drafts, use a saving state to prevent repeated submissions, upload first, and publish only after the upload and publication update both succeed. A failed upload or publication leaves the lesson as a draft and reports that state. Changing the content type clears an earlier file selection.
+- `lib/features/courses/services/academic_service.dart`: creates a unique object path under `lessons/<lesson-id>/`, infers a concrete MIME type from the file extension, rejects unknown types, and verifies that the lesson row was updated. If the row update returns no row, it attempts to remove the newly uploaded object and reports failure.
+- `lib/features/courses/providers/courses_provider.dart`: reloads admin course/lesson data after a successful media upload so the uploaded storage path is reflected in current metadata.
+- `lib/core/localization/app_localizations.dart`: added localized validation, upload-failure, and publish-failure messages for Afaan Oromoo, Amharic, Arabic, and English.
+- `test/offline_media_player_test.dart`: added focused extension/MIME mapping and mismatch assertions.
+
+## Validation
+
+- Dart analysis on the changed media-upload source and test files: **no errors**. Eight existing infos remain (deprecated dropdown `value` uses, one `prefer_final_fields`, and an existing unnecessary import).
+- Formatter completed successfully.
+- `flutter test --no-pub test/offline_media_player_test.dart` was attempted from this checkout but the runner produced no output and was interrupted. The new test is **not verified as passing** here. The owner’s earlier successful test run was from a different, incorrect folder and does not validate this checkout.
+- No release or debug APK was built for this media-upload change.
+
+## Remaining blockers and boundaries
+
+- Actual signed-URL access and playback of a real uploaded file still depend on verified production Storage policies, RPC behavior, and object metadata. WP-11 remains **OPEN**; no production behavior is claimed as fixed.
+- Offline downloads remain unavailable until the trusted entitlement and file-lifecycle design is implemented.
+- No migration, SQL, remote database, Supabase configuration, Storage policy, production data, or deployment was changed by this package.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-admin-media-upload-20261128-0230EAT.md`
+
+# LOCAL IMPLEMENTATION PROGRESS — AUDIO AND PDF TEST VERIFICATION
+
+## Scope and evidence status
+
+This update records local verification in the Downloads checkout only. It does not change the prior production-evidence classifications or close WP-11.
+
+## Implemented locally
+
+- `lib/features/courses/providers/audio_player_provider.dart`: changed native `just_audio` player creation to lazy initialization. Fixture playback and tests no longer construct a platform player; real server-backed playback still initializes and uses `just_audio` when required.
+- `test/offline_media_player_test.dart`: explicitly enables demo fixtures only for the audio/PDF tests that exercise fixture UI, then resets the override. This keeps the PDF widget test independent from unavailable Supabase access while preserving its separate unauthorized-content test.
+
+## Validation
+
+- `dart format` completed for the changed provider and test file.
+- Dart analyzer on the provider, test, and PDF reader: **no errors**. One existing informational style notice remains at `pdf_reader_screen.dart:40` (`prefer_final_fields`).
+- `flutter test --no-pub test/offline_media_player_test.dart`, run from `C:\Users\Bone\Downloads\maaddaa_harashii_app`: **8 passed**.
+- `flutter test --no-pub test/student_learning_module_test.dart`, run from `C:\Users\Bone\Downloads\maaddaa_harashii_app`: **13 passed**.
+- These results supersede earlier entries in this plan that marked these two targeted suites as stalled or unverified. No full-suite result is claimed.
+
+## Boundaries and remaining status
+
+- This is local code and test evidence only. No build, migration, SQL, remote database, Supabase configuration, Auth, RLS, grant, Storage policy, production data, or deployment was changed.
+- WP-11 remains **OPEN**. WP-12 remains **NOT SAFE TO EXECUTE** until WP-11 mandatory production evidence and acceptance criteria are satisfied.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-audio-pdf-tests-20261128-0405EAT.md`
+## Full Flutter suite validation update — 2026-11-28
+
+The first full-suite run exposed five outdated expectations for three Afaan Oromoo labels. The app labels had changed without an approved copy decision, so the established values were restored in `lib/core/localization/app_localizations.dart`: `welcomeGreeting` is `Nagaan dhuftan!`, `courses` is `Koorsoota`, and `projectDevSupportTitle` is `Deeggarsa Misooma Pirojektii Sooftiweerii`.
+
+Validation from `C:\Users\Bone\Downloads\maaddaa_harashii_app`:
+
+- `flutter test --no-pub`: **166 passed, 0 failed**.
+- This includes the offline media, PDF, audio player, student learning, dashboard localization, and project-support tests.
+- No full APK build or on-device smoke test was performed in this validation step.
+
+This remains local-only evidence. No database, migration, Supabase configuration, Auth, RLS, grant, Storage policy, production data, or deployment was changed. WP-11 remains **OPEN**; WP-12 remains **NOT SAFE TO EXECUTE** pending the required production evidence.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-full-suite-20261128-0422EAT.md`
+## Android debug build validation update — 2026-11-28
+
+- `flutter build apk --debug --no-pub` completed successfully from `C:\Users\Bone\Downloads\maaddaa_harashii_app` in approximately 93 seconds.
+- Generated local artifact: `build\app\outputs\flutter-apk\app-debug.apk` (204,923,900 bytes).
+- Gradle emitted a future-compatibility warning because `device_info_plus` currently applies Kotlin Gradle Plugin. The build succeeded; this warning is not a test failure.
+- The APK was not installed or launched on a phone. This build does not validate live Supabase behavior.
+- No production changes were made. WP-11 remains **OPEN**; no remote migration or deployment is authorized.
+
+Backup created before this documentation update:
+
+`C:\Users\Bone\Downloads\maaddaa_harashii_app\docs\Pasted%20markdown%286%29.backup-debug-apk-20261128-0425EAT.md`

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
@@ -202,24 +202,24 @@ class _ExamsListScreenState extends State<ExamsListScreen>
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: 18),
 
-          const Text(
+          Text(
             'Qormaata Yaalii Qophaa\'an:',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
 
           if (mockExams.isEmpty) ...[
-            const Center(child: Text('Qormaanni yaalii yeroo ammaa hin jiru.')),
+            Center(child: Text('Qormaanni yaalii yeroo ammaa hin jiru.')),
           ] else ...[
             ...mockExams.map((exam) {
               return Container(
                 margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.cardBg(context),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border(context)),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.02),
@@ -240,20 +240,20 @@ class _ExamsListScreenState extends State<ExamsListScreen>
                             color: AppColors.primaryContainer,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.assignment_turned_in_rounded, color: AppColors.primary, size: 20),
+                          child: Icon(Icons.assignment_turned_in_rounded, color: AppColors.primary, size: 20),
                         ),
-                        const SizedBox(width: 10),
+                        SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 exam.title,
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimaryLight),
+                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary(context)),
                               ),
                               Text(
                                 exam.courseTitle,
-                                style: const TextStyle(fontSize: 11, color: AppColors.textSecondaryLight),
+                                style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                               ),
                             ],
                           ),
@@ -414,24 +414,24 @@ class _ExamsListScreenState extends State<ExamsListScreen>
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
 
-          const Text(
+          Text(
             'Qormaata Idilee Ji\'aa (Monthly Exams):',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
 
           if (officialExams.isEmpty) ...[
-            const Center(child: Text('Qormaanni idilee yeroo ammaa hin jiru.')),
+            Center(child: Text('Qormaanni idilee yeroo ammaa hin jiru.')),
           ] else ...[
             ...officialExams.map((exam) {
               return Container(
                 margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.cardBg(context),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border(context)),
                 ),
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -445,20 +445,20 @@ class _ExamsListScreenState extends State<ExamsListScreen>
                             color: AppColors.amberBg,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.workspace_premium_rounded, color: AppColors.amberGold, size: 20),
+                          child: Icon(Icons.workspace_premium_rounded, color: AppColors.amberGold, size: 20),
                         ),
-                        const SizedBox(width: 10),
+                        SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 exam.title,
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimaryLight),
+                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary(context)),
                               ),
                               Text(
                                 exam.courseTitle,
-                                style: const TextStyle(fontSize: 11, color: AppColors.textSecondaryLight),
+                                style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                               ),
                             ],
                           ),
@@ -471,7 +471,7 @@ class _ExamsListScreenState extends State<ExamsListScreen>
                           ),
                           child: const Text(
                             'Availabile',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF16A34A)),
                           ),
                         ),
                       ],
@@ -558,21 +558,21 @@ class _ExamsListScreenState extends State<ExamsListScreen>
                 'Bu\'aawwan fi Sadarkaa (Results & Rankings)',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.primaryDark),
               ),
-              const SizedBox(width: 8),
-              const Icon(Icons.emoji_events_rounded, color: AppColors.amberGold, size: 20),
+              SizedBox(width: 8),
+              Icon(Icons.emoji_events_rounded, color: AppColors.amberGold, size: 20),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
 
           if (results.isEmpty) ...[
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.cardBg(context),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border(context)),
               ),
-              child: const Center(
+              child: Center(
                 child: Text('Hanga ammaatti qormaanni xumurame hin jiru.'),
               ),
             ),
@@ -584,9 +584,9 @@ class _ExamsListScreenState extends State<ExamsListScreen>
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.cardBg(context),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border(context)),
                 ),
                 child: ListTile(
                   contentPadding: const EdgeInsets.all(12),
@@ -614,7 +614,7 @@ class _ExamsListScreenState extends State<ExamsListScreen>
                         child: Text(
                           isPassed ? 'Darbee Jira' : 'Kufaa',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 11,
                             fontWeight: FontWeight.bold,
                             color: isPassed ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
                           ),
@@ -628,7 +628,7 @@ class _ExamsListScreenState extends State<ExamsListScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Qabxii: ${res.score}/${res.totalPossible} (${res.percentage.toInt()}%)'),
-                        Text(formattedDate, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                        Text(formattedDate, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                       ],
                     ),
                   ),
@@ -681,9 +681,9 @@ class _ExamsListScreenState extends State<ExamsListScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.cardBg(context),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: AppColors.border(context)),
         ),
         child: Column(
           children: [
@@ -699,7 +699,7 @@ class _ExamsListScreenState extends State<ExamsListScreen>
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
             ),
           ],
         ),
@@ -711,15 +711,15 @@ class _ExamsListScreenState extends State<ExamsListScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: AppColors.surfaceBg(context),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 13, color: const Color(0xFF475569)),
-          const SizedBox(width: 4),
-          Text(text, style: const TextStyle(fontSize: 11, color: Color(0xFF334155), fontWeight: FontWeight.w600)),
+          SizedBox(width: 4),
+          Text(text, style: TextStyle(fontSize: 11, color: AppColors.textPrimary(context), fontWeight: FontWeight.w600)),
         ],
       ),
     );

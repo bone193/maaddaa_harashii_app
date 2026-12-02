@@ -143,6 +143,36 @@ class QaProvider with ChangeNotifier {
     }
   }
 
+  Future<bool> updatePendingQuestion({
+    required String questionId,
+    required String studentId,
+    required String questionText,
+    String? topic,
+  }) async {
+    _isSubmitting = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final updated = await _service.updatePendingQuestion(
+        questionId: questionId,
+        studentId: studentId,
+        questionText: questionText,
+        topic: topic,
+      );
+      _myQuestions = _myQuestions
+          .map((q) => q.id == questionId ? updated : q)
+          .toList();
+      return true;
+    } catch (error, stackTrace) {
+      debugPrint('Q&A question update failed: $error\n$stackTrace');
+      _errorMessage = error.toString();
+      return false;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
+  }
+
   // ── existing: submit answer ─────────────────────────────────────
 
   Future<bool> submitAnswer({

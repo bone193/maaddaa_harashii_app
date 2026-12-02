@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../../../core/models/annual_subscription_model.dart';
 import '../../../core/models/payment_method_model.dart';
 import '../../../core/models/payment_model.dart';
@@ -64,37 +67,32 @@ class SubscriptionProvider with ChangeNotifier {
       .where((p) => p.isApproved)
       .fold(0.0, (sum, p) => sum + p.amount);
 
+  /// Builds the annual plan from DB-loaded settings and payment methods.
+  /// Bank account numbers are derived from [_paymentMethods], which are
+  /// managed by admins in the payment_methods table — no hardcoded values.
   SubscriptionPlanModel get currentPlan => SubscriptionPlanModel(
-        id: 'plan_annual',
-        title: 'Kaffaltii Waggaa (Annual Subscription)',
-        price: _settings.annualFee ?? 0.0,
-        currency: _settings.currency,
-        durationMonths: '${_settings.durationMonths}',
-        benefits: const [
-          'Darsiilee hunda (Aqidah, Fiqh, Siiraa) daangaa malee dhaggeeffachuu',
-          'Barreeffamoota, PDF, fi Viidiyoo darsiiwwanii hunda banuu',
-          'Sagalee (Audio) fi Kitaabota bilbilatti fe\'achuu (Offline)',
-          'Barsiisotaaf gaaffii dhiyeessuu fi deebii dhuunfaa argachuu (Q&A)',
-          'Qormaata seera qabeessa fudhachuu fi ragaa xumuraa argachuu',
-        ],
-        bankAccounts: [
-          BankAccountInfo(
-            bankName: 'Commercial Bank of Ethiopia (CBE)',
-            accountHolder: 'MAADDAA HARAASHII SHEEKH ADAM TUULA',
-            accountNumber: '1000123456789',
-          ),
-          BankAccountInfo(
-            bankName: 'Awash Bank',
-            accountHolder: 'MAADDAA HARAASHII',
-            accountNumber: '01320987654321',
-          ),
-          BankAccountInfo(
-            bankName: 'Telebirr',
-            accountHolder: 'Sheekh Dawid Mohammed Shune',
-            accountNumber: '0911223344',
-          ),
-        ],
-      );
+    id: 'plan_annual',
+    title: 'Kaffaltii Waggaa (Annual Subscription)',
+    price: _settings.annualFee ?? 0.0,
+    currency: _settings.currency,
+    durationMonths: '${_settings.durationMonths}',
+    benefits: const [
+      'Darsiilee hunda (Aqidah, Fiqh, Siiraa) daangaa malee dhaggeeffachuu',
+      'Barreeffamoota, PDF, fi Viidiyoo darsiiwwanii hunda banuu',
+      'Sagalee (Audio) fi Kitaabota bilbilatti fe\'achuu (Offline)',
+      'Barsiisotaaf gaaffii dhiyeessuu fi deebii dhuunfaa argachuu (Q&A)',
+      'Qormaata seera qabeessa fudhachuu fi ragaa xumuraa argachuu',
+    ],
+    // Admin-controlled: derived from payment_methods table, not hardcoded.
+    bankAccounts: _paymentMethods
+        .where((m) => m.isActive && m.accountNumber != null)
+        .map((m) => BankAccountInfo(
+              bankName: m.bankName ?? m.name,
+              accountHolder: m.accountHolder ?? '',
+              accountNumber: m.accountNumber!,
+            ))
+        .toList(),
+  );
 
   SubscriptionProvider() {
     loadInitialData();
@@ -123,8 +121,7 @@ class SubscriptionProvider with ChangeNotifier {
     try {
       _settings = await _service.fetchSubscriptionSettings();
       _paymentMethods = await _service.fetchActivePaymentMethods();
-      _currentSubscription =
-          await _service.fetchStudentSubscription(studentId);
+      _currentSubscription = await _service.fetchStudentSubscription(studentId);
       _studentPayments = await _service.fetchStudentPaymentHistory(studentId);
     } catch (e) {
       _errorMessage = 'Rakkoo kaffaltii sakatta\'uu: $e';
@@ -148,7 +145,7 @@ class SubscriptionProvider with ChangeNotifier {
         searchQuery: _adminSearchQuery,
       );
     } catch (e) {
-      _errorMessage = 'Rakkoo kaffaltii bulchaa: $e';
+      _errorMessage = 'Rakkoo kaffaltii bulchaa: ${_describeError(e)}';
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -165,6 +162,21 @@ class SubscriptionProvider with ChangeNotifier {
     loadAdminData();
   }
 
+  /// Returns true if another pending/approved payment shares the same reference ID.
+  bool isDuplicateReference(PaymentModel payment) {
+    final normalized = payment.transactionReference.trim().toLowerCase();
+    if (normalized.isEmpty) return false;
+    return _adminPayments.any(
+      (other) =>
+          other.id != payment.id &&
+          (other.isApproved || other.isPending) &&
+          other.transactionReference.trim().toLowerCase() == normalized,
+    );
+  }
+
+  Future<String?> getReceiptSignedUrl(String storagePath) =>
+      _service.getReceiptSignedUrl(storagePath);
+
   /// Submit a new payment from student
   Future<bool> submitPayment({
     required String studentId,
@@ -177,35 +189,85 @@ class SubscriptionProvider with ChangeNotifier {
     required String transactionReference,
     required DateTime paymentDate,
     String? receiptStoragePath,
+    Uint8List? receiptBytes,
+    String? receiptFileName,
     String? studentNote,
   }) async {
+    final normalizedRef = transactionReference.trim().toLowerCase();
+    if (normalizedRef.isEmpty) {
+      _errorMessage = 'Maaloo lakkoofsa nagahee (Ref ID) galchaa.';
+      notifyListeners();
+      return false;
+    }
+
+    final hasDuplicateLocal = _studentPayments.any(
+      (p) =>
+          (p.isPending || p.isApproved) &&
+          p.transactionReference.trim().toLowerCase() == normalizedRef,
+    );
+    if (hasDuplicateLocal) {
+      _errorMessage =
+          'Lakkoofsi nagahee kun duraan galmaa\'eera. Maaloo nagahee haaraa galchaa.';
+      notifyListeners();
+      return false;
+    }
+
+    final recentRejections = _studentPayments.where((p) {
+      if (!p.isRejected) return false;
+      final age = DateTime.now().difference(p.paymentDate);
+      return age.inHours <= 24;
+    }).length;
+    if (recentRejections >= 3) {
+      _errorMessage =
+          'Kaffaltiin keessan si\'a 3 kufaa ta\'eera. Maaloo deeggarsa quunnamaa ykn booda yaalaa.';
+      notifyListeners();
+      return false;
+    }
+
     _isSubmitting = true;
     _errorMessage = null;
     notifyListeners();
 
-    final success = await _service.submitPayment(
-      studentId: studentId,
-      studentName: studentName,
-      studentPhone: studentPhone,
-      paymentMethodId: paymentMethodId,
-      paymentMethodName: paymentMethodName,
-      amount: amount,
-      currency: currency,
-      transactionReference: transactionReference,
-      paymentDate: paymentDate,
-      receiptStoragePath: receiptStoragePath,
-      studentNote: studentNote,
-    );
+    try {
+      var finalReceiptPath = receiptStoragePath;
+      if (receiptBytes != null && receiptFileName != null) {
+        final uploadedPath = await _service.uploadReceiptBytes(
+          studentId: studentId,
+          fileName: receiptFileName,
+          bytes: receiptBytes,
+        );
+        if (uploadedPath != null) {
+          finalReceiptPath = uploadedPath;
+        }
+      }
 
-    if (success) {
-      await loadStudentData(studentId);
-    } else {
-      _errorMessage = 'Kaffaltiin hin ergamne. Maaloo deebisaa yaalaa.';
+      final success = await _service.submitPayment(
+        studentId: studentId,
+        studentName: studentName,
+        studentPhone: studentPhone,
+        paymentMethodId: paymentMethodId,
+        paymentMethodName: paymentMethodName,
+        amount: amount,
+        currency: currency,
+        transactionReference: transactionReference,
+        paymentDate: paymentDate,
+        receiptStoragePath: finalReceiptPath,
+        studentNote: studentNote,
+      );
+
+      if (success) {
+        await loadStudentData(studentId);
+      } else {
+        _errorMessage = 'Kaffaltiin hin ergamne. Maaloo deebisaa yaalaa.';
+      }
+      return success;
+    } catch (e) {
+      _errorMessage = 'Kaffaltii erguun hin milkoofne: ${_describeError(e)}';
+      return false;
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
     }
-
-    _isSubmitting = false;
-    notifyListeners();
-    return success;
   }
 
   /// Backward compatible submitReceipt method
@@ -305,32 +367,65 @@ class SubscriptionProvider with ChangeNotifier {
   }
 
   /// Admin update settings
-  Future<bool> adminUpdateSettings(SubscriptionSettingsModel newSettings) async {
+  Future<bool> adminUpdateSettings(
+    SubscriptionSettingsModel newSettings,
+  ) async {
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
 
-    final success = await _service.updateSubscriptionSettings(newSettings);
-    if (success) {
-      _settings = newSettings;
+    try {
+      final success = await _service.updateSubscriptionSettings(newSettings);
+      if (success) {
+        _settings = newSettings;
+      } else {
+        _errorMessage = 'Qindeesaa kaffaltii hin kuufamne. Database fi hayyama admin mirkaneessi.';
+      }
+      return success;
+    } catch (e) {
+      _errorMessage =
+          'Qindeesaa kaffaltii kuusuun hin milkoofne: ${_describeError(e)}';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-
-    _isLoading = false;
-    notifyListeners();
-    return success;
   }
 
   Future<bool> adminSavePaymentMethod(PaymentMethodModel method) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
-    final success = await _service.savePaymentMethod(method);
-    if (success) {
-      _paymentMethods = await _service.fetchAllPaymentMethodsForAdmin();
-    } else {
-      _errorMessage = 'Malli kaffaltii kuusuu hin dandeenye.';
+
+    try {
+      final success = await _service.savePaymentMethod(method);
+      if (!success) {
+        _errorMessage = 'Malli kaffaltii kuusuu hin dandeenye.';
+        return false;
+      }
+
+      try {
+        _paymentMethods = await _service.fetchAllPaymentMethodsForAdmin();
+      } catch (e) {
+        // The write succeeded. Keep that result distinct from a failed refresh
+        // so the user does not retry and create a duplicate payment method.
+        _errorMessage =
+            'Malli kaffaltii kuufameera; tarree haaromsuun garuu hin milkoofne: ${_describeError(e)}';
+      }
+      return true;
+    } catch (e) {
+      _errorMessage =
+          'Malli kaffaltii kuusuun hin milkoofne: ${_describeError(e)}';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-    _isLoading = false;
-    notifyListeners();
-    return success;
   }
+
+  String _describeError(Object error) => error is PostgrestException
+      ? (error.message.isNotEmpty
+            ? error.message
+            : error.code ?? 'Database error')
+      : error.toString();
 }

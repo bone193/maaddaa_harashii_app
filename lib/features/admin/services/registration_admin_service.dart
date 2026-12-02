@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/supabase_config.dart';
+import '../../../core/models/academic_level_model.dart';
 import '../../../core/models/academic_year_model.dart';
 import '../../../core/models/kebele_model.dart';
 import '../../../core/models/student_profile_model.dart';
@@ -52,6 +53,17 @@ class RegistrationAdminService {
         .toList();
   }
 
+  Future<List<AcademicLevelModel>> fetchAcademicLevels() async {
+    final rows = await _client
+        .from('academic_levels')
+        .select()
+        .order('display_order')
+        .order('name');
+    return (rows as List<dynamic>)
+        .map((row) => AcademicLevelModel.fromJson(row as Map<String, dynamic>))
+        .toList();
+  }
+
   Future<List<StudentProfileModel>> fetchStudents({String query = ''}) async {
     final value = query.trim();
     final rows = value.isEmpty
@@ -82,7 +94,9 @@ class RegistrationAdminService {
     String? reason,
   }) async {
     const allowed = {'active', 'pending', 'suspended', 'deactivated'};
-    if (!allowed.contains(status)) throw ArgumentError('Invalid account status.');
+    if (!allowed.contains(status)) {
+      throw ArgumentError('Invalid account status.');
+    }
     final row = await _client
         .from('profiles')
         .update({
@@ -93,9 +107,75 @@ class RegistrationAdminService {
         })
         .eq('id', studentId)
         .eq('role', 'student')
-        .select('*, kebeles(name), villages(name), academic_levels(name), academic_years(name)')
+        .select(
+          '*, kebeles(name), villages(name), academic_levels(name), academic_years(name)',
+        )
         .single();
     return StudentProfileModel.fromJson(row);
+  }
+
+  Future<StudentProfileModel> updateStudentAcademicDetails({
+    required String studentId,
+    required String academicLevelId,
+    required String academicYearId,
+    required String kebeleId,
+    required String villageId,
+    required String gender,
+  }) async {
+    if (!{'male', 'female'}.contains(gender)) {
+      throw ArgumentError('Choose male or female.');
+    }
+    final row = await _client
+        .from('profiles')
+        .update({
+          'academic_level_id': academicLevelId,
+          'academic_year_id': academicYearId,
+          'kebele_id': kebeleId,
+          'village_id': villageId,
+          'gender': gender,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', studentId)
+        .eq('role', 'student')
+        .select(
+          '*, kebeles(name), villages(name), academic_levels(name), academic_years(name)',
+        )
+        .single();
+    return StudentProfileModel.fromJson(row);
+  }
+
+  Future<AcademicLevelModel> saveAcademicLevel({
+    String? id,
+    required String name,
+    required String code,
+    String? description,
+    required int displayOrder,
+    required bool isActive,
+  }) async {
+    final normalizedCode = code.trim().toUpperCase();
+    if (name.trim().isEmpty || normalizedCode.isEmpty) {
+      throw ArgumentError('Academic level name and code are required.');
+    }
+    final payload = {
+      'name': name.trim(),
+      'code': normalizedCode,
+      'description': description?.trim(),
+      'display_order': displayOrder,
+      'is_active': isActive,
+    };
+    final row = id == null
+        ? await _client
+              .from('academic_levels')
+              .insert(payload)
+              .select()
+              .single()
+        : await _client
+              .from('academic_levels')
+              .update(payload)
+              .eq('id', id)
+              .select()
+              .single();
+    return AcademicLevelModel.fromJson(row);
   }
 
   Future<KebeleModel> saveKebele({

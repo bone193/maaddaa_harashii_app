@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -37,13 +37,13 @@ class _QaKnowledgeLibraryScreenState extends State<QaKnowledgeLibraryScreen> {
     final loc = AppLocalizations.of(context);
     final qa = context.watch<QaProvider>();
     final cardBg = AppColors.cardLight;
-    final textColor = AppColors.textPrimaryLight;
+    final textColor = AppColors.textPrimary(context);
     const mutedColor = Colors.black54;
     final borderColor = Colors.grey.shade200;
     final inputBg = AppColors.surfaceLight;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.scaffoldBg(context),
       appBar: AppBar(
         backgroundColor: AppColors.primaryGreen,
         foregroundColor: Colors.white,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -130,26 +130,26 @@ class _ClientReviewDialogState extends State<ClientReviewDialog> {
                   color: AppColors.primaryContainer,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.verified_rounded,
                   color: AppColors.primary,
                   size: 48,
                 ),
               ),
-              const SizedBox(height: 16),
-              const Text(
+              SizedBox(height: 16),
+              Text(
                 'Yaanni Keessan Dhiyaateera!',
                 style: TextStyle(
                   fontSize: 16.5,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimaryLight,
+                  color: AppColors.textPrimary(context),
                 ),
               ),
-              const SizedBox(height: 8),
-              const Text(
+              SizedBox(height: 8),
+              Text(
                 'Yaanni keessan qopheessaa bira ga\'eera. Erga mirkanaa\'ee booda fuula portfolio irratti mul\'ata. Galatoomaa!',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5, color: AppColors.textSecondaryLight, height: 1.4),
+                style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context), height: 1.4),
               ),
               const SizedBox(height: 20),
               SizedBox(
@@ -187,12 +187,12 @@ class _ClientReviewDialogState extends State<ClientReviewDialog> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Yaada Maamilaa (Client Review)',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       IconButton(
@@ -289,7 +289,7 @@ class _ClientReviewDialogState extends State<ClientReviewDialog> {
                   const SizedBox(height: 10),
 
                   // Written Feedback
-                  const Text(
+                  Text(
                     'Yaada fi Muuxannoo Keessan *',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                   ),
@@ -306,7 +306,7 @@ class _ClientReviewDialogState extends State<ClientReviewDialog> {
                     ),
                     validator: (v) => (v == null || v.trim().length < 5) ? 'Yaada gahaa barreessaa' : null,
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
 
                   // Public display consent checkbox
                   CheckboxListTile(
@@ -314,9 +314,9 @@ class _ClientReviewDialogState extends State<ClientReviewDialog> {
                     onChanged: (v) => setState(() => _allowPublicDisplay = v ?? true),
                     activeColor: AppColors.primary,
                     contentPadding: EdgeInsets.zero,
-                    title: const Text(
+                    title: Text(
                       'Yaanni koo fi maqaankoo fuula portfolio irratti akka mul\'atu heeyyameera.',
-                      style: TextStyle(fontSize: 11.5, color: AppColors.textPrimaryLight),
+                      style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary(context)),
                     ),
                   ),
                   const SizedBox(height: 16),

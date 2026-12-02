@@ -1,9 +1,16 @@
+﻿import '../../../core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import 'package:provider/provider.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/models/course_model.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/models/lesson_model.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../subscriptions/presentation/subscription_plans_screen.dart';
+import '../../../core/constants/app_colors.dart';
 import '../providers/courses_provider.dart';
 
 class LessonPlayerScreen extends StatefulWidget {
@@ -193,36 +200,36 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
               _buildContentPlayer(context, loc),
             ],
 
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
 
             // 4. Lesson Description & Meta Details
             Card(
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
+                side: BorderSide(color: AppColors.border(context)),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Ibsa Darsii (Lesson Description)',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E293B),
+                        color: AppColors.textPrimary(context),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Text(
                       lesson.description.isNotEmpty
                           ? lesson.description
                           : 'Darsiin kun sirna barnootaa Maaddaa Haraashii Sheekh Adam Tuulaa keessatti qophaa\'e.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF475569),
+                        color: AppColors.textSecondary(context),
                         height: 1.5,
                       ),
                     ),
@@ -241,7 +248,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFFCD34D), width: 1.5),
         boxShadow: [
@@ -376,7 +383,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: BorderSide(color: AppColors.border(context)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -455,7 +462,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: BorderSide(color: AppColors.border(context)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -515,7 +522,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: BorderSide(color: AppColors.border(context)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -556,14 +563,14 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
               ],
             ),
             const Divider(),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             SelectableText(
               _displayLesson.contentText ??
                   'Bismillaahir Rahmaanir Rahiim.\n\nDarsiin kun barumsa bu\'uura amantii Islaamaa barattoota Maaddaa Haraashii Sheekh Adam Tuulaatiif qophaa\'e dha.\n\nBeekumsa (Al-Ilm) dursa waan hundaa ti. Rabbiin (SWT) Qur\'aana keessatti beekumsa dursuu ajajeera.',
               style: TextStyle(
                 fontSize: _fontSize,
                 height: 1.6,
-                color: const Color(0xFF1E293B),
+                color: AppColors.textPrimary(context),
               ),
             ),
           ],
@@ -578,7 +585,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: BorderSide(color: AppColors.border(context)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -587,7 +594,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
             Container(
               height: 200,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: AppColors.surfaceBg(context),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Center(
@@ -615,7 +622,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: BorderSide(color: AppColors.border(context)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -670,7 +677,7 @@ class _LessonPlayerScreenState extends State<LessonPlayerScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+        side: BorderSide(color: AppColors.border(context)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(18),

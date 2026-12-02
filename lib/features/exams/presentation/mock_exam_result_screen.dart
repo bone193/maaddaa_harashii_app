@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
@@ -64,9 +64,9 @@ class MockExamResultScreen extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.cardBg(context),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border(context)),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.03),
@@ -124,46 +124,46 @@ class MockExamResultScreen extends StatelessWidget {
                         ),
                         Text(
                           ' / ${attempt.totalPossible}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF64748B),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        SizedBox(width: 10),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: AppColors.surfaceBg(context),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             '${attempt.percentage.toInt()}%',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w900,
-                              color: AppColors.textPrimaryLight,
+                              color: AppColors.textPrimary(context),
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
 
                     Text(
                       exam.title,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimaryLight,
+                        color: AppColors.textPrimary(context),
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4),
                     Text(
                       exam.courseTitle,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondaryLight),
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
                     ),
                     const SizedBox(height: 8),
 
@@ -340,24 +340,24 @@ class MockExamResultScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
 
               // 4. QUESTION BY QUESTION DETAILED REVIEW
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Qorannoo Gaaffiilee (Review All Answers)',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
-                      color: AppColors.textPrimaryLight,
+                      color: AppColors.textPrimary(context),
                     ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF1F5F9),
+                      color: AppColors.surfaceBg(context),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -425,7 +425,7 @@ class MockExamResultScreen extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: color.withOpacity(0.85)),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color.withOpacity(0.85)),
             ),
           ],
         ),
@@ -463,10 +463,11 @@ class MockExamResultScreen extends StatelessWidget {
       badgeText = 'Dogoggora (0)';
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+    return Builder(
+      builder: (context) => Container(
+        margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
           color: isCorrect
@@ -522,44 +523,44 @@ class MockExamResultScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
 
           // Question Text
           Text(
             question.questionText,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimaryLight,
+              color: AppColors.textPrimary(context),
               height: 1.35,
             ),
           ),
 
           // Arabic Text if available (RTL)
           if (question.questionArabic != null && question.questionArabic!.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                 color: const Color(0xFFF8FAFC),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border(context)),
               ),
               child: Text(
                 question.questionArabic!,
                 textDirection: TextDirection.rtl,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'ScheherazadeNew',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF0F172A),
+                  color: AppColors.textPrimary(context),
                   height: 1.6,
                 ),
               ),
             ),
           ],
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
 
           // Options Breakdown
           ...question.options.asMap().entries.map((optEntry) {
@@ -571,7 +572,7 @@ class MockExamResultScreen extends StatelessWidget {
 
             Color optBorder = const Color(0xFFE2E8F0);
             Color optBg = Colors.white;
-            Color optTextColor = AppColors.textPrimaryLight;
+            Color optTextColor = AppColors.textPrimary(context);
             IconData? optIcon;
             Color? optIconColor;
 
@@ -638,12 +639,12 @@ class MockExamResultScreen extends StatelessWidget {
 
           // Pedagogical Explanation Card
           if (question.explanation.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
+                color: AppColors.surfaceBg(context),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: const Color(0xFFBBF7D0)),
               ),
@@ -678,6 +679,7 @@ class MockExamResultScreen extends StatelessWidget {
             ),
           ],
         ],
+      ),
       ),
     );
   }

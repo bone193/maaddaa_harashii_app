@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -110,12 +110,12 @@ class _TeacherExamManagementScreenState
                         decoration: BoxDecoration(
                           color: const Color(0xFFF8FAFC),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: AppColors.border(context)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Deebii Barataa (Student Answer):',
                               style: TextStyle(
                                 fontSize: 11,
@@ -123,12 +123,12 @@ class _TeacherExamManagementScreenState
                                 color: AppColors.primary,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            SizedBox(height: 4),
                             Container(
                               width: double.infinity,
                               padding: const EdgeInsets.all(10),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: AppColors.cardBg(context),
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(
                                   color: const Color(0xFFCBD5E1),
@@ -136,9 +136,9 @@ class _TeacherExamManagementScreenState
                               ),
                               child: Text(
                                 ans.textAnswer ?? 'Deebiin hin jiru.',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
-                                  color: AppColors.textPrimaryLight,
+                                  color: AppColors.textPrimary(context),
                                 ),
                               ),
                             ),
@@ -255,7 +255,6 @@ class _TeacherExamManagementScreenState
     if (!canManage) {
       return Scaffold(
         appBar: AppBar(
-          backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           title: const Text('Bulchiinsa Qormaataa'),
         ),
@@ -306,9 +305,9 @@ class _TeacherExamManagementScreenState
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.cardBg(context),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border(context)),
                 ),
                 child: Row(
                   children: [
@@ -324,17 +323,17 @@ class _TeacherExamManagementScreenState
                         size: 24,
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Qormaata Barattootaa Madaaluu',
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimaryLight,
+                              color: AppColors.textPrimary(context),
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -382,27 +381,27 @@ class _TeacherExamManagementScreenState
                   },
                 ),
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
 
               // Pending Submissions Header
-              const Text(
+              Text(
                 'Qormaata Madaallii Eegan (Pending Review):',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimaryLight,
+                  color: AppColors.textPrimary(context),
                 ),
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
 
               if (pending.isEmpty) ...[
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.cardBg(context),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppColors.border(context)),
                   ),
                   child: const Center(
                     child: Text(
@@ -420,9 +419,9 @@ class _TeacherExamManagementScreenState
                   return Container(
                     margin: const EdgeInsets.only(bottom: 12),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.cardBg(context),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppColors.border(context)),
                     ),
                     child: ListTile(
                       contentPadding: const EdgeInsets.all(12),

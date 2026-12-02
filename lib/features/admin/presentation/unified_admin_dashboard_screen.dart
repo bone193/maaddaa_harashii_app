@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -18,6 +18,8 @@ import '../../project_support/presentation/admin/personal_project_support_admin_
 import '../../courses/presentation/admin_content_management_screen.dart';
 import '../../subscriptions/presentation/admin_payment_dashboard_screen.dart';
 import '../../notifications/presentation/admin_announcements_screen.dart';
+import '../../notifications/presentation/widgets/notification_bell_icon.dart';
+import '../../notifications/providers/notifications_provider.dart';
 import '../../qa/presentation/qa_admin_dashboard_screen.dart';
 import '../../exams/presentation/teacher_exam_management_screen.dart';
 import 'registration_administration_screen.dart';
@@ -44,6 +46,12 @@ class _UnifiedAdminDashboardScreenState
       final user = context.read<AuthProvider>().currentUser;
       if (user?.role == UserRole.admin || SupabaseConfig.demoDataEnabled) {
         context.read<AdminManagementProvider>().loadDashboardData();
+        final adminId = user?.id;
+        if (adminId != null && adminId.isNotEmpty) {
+          try {
+            context.read<NotificationsProvider>().initialize(adminId);
+          } catch (_) {}
+        }
       }
     });
   }
@@ -65,7 +73,7 @@ class _UnifiedAdminDashboardScreenState
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
@@ -117,7 +125,7 @@ class _UnifiedAdminDashboardScreenState
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
 
               // Summary Stats
               Container(
@@ -125,7 +133,7 @@ class _UnifiedAdminDashboardScreenState
                 decoration: BoxDecoration(
                   color: const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border(context)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -214,7 +222,7 @@ class _UnifiedAdminDashboardScreenState
                                     child: const Text(
                                       'Dubbiseera ✔',
                                       style: TextStyle(
-                                        fontSize: 10.5,
+                                        fontSize: 11.5,
                                         fontWeight: FontWeight.bold,
                                         color: Color(0xFF087A45),
                                       ),
@@ -223,7 +231,7 @@ class _UnifiedAdminDashboardScreenState
                                 : const Text(
                                     'Hin Mirkaneessine',
                                     style: TextStyle(
-                                      fontSize: 10.5,
+                                      fontSize: 11.5,
                                       color: Color(0xFF94A3B8),
                                     ),
                                   ),
@@ -252,7 +260,7 @@ class _UnifiedAdminDashboardScreenState
         const SizedBox(height: 2),
         Text(
           label,
-          style: const TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+          style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
         ),
       ],
     );
@@ -288,7 +296,7 @@ class _UnifiedAdminDashboardScreenState
     return Directionality(
       textDirection: langProv.textDirection,
       child: Scaffold(
-        backgroundColor: AppColors.backgroundLight,
+        backgroundColor: AppColors.scaffoldBg(context),
         appBar: AppBar(
           backgroundColor: const Color(0xFF0F172A), // Institutional Admin Dark
           elevation: 0,
@@ -331,13 +339,17 @@ class _UnifiedAdminDashboardScreenState
                 );
               },
             ),
+            const NotificationBellIcon(
+              iconColor: AppColors.goldAccent,
+              size: 22,
+            ),
             IconButton(
               icon: const Icon(
                 Icons.campaign_rounded,
                 color: AppColors.goldAccent,
                 size: 20,
               ),
-              tooltip: 'Announcements and notifications',
+              tooltip: loc.translate('announcements'),
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -525,15 +537,15 @@ class _UnifiedAdminDashboardScreenState
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
 
           if (pending.isEmpty)
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.cardBg(context),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border(context)),
               ),
               child: Text(
                 loc.translate('noPendingApprovals'),
@@ -571,9 +583,9 @@ class _UnifiedAdminDashboardScreenState
       return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.cardBg(context),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          border: Border.all(color: AppColors.border(context)),
         ),
         child: const Row(
           children: [
@@ -598,9 +610,9 @@ class _UnifiedAdminDashboardScreenState
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -627,7 +639,7 @@ class _UnifiedAdminDashboardScreenState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(cards[index].key, style: const TextStyle(fontSize: 10, color: Color(0xFF64748B))),
+                  Text(cards[index].key, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
                   Text(cards[index].value, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                 ],
               ),
@@ -674,7 +686,7 @@ class _UnifiedAdminDashboardScreenState
                 Text(
                   post.category.value.replaceAll('_', ' ').toUpperCase(),
                   style: const TextStyle(
-                    fontSize: 9.5,
+                    fontSize: 11.5,
                     color: Color(0xFF64748B),
                   ),
                 ),
@@ -803,9 +815,9 @@ class _UnifiedAdminDashboardScreenState
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
       ),
       child: Row(
         children: [
@@ -909,19 +921,18 @@ class _UnifiedAdminDashboardScreenState
                   loc.translate('newAnnouncementBtn'),
                   style: const TextStyle(fontSize: 11),
                 ),
-                onPressed: () =>
-                    _showCreateAnnouncementDialog(adminProv, user, loc),
+                onPressed: _openAnnouncementManagement,
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
 
           ...list.map((ann) {
             return Card(
               margin: const EdgeInsets.only(bottom: 10),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
+                side: BorderSide(color: AppColors.border(context)),
               ),
               child: ListTile(
                 title: Text(
@@ -982,83 +993,10 @@ class _UnifiedAdminDashboardScreenState
     );
   }
 
-  void _showCreateAnnouncementDialog(
-    AdminManagementProvider adminProv,
-    UserModel? user,
-    AppLocalizations loc,
-  ) {
-    final titleCtrl = TextEditingController();
-    final msgCtrl = TextEditingController();
-    bool requiresAck = false;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (modalCtx, setModalState) {
-          return AlertDialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            title: Text(loc.translate('newAnnouncementBtn')),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: titleCtrl,
-                    decoration: InputDecoration(
-                      labelText: loc.translate('title'),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: msgCtrl,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      labelText: loc.translate('message'),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      loc.translate('requiresAcknowledgementLabel'),
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    value: requiresAck,
-                    onChanged: (val) =>
-                        setModalState(() => requiresAck = val ?? false),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: Text(loc.translate('cancel')),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                ),
-                onPressed: () async {
-                  if (titleCtrl.text.trim().isEmpty) return;
-                  await adminProv.createAnnouncement(
-                    title: titleCtrl.text.trim(),
-                    message: msgCtrl.text.trim(),
-                    adminUserId: user?.id ?? 'admin_001',
-                    status: AnnouncementStatus.published,
-                    requiresAcknowledgement: requiresAck,
-                  );
-                  if (mounted) Navigator.of(ctx).pop();
-                },
-                child: Text(loc.translate('publish')),
-              ),
-            ],
-          );
-        },
+  void _openAnnouncementManagement() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const AdminAnnouncementsScreen(),
       ),
     );
   }
@@ -1190,15 +1128,15 @@ class _UnifiedAdminDashboardScreenState
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: 20),
 
           // Breakdown Cards
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.cardBg(context),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppColors.border(context)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1207,7 +1145,7 @@ class _UnifiedAdminDashboardScreenState
                   'Ilaalcha Sadarkaa Barnootaatiin (Views by Level)',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 ...?rep?.viewsByAcademicLevel.entries.map((e) {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 6),
@@ -1216,9 +1154,9 @@ class _UnifiedAdminDashboardScreenState
                       children: [
                         Text(
                           e.key,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF475569),
+                            color: AppColors.textSecondary(context),
                           ),
                         ),
                         Text(
@@ -1244,9 +1182,9 @@ class _UnifiedAdminDashboardScreenState
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border(context)),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -1265,7 +1203,7 @@ class _UnifiedAdminDashboardScreenState
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 10.5,
+              fontSize: 11.5,
               color: Color(0xFF64748B),
               fontWeight: FontWeight.w600,
             ),
@@ -1350,7 +1288,7 @@ class _UnifiedAdminDashboardScreenState
                                   child: const Text(
                                     'Super Admin',
                                     style: TextStyle(
-                                      fontSize: 9,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                       color: Color(0xFFB45309),
                                     ),
@@ -1437,15 +1375,15 @@ class _UnifiedAdminDashboardScreenState
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
 
                 // Granular Teacher Permission Switches (Section 7)
-                const Text(
+                Text(
                   'Heeyyamoota Barsiisaa (Teacher Permissions):',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF475569),
+                    color: AppColors.textSecondary(context),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -1458,7 +1396,7 @@ class _UnifiedAdminDashboardScreenState
                       label: Text(
                         perm.name,
                         style: TextStyle(
-                          fontSize: 9.5,
+                          fontSize: 11.5,
                           fontWeight: hasPerm
                               ? FontWeight.bold
                               : FontWeight.normal,
@@ -1571,21 +1509,21 @@ class _UnifiedAdminDashboardScreenState
         children: [
           Text(
             '${loc.translate('moderationQueueTitle')} (${reports.length})',
-            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
 
           if (reports.isEmpty)
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.cardBg(context),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: AppColors.border(context)),
               ),
               child: Text(
                 loc.translate('noPendingReports'),
-                style: const TextStyle(
+                style: TextStyle(
                   color: Color(0xFF64748B),
                   fontSize: 12.5,
                 ),
@@ -1597,7 +1535,7 @@ class _UnifiedAdminDashboardScreenState
                 margin: const EdgeInsets.only(bottom: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(color: Color(0xFFE2E8F0)),
+                  side: BorderSide(color: AppColors.border(context)),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -1621,7 +1559,7 @@ class _UnifiedAdminDashboardScreenState
                                   .replaceAll('_', ' ')
                                   .toUpperCase(),
                               style: const TextStyle(
-                                fontSize: 10,
+                                fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.rubyRed,
                               ),
@@ -1630,7 +1568,7 @@ class _UnifiedAdminDashboardScreenState
                           Text(
                             'Gabaase: ${rep.reporterName} (Protected)',
                             style: const TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 11.5,
                               color: Color(0xFF94A3B8),
                             ),
                           ),
@@ -1639,17 +1577,17 @@ class _UnifiedAdminDashboardScreenState
                       const SizedBox(height: 8),
                       Text(
                         'Barataa Himatame: ${rep.reportedUserName}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      SizedBox(height: 4),
                       Text(
                         'Sababa: ${rep.reason}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF475569),
+                          color: AppColors.textSecondary(context),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -1723,8 +1661,8 @@ class _UnifiedAdminDashboardScreenState
             children: [
               Container(
                 padding: const EdgeInsets.all(6),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF1F5F9),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceBg(context),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -1748,7 +1686,7 @@ class _UnifiedAdminDashboardScreenState
                     const SizedBox(height: 2),
                     Text(
                       'HoJJetaa: ${log.userName} (${log.userRole.name})',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         color: Color(0xFF64748B),
                       ),
@@ -1756,9 +1694,9 @@ class _UnifiedAdminDashboardScreenState
                     if (log.reason != null && log.reason!.isNotEmpty)
                       Text(
                         'Sababa: ${log.reason}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: Color(0xFF475569),
+                          color: AppColors.textSecondary(context),
                         ),
                       ),
                   ],
@@ -1767,7 +1705,7 @@ class _UnifiedAdminDashboardScreenState
               Text(
                 '${log.timestamp.hour}:${log.timestamp.minute.toString().padLeft(2, '0')}',
                 style: const TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 11.5,
                   color: Color(0xFF94A3B8),
                 ),
               ),

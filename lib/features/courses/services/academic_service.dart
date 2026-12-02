@@ -8,6 +8,7 @@ import '../../../core/models/academic_level_model.dart';
 import '../../../core/models/content_block_model.dart';
 import '../../../core/models/course_model.dart';
 import '../../../core/models/lesson_model.dart';
+import 'lesson_media_upload_rules.dart';
 
 class SecureLessonResult {
   final bool isSuccess;
@@ -529,34 +530,45 @@ class AcademicService {
           (academicYearName == null || academicYearName.trim().isEmpty)) {
         return [];
       }
-      return _filterPublicCourses(
-        _filterCoursesForStudent(
-          _demoCourses.where((c) {
-            if (academicLevelId == null || academicLevelId.isEmpty) {
-              return c.academicLevelId == 'al_01';
-            }
-            return c.academicLevelId == academicLevelId ||
-                c.academicLevelId == 'LEVEL_1' ||
-                c.academicLevelId == 'al_01';
-          }).toList(),
-          academicYearId: academicYearId,
-          academicYearName: academicYearName,
-        ),
-        publicOnly: publicOnly,
-      );
+      if (!isAdmin) {
+        return _filterPublicCourses(
+          _filterCoursesForStudent(
+            _demoCourses.where((c) {
+              if (!c.isActive) return false;
+              if (academicLevelId == null || academicLevelId.isEmpty) {
+                return c.academicLevelId == 'al_01';
+              }
+              return c.academicLevelId == academicLevelId ||
+                  c.academicLevelId == 'LEVEL_1' ||
+                  c.academicLevelId == 'al_01';
+            }).toList()
+              ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder)),
+            academicYearId: academicYearId,
+            academicYearName: academicYearName,
+          ),
+          publicOnly: publicOnly,
+        );
+      }
+      return List<CourseModel>.from(_demoCourses)
+        ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
     }
 
     try {
-      var query = client
+      dynamic query = client
           .from('courses')
-          .select('*, academic_levels!inner(code, name)')
-          .eq('is_active', true);
+          .select('*, academic_levels!inner(code, name)');
+
+      if (!isAdmin) {
+        query = query.eq('is_active', true);
+      }
 
       if (!isAdmin && academicLevelId != null && academicLevelId.isNotEmpty) {
         query = query.eq('academic_level_id', academicLevelId);
       }
 
-      final data = await query.order('created_at', ascending: true);
+      final data = await query
+          .order('display_order', ascending: true)
+          .order('created_at', ascending: true);
 
       final List<CourseModel> courses = [];
       if (!isAdmin &&
@@ -886,7 +898,6 @@ class AcademicService {
     required String lessonId,
     required String fileName,
     required Uint8List bytes,
-    String? contentType,
   }) async {
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) return false;
@@ -896,18 +907,32 @@ class AcademicService {
           .last
           .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
       if (safeFileName.isEmpty || lessonId.isEmpty) return false;
-      final path = 'lessons/$lessonId/$safeFileName';
+      final path =
+          'lessons/$lessonId/${DateTime.now().microsecondsSinceEpoch}_$safeFileName';
+      final normalizedContentType =
+          LessonMediaUploadRules.contentTypeForFileName(safeFileName);
+      if (normalizedContentType == null) return false;
       await client.storage
           .from('lesson-media')
           .uploadBinary(
             path,
             bytes,
-            fileOptions: FileOptions(contentType: contentType, upsert: true),
+            fileOptions: FileOptions(
+              contentType: normalizedContentType,
+              upsert: false,
+            ),
           );
-      await client
+      final updatedLessons = await client
           .from('lessons')
           .update({'storage_path': path})
-          .eq('id', lessonId);
+          .eq('id', lessonId)
+          .select('id');
+      if (updatedLessons.isEmpty) {
+        try {
+          await client.storage.from('lesson-media').remove([path]);
+        } catch (_) {}
+        return false;
+      }
       return true;
     } catch (e) {
       debugPrint('⚠️ Error uploading lesson file: $e');
@@ -933,6 +958,392 @@ class AcademicService {
           return true;
         }
       }
+      return false;
+    }
+
+    try {
+      final updatedLessons = await client
+          .from('lessons')
+          .update({'publication_status': newStatus.toDbString()})
+          .eq('id', lessonId)
+          .select('id');
+      return updatedLessons.isNotEmpty;
+    } catch (e) {
+      debugPrint('⚠️ Error updating lesson status: $e');
+      return false;
+    }
+  }
+
+  /// Administrator: Update an existing Course
+  Future<bool> updateCourse(CourseModel course) async {
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
+      final idx = _demoCourses.indexWhere((c) => c.id == course.id);
+      if (idx == -1) return false;
+      _demoCourses[idx] = course;
+      return true;
+    }
+
+    try {
+      final updated = await client
+          .from('courses')
+          .update({
+            'academic_level_id': course.academicLevelId,
+            if (course.academicYearId != null &&
+                course.academicYearId!.isNotEmpty)
+              'academic_year_id': course.academicYearId,
+            'title': course.title,
+            'description': course.description,
+            'instructor': course.instructor,
+            'category': course.category,
+            'academic_year': course.academicYear,
+            'cover_image_url': course.coverImageUrl,
+            'is_active': course.isActive,
+            'display_order': course.displayOrder,
+          })
+          .eq('id', course.id)
+          .select('id');
+      return updated.isNotEmpty;
+    } catch (e) {
+      debugPrint('⚠️ Error updating course: $e');
+      return false;
+    }
+  }
+
+  /// Administrator: Activate, deactivate, archive, or restore a Course
+  Future<bool> setCourseActive(String courseId, bool isActive) async {
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
+      final idx = _demoCourses.indexWhere((c) => c.id == courseId);
+      if (idx == -1) return false;
+      _demoCourses[idx] = _demoCourses[idx].copyWith(isActive: isActive);
+      return true;
+    }
+
+    try {
+      final updated = await client
+          .from('courses')
+          .update({'is_active': isActive})
+          .eq('id', courseId)
+          .select('id');
+      return updated.isNotEmpty;
+    } catch (e) {
+      debugPrint('⚠️ Error toggling course active state: $e');
+      return false;
+    }
+  }
+
+  /// Administrator: Delete a Course (only when safe or explicitly confirmed)
+  Future<bool> deleteCourse(String courseId) async {
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
+      final before = _demoCourses.length;
+      _demoCourses.removeWhere((c) => c.id == courseId);
+      return _demoCourses.length < before;
+    }
+
+    try {
+      await client.from('courses').delete().eq('id', courseId);
+      return true;
+    } catch (e) {
+      debugPrint('⚠️ Error deleting course: $e');
+      return false;
+    }
+  }
+
+  /// Administrator: Persist course ordering within an education level
+  Future<bool> reorderCoursesInLevel(
+    String academicLevelId,
+    List<CourseModel> orderedCourses,
+  ) async {
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
+      for (int i = 0; i < orderedCourses.length; i++) {
+        final idx = _demoCourses.indexWhere((c) => c.id == orderedCourses[i].id);
+        if (idx != -1) {
+          _demoCourses[idx] = _demoCourses[idx].copyWith(
+            academicLevelId: academicLevelId,
+            displayOrder: i + 1,
+          );
+        }
+      }
+      return true;
+    }
+
+    try {
+      for (int i = 0; i < orderedCourses.length; i++) {
+        await client
+            .from('courses')
+            .update({
+              'academic_level_id': academicLevelId,
+              'display_order': i + 1,
+            })
+            .eq('id', orderedCourses[i].id);
+      }
+      return true;
+    } catch (e) {
+      debugPrint('⚠️ Error reordering courses: $e');
+      return false;
+    }
+  }
+
+  /// Administrator: Move a course to another education level while preserving lessons
+  Future<bool> moveCourseToLevel({
+    required String courseId,
+    required String targetLevelId,
+  }) async {
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
+      final idx = _demoCourses.indexWhere((c) => c.id == courseId);
+      if (idx == -1) return false;
+      final maxOrder = _demoCourses
+          .where((c) => c.academicLevelId == targetLevelId && c.id != courseId)
+          .fold<int>(0, (max, c) => c.displayOrder > max ? c.displayOrder : max);
+      _demoCourses[idx] = _demoCourses[idx].copyWith(
+        academicLevelId: targetLevelId,
+        displayOrder: maxOrder + 1,
+      );
+      return true;
+    }
+
+    try {
+      final existing = await client
+          .from('courses')
+          .select('display_order')
+          .eq('academic_level_id', targetLevelId)
+          .order('display_order', ascending: false)
+          .limit(1);
+      final maxOrder = (existing as List).isNotEmpty
+          ? ((existing.first['display_order'] as num?)?.toInt() ?? 0)
+          : 0;
+      final updated = await client
+          .from('courses')
+          .update({
+            'academic_level_id': targetLevelId,
+            'display_order': maxOrder + 1,
+          })
+          .eq('id', courseId)
+          .select('id');
+      return updated.isNotEmpty;
+    } catch (e) {
+      debugPrint('⚠️ Error moving course to level: $e');
+      return false;
+    }
+  }
+
+  /// Administrator: Update an existing Lesson (including moving to another course)
+  Future<bool> updateLesson(LessonModel lesson) async {
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
+      LessonModel? updatedLesson = lesson;
+      bool found = false;
+      for (int i = 0; i < _demoCourses.length; i++) {
+        final lessons = List<LessonModel>.from(_demoCourses[i].lessons);
+        final lIdx = lessons.indexWhere((l) => l.id == lesson.id);
+        if (lIdx != -1) {
+          found = true;
+          if (_demoCourses[i].id == lesson.courseId) {
+            lessons[lIdx] = updatedLesson;
+            _demoCourses[i] = _demoCourses[i].copyWith(lessons: lessons);
+            return true;
+          } else {
+            lessons.removeAt(lIdx);
+            _demoCourses[i] = _demoCourses[i].copyWith(lessons: lessons);
+          }
+        }
+      }
+      if (found) {
+        final targetIdx = _demoCourses.indexWhere(
+          (c) => c.id == lesson.courseId,
+        );
+        if (targetIdx != -1) {
+          final targetLessons = List<LessonModel>.from(
+            _demoCourses[targetIdx].lessons,
+          )..add(updatedLesson);
+          _demoCourses[targetIdx] = _demoCourses[targetIdx].copyWith(
+            lessons: targetLessons,
+          );
+          return true;
+        }
+      }
+      return false;
+    }
+
+    try {
+      final updated = await client
+          .from('lessons')
+          .update({
+            'course_id': lesson.courseId,
+            'month_number': lesson.monthNumber,
+            'lesson_number': lesson.lessonNumber,
+            'title': lesson.title,
+            'description': lesson.description,
+            'content_type': lesson.contentType.toDbString(),
+            'content_text': lesson.contentText,
+            'external_url': lesson.externalUrl,
+            'duration': lesson.duration,
+            'publication_status': lesson.publicationStatus.toDbString(),
+            'access_level': lesson.accessLevel.toDbString(),
+          })
+          .eq('id', lesson.id)
+          .select('id');
+      return updated.isNotEmpty;
+    } catch (e) {
+      debugPrint('⚠️ Error updating lesson: $e');
+      return false;
+    }
+  }
+
+  /// Administrator: Delete a Lesson
+  Future<bool> deleteLesson(String lessonId) async {
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
+      for (int i = 0; i < _demoCourses.length; i++) {
+        final lessons = List<LessonModel>.from(_demoCourses[i].lessons);
+        final before = lessons.length;
+        lessons.removeWhere((l) => l.id == lessonId);
+        if (lessons.length < before) {
+          _demoCourses[i] = _demoCourses[i].copyWith(lessons: lessons);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    try {
+      await client.from('lessons').delete().eq('id', lessonId);
+      return true;
+    } catch (e) {
+      debugPrint('⚠️ Error deleting lesson: $e');
+      return false;
+    }
+  }
+
+  /// Administrator: Remove attached media file from a lesson
+  Future<bool> removeLessonMedia(String lessonId, String? storagePath) async {
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
+      for (int i = 0; i < _demoCourses.length; i++) {
+        final lessons = List<LessonModel>.from(_demoCourses[i].lessons);
+        final lIdx = lessons.indexWhere((l) => l.id == lessonId);
+        if (lIdx != -1) {
+          lessons[lIdx] = LessonModel(
+            id: lessons[lIdx].id,
+            courseId: lessons[lIdx].courseId,
+            title: lessons[lIdx].title,
+            description: lessons[lIdx].description,
+            monthNumber: lessons[lIdx].monthNumber,
+            lessonNumber: lessons[lIdx].lessonNumber,
+            contentType: lessons[lIdx].contentType,
+            contentText: lessons[lIdx].contentText,
+            storagePath: null,
+            externalUrl: lessons[lIdx].externalUrl,
+            duration: lessons[lIdx].duration,
+            publicationStatus: lessons[lIdx].publicationStatus,
+            accessLevel: lessons[lIdx].accessLevel,
+            publishedAt: lessons[lIdx].publishedAt,
+          );
+          _demoCourses[i] = _demoCourses[i].copyWith(lessons: lessons);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    try {
+      if (storagePath != null && storagePath.isNotEmpty) {
+        await client.storage.from('lesson-media').remove([storagePath]);
+      }
+      final updated = await client
+          .from('lessons')
+          .update({'storage_path': null})
+          .eq('id', lessonId)
+          .select('id');
+      return updated.isNotEmpty;
+    } catch (e) {
+      debugPrint('⚠️ Error removing lesson media: $e');
+      return false;
+    }
+  }
+
+  /// Administrator: Persist lesson ordering within a course & month
+  Future<bool> reorderLessonsInCourse({
+    required String courseId,
+    required int monthNumber,
+    required List<LessonModel> orderedLessons,
+  }) async {
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
+      final cIdx = _demoCourses.indexWhere((c) => c.id == courseId);
+      if (cIdx == -1) return false;
+      final lessons = List<LessonModel>.from(_demoCourses[cIdx].lessons);
+      for (int i = 0; i < orderedLessons.length; i++) {
+        final lIdx = lessons.indexWhere((l) => l.id == orderedLessons[i].id);
+        if (lIdx != -1) {
+          lessons[lIdx] = lessons[lIdx].copyWith(lessonNumber: i + 1);
+        }
+      }
+      lessons.sort((a, b) {
+        final m = a.monthNumber.compareTo(b.monthNumber);
+        return m != 0 ? m : a.lessonNumber.compareTo(b.lessonNumber);
+      });
+      _demoCourses[cIdx] = _demoCourses[cIdx].copyWith(lessons: lessons);
+      return true;
+    }
+
+    try {
+      // Two-pass offset update avoids unique_course_month_lesson constraint collisions
+      const offset = 10000;
+      for (int i = 0; i < orderedLessons.length; i++) {
+        await client
+            .from('lessons')
+            .update({'lesson_number': offset + i + 1})
+            .eq('id', orderedLessons[i].id);
+      }
+      for (int i = 0; i < orderedLessons.length; i++) {
+        await client
+            .from('lessons')
+            .update({'lesson_number': i + 1})
+            .eq('id', orderedLessons[i].id);
+      }
+      return true;
+    } catch (e) {
+      debugPrint('⚠️ Error reordering lessons: $e');
+      return false;
+    }
+  }
+
+  /// Administrator: Bulk update publication status for multiple lessons
+  Future<bool> bulkUpdateLessonStatus(
+    List<String> lessonIds,
+    PublicationStatus newStatus,
+  ) async {
+    if (lessonIds.isEmpty) return true;
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return false;
+      for (int i = 0; i < _demoCourses.length; i++) {
+        final lessons = List<LessonModel>.from(_demoCourses[i].lessons);
+        bool modified = false;
+        for (int j = 0; j < lessons.length; j++) {
+          if (lessonIds.contains(lessons[j].id)) {
+            lessons[j] = lessons[j].copyWith(publicationStatus: newStatus);
+            modified = true;
+          }
+        }
+        if (modified) {
+          _demoCourses[i] = _demoCourses[i].copyWith(lessons: lessons);
+        }
+      }
       return true;
     }
 
@@ -940,10 +1351,10 @@ class AcademicService {
       await client
           .from('lessons')
           .update({'publication_status': newStatus.toDbString()})
-          .eq('id', lessonId);
+          .inFilter('id', lessonIds);
       return true;
     } catch (e) {
-      debugPrint('⚠️ Error updating lesson status: $e');
+      debugPrint('⚠️ Error bulk updating lessons: $e');
       return false;
     }
   }

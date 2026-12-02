@@ -4,6 +4,7 @@ class StudentProfileModel {
   final String id;
   final String fullName;
   final String phoneNumber;
+  final String? gender;
   final String studentIdNumber;
   final String? avatarPreset;
   final String? profilePhotoUrl;
@@ -28,6 +29,7 @@ class StudentProfileModel {
     required this.id,
     required this.fullName,
     required this.phoneNumber,
+    this.gender,
     this.studentIdNumber = 'MH-2026-0001',
     this.avatarPreset,
     this.profilePhotoUrl,
@@ -114,6 +116,7 @@ class StudentProfileModel {
     String? id,
     String? fullName,
     String? phoneNumber,
+    String? gender,
     String? studentIdNumber,
     String? avatarPreset,
     String? profilePhotoUrl,
@@ -136,6 +139,7 @@ class StudentProfileModel {
       id: id ?? this.id,
       fullName: fullName ?? this.fullName,
       phoneNumber: phoneNumber ?? this.phoneNumber,
+      gender: gender ?? this.gender,
       studentIdNumber: studentIdNumber ?? this.studentIdNumber,
       avatarPreset: avatarPreset ?? this.avatarPreset,
       profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
@@ -162,6 +166,7 @@ class StudentProfileModel {
       id: json['id']?.toString() ?? '',
       fullName: json['full_name'] as String? ?? '',
       phoneNumber: json['phone_number'] as String? ?? '',
+      gender: json['gender'] as String?,
       studentIdNumber:
           json['student_id_number'] as String? ??
           json['student_id'] as String? ??
@@ -198,6 +203,7 @@ class StudentProfileModel {
       'id': id,
       'full_name': fullName,
       'phone_number': phoneNumber,
+      'gender': gender,
       'student_id_number': studentIdNumber,
       'avatar_preset': avatarPreset,
       'profile_photo_url': profilePhotoUrl,

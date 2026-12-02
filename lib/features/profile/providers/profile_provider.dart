@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/config/supabase_config.dart';
 import '../../../core/models/notification_preferences_model.dart';
 import '../../../core/models/profile_change_request_model.dart';
 import '../../../core/models/student_profile_model.dart';
@@ -267,5 +268,38 @@ class ProfileProvider with ChangeNotifier {
       await loadProfile(_profile!.id);
     }
     return success;
+  }
+
+  /// Advances student to the next academic level and resets subscription status
+  /// so the new level requires its own subscription payment.
+  Future<bool> advanceToNextAcademicLevel({
+    required String nextLevelId,
+    required String nextLevelName,
+  }) async {
+    if (_profile == null) return false;
+    final client = SupabaseConfig.client;
+    if (SupabaseConfig.isBackendReady && client != null) {
+      try {
+        await client
+            .from('profiles')
+            .update({
+              'academic_level_id': nextLevelId,
+              'subscription_status': 'none',
+              'updated_at': DateTime.now().toIso8601String(),
+            })
+            .eq('id', _profile!.id);
+      } catch (e) {
+        _errorMessage = 'Sadarkaa jijjiiruun hin milkoofne: $e';
+        notifyListeners();
+        return false;
+      }
+    }
+
+    _profile = _profile!.copyWith(
+      academicLevelId: nextLevelId,
+      academicLevelName: nextLevelName,
+    );
+    notifyListeners();
+    return true;
   }
 }

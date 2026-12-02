@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -232,7 +232,7 @@ class _DeggersaScreenState extends State<DeggersaScreen> {
       child: Directionality(
         textDirection: language.textDirection,
         child: Scaffold(
-          backgroundColor: AppColors.backgroundLight,
+          backgroundColor: AppColors.scaffoldBg(context),
           body: LayoutBuilder(
             builder: (context, constraints) {
               final horizontalPadding = constraints.maxWidth >= 900
@@ -303,7 +303,7 @@ class _DeggersaScreenState extends State<DeggersaScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
+              color: AppColors.cardBg(context).withValues(alpha: 0.14),
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.goldAccent, width: 1.5),
             ),
@@ -372,7 +372,7 @@ class _DeggersaScreenState extends State<DeggersaScreen> {
             showCheckmark: false,
             selectedColor: AppColors.primary,
             labelStyle: TextStyle(
-              color: selected ? Colors.white : AppColors.textPrimaryLight,
+              color: selected ? Colors.white : AppColors.textPrimary(context),
               fontWeight: FontWeight.w600,
             ),
             onSelected: (_) => setState(() => _selectedPurpose = purpose.$1),
@@ -399,8 +399,8 @@ class _DeggersaScreenState extends State<DeggersaScreen> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              style: const TextStyle(
-                color: AppColors.textPrimaryLight,
+              style: TextStyle(
+                color: AppColors.textPrimary(context),
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
               ),
@@ -446,14 +446,14 @@ class _DeggersaScreenState extends State<DeggersaScreen> {
               },
             ),
             if (_frequency != 'oneTime') ...[
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Text(
                 loc.translate('manualRecurringNote'),
                 style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: AppColors.textSecondaryLight),
+                    ?.copyWith(color: AppColors.textSecondary(context)),
               ),
             ],
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _isAnonymous,
@@ -463,7 +463,7 @@ class _DeggersaScreenState extends State<DeggersaScreen> {
             Text(
               loc.translate('privacySummary'),
               style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: AppColors.textSecondaryLight),
+                  ?.copyWith(color: AppColors.textSecondary(context)),
             ),
             const SizedBox(height: 14),
             _PrototypeNotice(
@@ -491,7 +491,7 @@ class _DeggersaScreenState extends State<DeggersaScreen> {
           Text(
             loc.translate('noPaymentMethods'),
             style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: AppColors.textSecondaryLight),
+                ?.copyWith(color: AppColors.textSecondary(context)),
           ),
           const SizedBox(height: 12),
           ..._paymentMethods.map(
@@ -519,7 +519,7 @@ class _DeggersaScreenState extends State<DeggersaScreen> {
           Text(
             loc.translate('nonFinancialSupportDescription'),
             style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: AppColors.textSecondaryLight, height: 1.5),
+                ?.copyWith(color: AppColors.textSecondary(context), height: 1.5),
           ),
           const SizedBox(height: 12),
           _PrototypeNotice(text: loc.translate('proposalPreviewOnly')),
@@ -544,10 +544,10 @@ class _DeggersaScreenState extends State<DeggersaScreen> {
           child: Text(
             loc.translate('noPublishedReports'),
             style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: AppColors.textSecondaryLight),
+                ?.copyWith(color: AppColors.textSecondary(context)),
           ),
         ),
-        const SizedBox(height: 18),
+        SizedBox(height: 18),
         _sectionCard(
           context,
           title: loc.translate('faqSection'),
@@ -555,7 +555,7 @@ class _DeggersaScreenState extends State<DeggersaScreen> {
           child: Text(
             loc.translate('noPublishedFaqs'),
             style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: AppColors.textSecondaryLight),
+                ?.copyWith(color: AppColors.textSecondary(context)),
           ),
         ),
       ],
@@ -570,7 +570,7 @@ class _DeggersaScreenState extends State<DeggersaScreen> {
       child: Text(
         loc.translate('contactNotConfigured'),
         style: Theme.of(context).textTheme.bodyMedium
-            ?.copyWith(color: AppColors.textSecondaryLight),
+            ?.copyWith(color: AppColors.textSecondary(context)),
       ),
     );
   }
@@ -584,11 +584,11 @@ class _DeggersaScreenState extends State<DeggersaScreen> {
   }) {
     return Card(
       key: key,
-      color: Colors.white,
-      elevation: 1,
+      color: AppColors.cardBg(context),
+      elevation: AppColors.isDark(context) ? 0 : 1,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.dividerLight),
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: AppColors.border(context)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -599,20 +599,20 @@ class _DeggersaScreenState extends State<DeggersaScreen> {
               children: [
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: AppColors.primaryContainer,
+                    color: AppColors.accent(context).withOpacity(0.14),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(8),
-                    child: Icon(icon, color: AppColors.primary),
+                    child: Icon(icon, color: AppColors.accent(context)),
                   ),
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     title,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.textPrimaryLight,
+                      color: AppColors.textPrimary(context),
                       fontWeight: FontWeight.bold,
                     ),
                   ),

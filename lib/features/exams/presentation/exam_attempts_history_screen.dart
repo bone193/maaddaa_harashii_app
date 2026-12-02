@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
@@ -29,7 +29,7 @@ class ExamAttemptsHistoryScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Seenaa Yaaliiwwan Qormaataa',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
@@ -51,18 +51,18 @@ class ExamAttemptsHistoryScreen extends StatelessWidget {
                           color: AppColors.primaryContainer,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.history_rounded, size: 40, color: AppColors.primary),
+                        child: Icon(Icons.history_rounded, size: 40, color: AppColors.primary),
                       ),
-                      const SizedBox(height: 16),
-                      const Text(
+                      SizedBox(height: 16),
+                      Text(
                         'Yaaliin darbe hin jiru',
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(height: 6),
-                      const Text(
+                      SizedBox(height: 6),
+                      Text(
                         'Qormaata kana yeroo duraatiif erga fudhattanii booda seenaan isaa asitti kuufama.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, color: AppColors.textSecondaryLight),
+                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
                       ),
                     ],
                   ),
@@ -75,9 +75,9 @@ class ExamAttemptsHistoryScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.cardBg(context),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: AppColors.border(context)),
                     ),
                     child: Row(
                       children: [
@@ -87,25 +87,25 @@ class ExamAttemptsHistoryScreen extends StatelessWidget {
                             color: AppColors.primaryContainer,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.auto_stories_rounded, color: AppColors.primary, size: 22),
+                          child: Icon(Icons.auto_stories_rounded, color: AppColors.primary, size: 22),
                         ),
-                        const SizedBox(width: 12),
+                        SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 exam.title,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
-                                  color: AppColors.textPrimaryLight,
+                                  color: AppColors.textPrimary(context),
                                 ),
                               ),
-                              const SizedBox(height: 2),
+                              SizedBox(height: 2),
                               Text(
                                 exam.courseTitle,
-                                style: const TextStyle(fontSize: 11, color: AppColors.textSecondaryLight),
+                                style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                               ),
                             ],
                           ),
@@ -128,14 +128,14 @@ class ExamAttemptsHistoryScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
 
-                  const Text(
+                  Text(
                     'Tarree Yaaliiwwanii (Attempts List):',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimaryLight,
+                      color: AppColors.textPrimary(context),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -151,9 +151,9 @@ class ExamAttemptsHistoryScreen extends StatelessWidget {
                     return Container(
                       margin: const EdgeInsets.only(bottom: 12),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.cardBg(context),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: AppColors.border(context)),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.02),
@@ -185,10 +185,10 @@ class ExamAttemptsHistoryScreen extends StatelessWidget {
                           children: [
                             Text(
                               'Qabxii: ${att.score} / ${att.totalPossible}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w900,
-                                color: AppColors.textPrimaryLight,
+                                color: AppColors.textPrimary(context),
                               ),
                             ),
                             const SizedBox(width: 8),

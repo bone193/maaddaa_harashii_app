@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/config/supabase_config.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/content_block_model.dart';
 import '../../../core/models/lesson_model.dart';
 import '../../../core/widgets/auth_required_dialog.dart';
@@ -108,21 +109,20 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
       return;
     }
 
+    final downloaded = await _downloadService.startDownload();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Barreeffama buusuun jalqabameera...'),
-        duration: Duration(seconds: 1),
+      SnackBar(
+        content: Text(
+          downloaded
+              ? AppLocalizations.of(context).translate('downloaded')
+              : AppLocalizations.of(context)
+                    .translate('offlineDownloadUnavailable'),
+        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
-
-    await _downloadService.startDownload(
-      lessonId: widget.lesson.id,
-      resourceType: 'text',
-      title: widget.lesson.title,
-      authorizedByBackend: widget.lesson.isAuthorized,
-    );
-    if (mounted) setState(() {});
+    setState(() {});
   }
 
   void _adjustFontSize(double delta) {
@@ -150,7 +150,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
       backgroundColor: const Color(0xFFFBFDFB),
       appBar: AppBar(
         backgroundColor: Colors.white,
-        foregroundColor: AppColors.textPrimaryLight,
+        foregroundColor: AppColors.textPrimary(context),
         elevation: 0.5,
         titleSpacing: 0,
         title: Column(
@@ -158,19 +158,19 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
           children: [
             Text(
               widget.lesson.title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimaryLight,
+                color: AppColors.textPrimary(context),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
             Text(
               '${widget.courseTitle} • Ji\'a ${widget.lesson.monthNumber}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppColors.textSecondaryLight,
+                color: AppColors.textSecondary(context),
               ),
             ),
           ],
@@ -186,7 +186,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                   : Icons.bookmark_border_rounded,
               color: _isBookmarked
                   ? AppColors.accentGold
-                  : AppColors.textSecondaryLight,
+                  : AppColors.textSecondary(context),
             ),
           ),
           // Download action
@@ -194,22 +194,22 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
             tooltip: 'Buusi (Download Text)',
             onPressed: _downloadText,
             icon: downloadStatus == DownloadStatus.downloaded
-                ? const Icon(
+                ? Icon(
                     Icons.download_done_rounded,
                     color: AppColors.primary,
                   )
-                : const Icon(
+                : Icon(
                     Icons.download_rounded,
-                    color: AppColors.textSecondaryLight,
+                    color: AppColors.textSecondary(context),
                   ),
           ),
           // Font control button
           IconButton(
             tooltip: 'Guddina Barreeffamaa',
             onPressed: _showFontControlsModal,
-            icon: const Icon(
+            icon: Icon(
               Icons.format_size_rounded,
-              color: AppColors.textPrimaryLight,
+              color: AppColors.textPrimary(context),
             ),
           ),
         ],
@@ -257,39 +257,39 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                   InkWell(
                     onTap: () => _adjustFontSize(-1.5),
                     borderRadius: BorderRadius.circular(4),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       child: Text(
                         'A-',
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondaryLight,
+                          color: AppColors.textSecondary(context),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  SizedBox(width: 4),
                   Text(
                     '${_baseFontSize.toInt()} pt',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondaryLight,
+                      color: AppColors.textSecondary(context),
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  SizedBox(width: 4),
                   InkWell(
                     onTap: () => _adjustFontSize(1.5),
                     borderRadius: BorderRadius.circular(4),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       child: Text(
                         'A+',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondaryLight,
+                          color: AppColors.textSecondary(context),
                         ),
                       ),
                     ),
@@ -340,10 +340,10 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                                 : Icons.check_circle_outline_rounded,
                             color: isCompleted
                                 ? AppColors.primary
-                                : AppColors.textSecondaryLight,
+                                : AppColors.textSecondary(context),
                             size: 26,
                           ),
-                          const SizedBox(width: 12),
+                          SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,17 +355,17 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                                     fontWeight: FontWeight.bold,
                                     color: isCompleted
                                         ? AppColors.primary
-                                        : AppColors.textPrimaryLight,
+                                        : AppColors.textPrimary(context),
                                   ),
                                 ),
-                                const SizedBox(height: 2),
+                                SizedBox(height: 2),
                                 Text(
                                   isCompleted
                                       ? 'Sadarkaan barumsa keessanii galmaa\'eera.'
                                       : 'Xumura darsii irratti mallattoo xumuraa tuqi.',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
-                                    color: AppColors.textSecondaryLight,
+                                    color: AppColors.textSecondary(context),
                                   ),
                                 ),
                               ],
@@ -416,7 +416,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
             style: TextStyle(
               fontSize: _baseFontSize,
               height: 1.7,
-              color: AppColors.textPrimaryLight,
+              color: AppColors.textPrimary(context),
               letterSpacing: 0.15,
             ),
           ),
@@ -452,7 +452,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
           margin: const EdgeInsets.symmetric(vertical: 12),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFFBEB),
+            color: AppColors.surfaceBg(context),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFFDE68A)),
           ),
@@ -476,7 +476,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
           margin: const EdgeInsets.symmetric(vertical: 14),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFFF0FDF4),
+            color: AppColors.surfaceBg(context),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: const Color(0xFF86EFAC), width: 1.3),
             boxShadow: [
@@ -522,7 +522,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.cardBg(context),
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(color: const Color(0xFFBBF7D0)),
                       ),
@@ -559,7 +559,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                   style: TextStyle(
                     fontSize: _baseFontSize * 0.95,
                     height: 1.6,
-                    color: const Color(0xFF1E293B),
+                    color: AppColors.textPrimary(context),
                     fontStyle: FontStyle.italic,
                   ),
                 ),
@@ -621,14 +621,14 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                     ),
                   ),
                 ),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               if (block.translationText != null || block.text.isNotEmpty)
                 Text(
                   block.translationText ?? block.text,
                   style: TextStyle(
                     fontSize: _baseFontSize * 0.95,
                     height: 1.6,
-                    color: AppColors.textPrimaryLight,
+                    color: AppColors.textPrimary(context),
                   ),
                 ),
               if (block.pageOrReference != null) ...[
@@ -660,7 +660,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                       margin: const EdgeInsets.only(top: 6, right: 10),
                       width: 7,
                       height: 7,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: AppColors.primary,
                         shape: BoxShape.circle,
                       ),
@@ -671,7 +671,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                         style: TextStyle(
                           fontSize: _baseFontSize,
                           height: 1.6,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                     ),
@@ -718,7 +718,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                         style: TextStyle(
                           fontSize: _baseFontSize,
                           height: 1.6,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                     ),
@@ -734,25 +734,25 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
           margin: const EdgeInsets.only(top: 16, bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
+            color: AppColors.surfaceBg(context),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: const Color(0xFFCBD5E1)),
           ),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.bookmark_outline_rounded,
                 size: 16,
-                color: AppColors.textSecondaryLight,
+                color: AppColors.textSecondary(context),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               Expanded(
                 child: Text(
                   '${block.sourceName ?? block.text} ${block.pageOrReference != null ? "• ${block.pageOrReference}" : ""}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondaryLight,
+                    color: AppColors.textSecondary(context),
                   ),
                 ),
               ),
@@ -768,13 +768,13 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
       style: TextStyle(
         fontSize: _baseFontSize,
         height: 1.75,
-        color: AppColors.textPrimaryLight,
+        color: AppColors.textPrimary(context),
       ),
     );
   }
 
   Widget _buildFallbackEmpty() {
-    return const Center(
+    return Center(
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
         child: Column(
@@ -783,7 +783,7 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
             SizedBox(height: 12),
             Text(
               'Barreeffamni darsii kanaa yeroo dhiyootti fe\'ama.',
-              style: TextStyle(color: AppColors.textSecondaryLight),
+              style: TextStyle(color: AppColors.textSecondary(context)),
             ),
           ],
         ),
@@ -809,12 +809,12 @@ class _TextReaderScreenState extends State<TextReaderScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Guddina Barreeffamaa',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimaryLight,
+                          color: AppColors.textPrimary(context),
                         ),
                       ),
                       TextButton(

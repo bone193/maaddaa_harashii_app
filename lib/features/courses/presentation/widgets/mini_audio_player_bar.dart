@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -136,7 +136,7 @@ class MiniAudioPlayerBar extends StatelessWidget {
                                     'OFFLINE',
                                     style: TextStyle(
                                       color: Color(0xFF6EE7B7),
-                                      fontSize: 8.5,
+                                      fontSize: 11.5,
                                       fontWeight: FontWeight.w900,
                                     ),
                                   ),
@@ -146,7 +146,7 @@ class MiniAudioPlayerBar extends StatelessWidget {
                                 '${audioProv.formatTime(audioProv.currentSeconds)} / ${audioProv.formatTime(audioProv.totalSeconds)}',
                                 style: const TextStyle(
                                   color: Color(0xFF99F6E4),
-                                  fontSize: 10.5,
+                                  fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -164,7 +164,7 @@ class MiniAudioPlayerBar extends StatelessWidget {
                                       .toDouble()),
                                   style: const TextStyle(
                                     color: AppColors.gold,
-                                    fontSize: 10,
+                                    fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),

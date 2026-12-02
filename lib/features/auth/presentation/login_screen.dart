@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/config/supabase_config.dart';
@@ -14,6 +14,7 @@ import '../services/supabase_auth_service.dart';
 import 'student_register_screen.dart';
 import '../../home/presentation/main_navigation_screen.dart';
 import '../../admin/presentation/unified_admin_dashboard_screen.dart';
+import 'welcome_gateway_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -70,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(width: 8),
             Text(
               loc.translate('forgotPasswordLink'),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -80,7 +81,7 @@ class _LoginScreenState extends State<LoginScreen> {
           children: [
             Text(
               loc.translate('passwordRecoveryUnavailable'),
-              style: const TextStyle(fontSize: 13, color: Color(0xFF475569)),
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
             ),
             const SizedBox(height: 14),
             TextField(
@@ -130,35 +131,50 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  void _handleBackNavigation(BuildContext context) {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const WelcomeGatewayScreen()),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authProv = context.watch<AuthProvider>();
     final langProv = context.watch<LanguageProvider>();
     final loc = AppLocalizations.of(context);
 
-    return Theme(
-      data: AppTheme.lightTheme,
-      child: Directionality(
-        textDirection: langProv.textDirection,
-        child: Scaffold(
-          backgroundColor: AppColors.backgroundLight,
-          appBar: AppBar(
-            backgroundColor: AppColors.primary,
-            elevation: 0,
-            centerTitle: true,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            title: Text(
-              loc.translate('login'),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBackNavigation(context);
+      },
+      child: Theme(
+        data: AppTheme.lightTheme,
+        child: Directionality(
+          textDirection: langProv.textDirection,
+          child: Scaffold(
+            backgroundColor: AppColors.scaffoldBg(context),
+            appBar: AppBar(
+              elevation: 0,
+              centerTitle: true,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                onPressed: () => _handleBackNavigation(context),
+              ),
+              title: Text(
+                loc.translate('login'),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-          ),
           body: SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
@@ -198,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: Color(0xFF64748B),
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
 
                     // Supabase Status Banner (if not yet configured)
                     if (!SupabaseConfig.isConfigured)
@@ -209,7 +225,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFFBEB),
+                          color: AppColors.surfaceBg(context),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: const Color(0xFFFDE68A)),
                         ),
@@ -408,6 +424,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

@@ -1,6 +1,7 @@
 class SubscriptionSettingsModel {
   final String? id;
   final double? annualFee;
+  final double? quarterlyFee;
   final String currency;
   final bool isConfigured;
   final int durationMonths;
@@ -12,6 +13,7 @@ class SubscriptionSettingsModel {
   const SubscriptionSettingsModel({
     this.id,
     this.annualFee,
+    this.quarterlyFee,
     this.currency = 'ETB',
     this.isConfigured = false,
     this.durationMonths = 12,
@@ -21,11 +23,21 @@ class SubscriptionSettingsModel {
     this.updatedAt,
   });
 
+  /// Returns configured quarterly fee, or 30% of annual fee as a sensible 3-month rate.
+  double? get effectiveQuarterlyFee {
+    if (quarterlyFee != null && quarterlyFee! > 0) return quarterlyFee;
+    if (annualFee != null && annualFee! > 0) {
+      return (annualFee! * 0.30).roundToDouble();
+    }
+    return null;
+  }
+
   factory SubscriptionSettingsModel.fromJson(Map<String, dynamic> json) {
     return SubscriptionSettingsModel(
       id: json['id']?.toString(),
       annualFee: (json['annual_fee'] as num?)?.toDouble() ??
           (json['amount'] as num?)?.toDouble(),
+      quarterlyFee: (json['quarterly_fee'] as num?)?.toDouble(),
       currency: json['currency'] as String? ?? 'ETB',
       isConfigured: json['is_configured'] as bool? ?? false,
       durationMonths: (json['duration_months'] as num?)?.toInt() ?? 12,
@@ -43,6 +55,7 @@ class SubscriptionSettingsModel {
     return {
       if (id != null) 'id': id,
       if (annualFee != null) 'annual_fee': annualFee,
+      if (quarterlyFee != null) 'quarterly_fee': quarterlyFee,
       'currency': currency,
       'is_configured': isConfigured,
       'duration_months': durationMonths,
@@ -56,6 +69,7 @@ class SubscriptionSettingsModel {
   SubscriptionSettingsModel copyWith({
     String? id,
     double? annualFee,
+    double? quarterlyFee,
     String? currency,
     bool? isConfigured,
     int? durationMonths,
@@ -67,6 +81,7 @@ class SubscriptionSettingsModel {
     return SubscriptionSettingsModel(
       id: id ?? this.id,
       annualFee: annualFee ?? this.annualFee,
+      quarterlyFee: quarterlyFee ?? this.quarterlyFee,
       currency: currency ?? this.currency,
       isConfigured: isConfigured ?? this.isConfigured,
       durationMonths: durationMonths ?? this.durationMonths,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -50,7 +50,6 @@ class _ClientPortalDashboardScreenState
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
         elevation: 0,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -89,7 +88,7 @@ class _ClientPortalDashboardScreenState
                   elevation: 1,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                    side: BorderSide(color: AppColors.border(context)),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(18),
@@ -102,10 +101,10 @@ class _ClientPortalDashboardScreenState
                             Expanded(
                               child: Text(
                                 req.projectType,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimaryLight,
+                                  color: AppColors.textPrimary(context),
                                 ),
                               ),
                             ),
@@ -127,10 +126,10 @@ class _ClientPortalDashboardScreenState
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        SizedBox(height: 10),
                         Text(
                           req.projectDescription,
-                          style: const TextStyle(fontSize: 13, height: 1.4, color: AppColors.textSecondaryLight),
+                          style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.textSecondary(context)),
                         ),
                         const SizedBox(height: 14),
 
@@ -199,7 +198,7 @@ class _ClientPortalDashboardScreenState
                                     projectRequestId: req.id,
                                     clientName: req.clientName,
                                   ),
-                                  child: const Text('Yaada Kenni', style: TextStyle(fontSize: 11.5)),
+                                  child: Text('Yaada Kenni', style: TextStyle(fontSize: 11.5)),
                                 ),
                               ],
                             ),
@@ -209,14 +208,14 @@ class _ClientPortalDashboardScreenState
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
 
                 // 2. MILESTONES PROGRESS
                 Card(
                   elevation: 1,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                    side: BorderSide(color: AppColors.border(context)),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(18),
@@ -233,11 +232,11 @@ class _ClientPortalDashboardScreenState
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        SizedBox(height: 12),
                         if (req.milestones.isEmpty)
-                          const Text(
+                          Text(
                             'Marsaaleen pirojektii qopheessaan qophaa\'aa jiru.',
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondaryLight),
+                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
                           )
                         else
                           ...req.milestones.map((m) {
@@ -251,7 +250,7 @@ class _ClientPortalDashboardScreenState
                                     color: m.isCompleted ? AppColors.emeraldGreen : const Color(0xFF94A3B8),
                                     size: 18,
                                   ),
-                                  const SizedBox(width: 10),
+                                  SizedBox(width: 10),
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -262,12 +261,12 @@ class _ClientPortalDashboardScreenState
                                             fontSize: 13,
                                             fontWeight: FontWeight.bold,
                                             decoration: m.isCompleted ? TextDecoration.lineThrough : null,
-                                            color: m.isCompleted ? const Color(0xFF64748B) : AppColors.textPrimaryLight,
+                                            color: m.isCompleted ? const Color(0xFF64748B) : AppColors.textPrimary(context),
                                           ),
                                         ),
                                         Text(
                                           '${m.description} • Yeroo: ${m.deadline}',
-                                          style: const TextStyle(fontSize: 11, color: AppColors.textSecondaryLight),
+                                          style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                                         ),
                                       ],
                                     ),
@@ -280,14 +279,14 @@ class _ClientPortalDashboardScreenState
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                SizedBox(height: 16),
 
                 // 3. SECURE COMMUNICATION & FILE UPDATES
                 Card(
                   elevation: 1,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                    side: BorderSide(color: AppColors.border(context)),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(18),
@@ -350,7 +349,7 @@ class _ClientPortalDashboardScreenState
                                       children: msg.fileAttachmentUrls.map((url) {
                                         return ActionChip(
                                           avatar: const Icon(Icons.attachment_rounded, size: 14),
-                                          label: const Text('Ragaa Buufadhu (Download)', style: TextStyle(fontSize: 10.5)),
+                                          label: const Text('Ragaa Buufadhu (Download)', style: TextStyle(fontSize: 11.5)),
                                           onPressed: () {
                                             ScaffoldMessenger.of(context).showSnackBar(
                                               SnackBar(content: Text('Faayila buufachuuf: $url')),
@@ -407,21 +406,21 @@ class _ClientPortalDashboardScreenState
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: AppColors.surfaceBg(context),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 14, color: const Color(0xFF64748B)),
-          const SizedBox(width: 6),
+          SizedBox(width: 6),
           Text(
             '$label: ',
-            style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+            style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
           ),
           Text(
             value,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
           ),
         ],
       ),

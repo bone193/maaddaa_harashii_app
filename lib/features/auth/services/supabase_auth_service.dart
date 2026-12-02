@@ -195,12 +195,16 @@ class SupabaseAuthService {
     required String fullName,
     required String phoneNumber,
     required String password,
+    required String gender,
     required String academicLevelId,
     required String academicYearId,
     required String kebeleId,
     required String villageId,
   }) async {
     final email = phoneNumber.trim();
+    if (!{'male', 'female'}.contains(gender)) {
+      return AuthResult.failure('Saala filannoo keessaa filadhaa.');
+    }
     final client = _client;
     if (!SupabaseConfig.isConfigured || client == null) {
       debugPrint(
@@ -262,6 +266,7 @@ class SupabaseAuthService {
 
       final userMetadata = {
         'full_name': fullName,
+        'gender': gender,
         'phone_number': '',
         'email': email,
         'academic_level_id': academicLevelId,

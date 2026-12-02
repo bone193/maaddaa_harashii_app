@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/supabase_config.dart';
@@ -8,21 +11,26 @@ class NotificationsService {
   SupabaseClient? get _client => SupabaseConfig.client;
   RealtimeChannel? _realtimeChannel;
 
-  /// Fetch notifications for student with pagination and category filtering
+  static final Map<String, Map<String, bool>> _demoPreferences = {};
+
+  /// Fetch notifications for user with pagination, category, unread, and search filtering
   Future<List<NotificationModel>> getNotifications({
     required String userId,
     int page = 1,
     int pageSize = 15,
     NotificationCategory? category,
     bool unreadOnly = false,
+    String? searchQuery,
   }) async {
     final client = _client;
+    final trimmedQuery = searchQuery?.trim() ?? '';
 
     if (!SupabaseConfig.isConfigured || client == null) {
       if (!SupabaseConfig.demoDataEnabled) return [];
       return _getDemoNotifications(
         category: category,
         unreadOnly: unreadOnly,
+        searchQuery: trimmedQuery,
         page: page,
         pageSize: pageSize,
       );
@@ -45,15 +53,43 @@ class NotificationsService {
         query = query.eq('category', category.value);
       }
 
+      if (trimmedQuery.isNotEmpty) {
+        query = query.or(
+          'title.ilike.%$trimmedQuery%,message.ilike.%$trimmedQuery%',
+        );
+      }
+
       final response = await query
           .order('created_at', ascending: false)
           .range(from, to);
 
-      return (response as List<dynamic>)
+      final items = (response as List<dynamic>)
           .map((e) => NotificationModel.fromJson(e as Map<String, dynamic>))
           .toList();
+      if (page == 1 && !unreadOnly && category == null && trimmedQuery.isEmpty) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(
+            'cached_notifications_$userId',
+            jsonEncode(items.map((e) => e.toJson()).toList()),
+          );
+        } catch (_) {}
+      }
+      return items;
     } catch (e) {
       debugPrint('⚠️ [NotificationsService] Failed to load notifications: $e');
+      if (page == 1 && !unreadOnly && category == null && trimmedQuery.isEmpty) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final cached = prefs.getString('cached_notifications_$userId');
+          if (cached != null && cached.isNotEmpty) {
+            final decoded = jsonDecode(cached) as List<dynamic>;
+            return decoded
+                .map((e) => NotificationModel.fromJson(e as Map<String, dynamic>))
+                .toList();
+          }
+        } catch (_) {}
+      }
       return [];
     }
   }
@@ -163,6 +199,8 @@ class NotificationsService {
   }
 
   /// Create notification (Q&A reply, payment, new course material, etc.)
+  /// Deduplicates automatically when [preventDuplicate] is true and both
+  /// [relatedEntityType] and [relatedEntityId] are provided.
   Future<bool> createNotification({
     required String recipientUserId,
     required String title,
@@ -170,11 +208,24 @@ class NotificationsService {
     required NotificationCategory category,
     String? relatedEntityType,
     String? relatedEntityId,
+    bool preventDuplicate = true,
   }) async {
     final client = _client;
 
     if (!SupabaseConfig.isConfigured || client == null) {
       if (!SupabaseConfig.demoDataEnabled) return false;
+      if (preventDuplicate &&
+          relatedEntityType != null &&
+          relatedEntityId != null) {
+        final exists = _demoNotifications.any(
+          (n) =>
+              n.recipientUserId == recipientUserId &&
+              n.category == category &&
+              n.relatedEntityType == relatedEntityType &&
+              n.relatedEntityId == relatedEntityId,
+        );
+        if (exists) return true;
+      }
       final newNotif = NotificationModel(
         id: 'notif-${DateTime.now().millisecondsSinceEpoch}',
         recipientUserId: recipientUserId,
@@ -191,6 +242,21 @@ class NotificationsService {
     }
 
     try {
+      if (preventDuplicate &&
+          relatedEntityType != null &&
+          relatedEntityId != null) {
+        final existing = await client
+            .from('notifications')
+            .select('id')
+            .eq('recipient_user_id', recipientUserId)
+            .eq('category', category.value)
+            .eq('related_entity_type', relatedEntityType)
+            .eq('related_entity_id', relatedEntityId)
+            .limit(1);
+        if ((existing as List<dynamic>).isNotEmpty) {
+          return true;
+        }
+      }
       await client.from('notifications').insert({
         'recipient_user_id': recipientUserId,
         'title': title,
@@ -204,6 +270,114 @@ class NotificationsService {
     } catch (e) {
       debugPrint('❌ [NotificationsService] Failed to create notification: $e');
       return false;
+    }
+  }
+
+  /// Fetch notification preferences for a user (with safe defaults)
+  Future<Map<String, bool>> getPreferences(String userId) async {
+    const defaults = {
+      'qa_replies': true,
+      'learning_materials': true,
+      'exams_meetings': true,
+      'payments': true,
+      'announcements': true,
+      'community': true,
+    };
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      return {...defaults, ...?_demoPreferences[userId]};
+    }
+    try {
+      final row = await client
+          .from('notification_preferences')
+          .select()
+          .eq('user_id', userId)
+          .maybeSingle();
+      if (row == null) return Map<String, bool>.from(defaults);
+      return {
+        'qa_replies': row['qa_replies'] as bool? ?? true,
+        'learning_materials': row['learning_materials'] as bool? ?? true,
+        'exams_meetings': row['exams_meetings'] as bool? ?? true,
+        'payments': row['payments'] as bool? ?? true,
+        'announcements': row['announcements'] as bool? ?? true,
+        'community': row['community'] as bool? ?? true,
+      };
+    } catch (e) {
+      debugPrint('⚠️ [NotificationsService] Preferences fetch error: $e');
+      return Map<String, bool>.from(defaults);
+    }
+  }
+
+  /// Persist notification preferences for a user
+  Future<bool> savePreferences(
+    String userId,
+    Map<String, bool> preferences,
+  ) async {
+    final client = _client;
+    if (!SupabaseConfig.isConfigured || client == null) {
+      _demoPreferences[userId] = Map<String, bool>.from(preferences);
+      return true;
+    }
+    try {
+      await client.from('notification_preferences').upsert({
+        'user_id': userId,
+        'qa_replies': preferences['qa_replies'] ?? true,
+        'learning_materials': preferences['learning_materials'] ?? true,
+        'exams_meetings': preferences['exams_meetings'] ?? true,
+        'payments': preferences['payments'] ?? true,
+        'announcements': preferences['announcements'] ?? true,
+        'community': preferences['community'] ?? true,
+        'updated_at': DateTime.now().toIso8601String(),
+      }, onConflict: 'user_id');
+      return true;
+    } catch (e) {
+      debugPrint('❌ [NotificationsService] Preferences save error: $e');
+      return false;
+    }
+  }
+
+  /// Admin only: Fetch recent notifications across users for delivery monitoring
+  Future<List<NotificationModel>> getAdminRecentNotifications({
+    NotificationCategory? category,
+    String? searchQuery,
+    int limit = 50,
+  }) async {
+    final client = _client;
+    final trimmed = searchQuery?.trim().toLowerCase() ?? '';
+    if (!SupabaseConfig.isConfigured || client == null) {
+      if (!SupabaseConfig.demoDataEnabled) return [];
+      var list = _demoNotifications.toList();
+      if (category != null) {
+        list = list.where((n) => n.category == category).toList();
+      }
+      if (trimmed.isNotEmpty) {
+        list = list
+            .where(
+              (n) =>
+                  n.title.toLowerCase().contains(trimmed) ||
+                  n.message.toLowerCase().contains(trimmed),
+            )
+            .toList();
+      }
+      return list.take(limit).toList();
+    }
+    try {
+      var query = client.from('notifications').select();
+      if (category != null) {
+        query = query.eq('category', category.value);
+      }
+      if (trimmed.isNotEmpty) {
+        query = query.or('title.ilike.%$trimmed%,message.ilike.%$trimmed%');
+      }
+      final response = await query
+          .order('created_at', ascending: false)
+          .limit(limit);
+      return (response as List<dynamic>)
+          .map((e) => NotificationModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      debugPrint('⚠️ [NotificationsService] Admin fetch error: $e');
+      return [];
     }
   }
 
@@ -326,6 +500,7 @@ class NotificationsService {
   List<NotificationModel> _getDemoNotifications({
     NotificationCategory? category,
     bool unreadOnly = false,
+    String searchQuery = '',
     int page = 1,
     int pageSize = 15,
   }) {
@@ -337,6 +512,17 @@ class NotificationsService {
 
     if (category != null) {
       filtered = filtered.where((n) => n.category == category).toList();
+    }
+
+    if (searchQuery.isNotEmpty) {
+      final q = searchQuery.toLowerCase();
+      filtered = filtered
+          .where(
+            (n) =>
+                n.title.toLowerCase().contains(q) ||
+                n.message.toLowerCase().contains(q),
+          )
+          .toList();
     }
 
     final from = (page - 1) * pageSize;

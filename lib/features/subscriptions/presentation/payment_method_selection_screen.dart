@@ -1,13 +1,27 @@
+﻿import '../../../core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import 'package:flutter/services.dart';
+import '../../../core/constants/app_colors.dart';
 import 'package:provider/provider.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/models/payment_method_model.dart';
+import '../../../core/constants/app_colors.dart';
 import '../providers/subscription_provider.dart';
+import '../../../core/constants/app_colors.dart';
 import 'payment_submission_screen.dart';
 
 class PaymentMethodSelectionScreen extends StatefulWidget {
-  const PaymentMethodSelectionScreen({super.key});
+  final int planMonths;
+  final double? planAmount;
+
+  const PaymentMethodSelectionScreen({
+    super.key,
+    this.planMonths = 12,
+    this.planAmount,
+  });
 
   @override
   State<PaymentMethodSelectionScreen> createState() =>
@@ -57,13 +71,13 @@ class _PaymentMethodSelectionScreenState
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
+          icon: Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           loc.translate('selectPaymentMethod'),
-          style: const TextStyle(
-            color: Color(0xFF0F172A),
+          style: TextStyle(
+            color: AppColors.textPrimary(context),
             fontWeight: FontWeight.bold,
             fontSize: 16,
           ),
@@ -71,9 +85,9 @@ class _PaymentMethodSelectionScreenState
       ),
       bottomNavigationBar: Container(
         padding: const EdgeInsets.all(16),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+        decoration: BoxDecoration(
+          color: AppColors.cardBg(context),
+          border: Border(top: BorderSide(color: AppColors.border(context))),
         ),
         child: SafeArea(
           child: SizedBox(
@@ -102,6 +116,8 @@ class _PaymentMethodSelectionScreenState
                         MaterialPageRoute(
                           builder: (_) => PaymentSubmissionScreen(
                             method: _selectedMethod!,
+                            planMonths: widget.planMonths,
+                            planAmount: widget.planAmount,
                           ),
                         ),
                       );
@@ -119,7 +135,7 @@ class _PaymentMethodSelectionScreenState
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
+                color: AppColors.surfaceBg(context),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFBBF7D0)),
               ),
@@ -160,14 +176,14 @@ class _PaymentMethodSelectionScreenState
               ),
             ),
 
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
 
             Text(
               loc.translate('paymentMethods'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF0F172A),
+                color: AppColors.textPrimary(context),
               ),
             ),
             const SizedBox(height: 12),
@@ -183,7 +199,7 @@ class _PaymentMethodSelectionScreenState
                   margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.cardBg(context),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: isSelected
@@ -271,19 +287,19 @@ class _PaymentMethodSelectionScreenState
                               children: [
                                 Text(
                                   loc.translate('accountNumber'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     color: Color(0xFF64748B),
                                   ),
                                 ),
-                                const SizedBox(height: 2),
+                                SizedBox(height: 2),
                                 Text(
                                   method.accountNumber!,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
                                     letterSpacing: 0.8,
-                                    color: Color(0xFF0F172A),
+                                    color: AppColors.textPrimary(context),
                                   ),
                                 ),
                               ],
@@ -332,17 +348,17 @@ class _PaymentMethodSelectionScreenState
                           children: [
                             Text(
                               '${loc.translate('accountHolder')}: ',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 color: Color(0xFF64748B),
                               ),
                             ),
                             Text(
                               method.accountHolder!,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF334155),
+                                color: AppColors.textPrimary(context),
                               ),
                             ),
                           ],
@@ -350,12 +366,12 @@ class _PaymentMethodSelectionScreenState
                       ],
                       if (method.instructions != null &&
                           method.instructions!.isNotEmpty) ...[
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         Text(
                           method.instructions!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF475569),
+                            color: AppColors.textSecondary(context),
                             height: 1.3,
                           ),
                         ),

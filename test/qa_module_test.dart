@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maaddaa_harashii_app/core/config/supabase_config.dart';
 import 'package:maaddaa_harashii_app/core/localization/app_localizations.dart';
 import 'package:maaddaa_harashii_app/core/models/qa_model.dart';
 import 'package:maaddaa_harashii_app/features/auth/providers/auth_provider.dart';
@@ -9,6 +10,9 @@ import 'package:provider/provider.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() => SupabaseConfig.setDemoDataForTesting(false));
+  tearDown(() => SupabaseConfig.setDemoDataForTesting(true));
 
   test('question model parses workflow status and approved answer fields', () {
     final question = QuestionModel.fromJson({
@@ -74,14 +78,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Account required'), findsOneWidget);
     expect(
-      find.text(
-        'Q&A is unavailable right now. Check the server configuration.',
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.text('You have not submitted any questions yet.'),
+      find.text('Please sign in or register to use this account feature.'),
       findsOneWidget,
     );
     expect(find.textContaining('Ahmed Mohammed'), findsNothing);

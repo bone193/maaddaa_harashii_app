@@ -287,6 +287,10 @@ void main() {
         // Verify Subscription card
         expect(find.textContaining('Miseensummaa'), findsWidgets);
 
+        // Switch to Settings tab
+        await tester.tap(find.textContaining('Qindaa\'ina Herregaa').first);
+        await tester.pumpAndSettle();
+
         // Verify Settings options
         expect(
           find.textContaining('Suuraa fi Mallattoo Profaayilii'),

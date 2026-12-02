@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/models/notification_preferences_model.dart';
@@ -22,8 +22,8 @@ class NotificationPreferencesDialog extends StatelessWidget {
     final prefs = profileProv.profile?.notificationPreferences ?? const NotificationPreferences();
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.cardBg(context),
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -64,14 +64,14 @@ class NotificationPreferencesDialog extends StatelessWidget {
                           size: 22,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      const Flexible(
+                      SizedBox(width: 12),
+                      Flexible(
                         child: Text(
                           'Qindaa\'ina Beeksisaa',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w900,
-                            color: AppColors.textPrimaryLight,
+                            color: AppColors.textPrimary(context),
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -81,23 +81,23 @@ class NotificationPreferencesDialog extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
+                  icon: Icon(Icons.close_rounded),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            const Text(
+            SizedBox(height: 6),
+            Text(
               'Beeksisa kam akka isin dhaqqabu filadhaa:',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondaryLight),
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: 14),
 
             // Toggles
             Material(
               color: const Color(0xFFF8FAFC),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                side: const BorderSide(color: Color(0xFFE2E8F0)),
+                side: BorderSide(color: AppColors.border(context)),
               ),
               child: Column(
                 children: [
@@ -178,27 +178,29 @@ class NotificationPreferencesDialog extends StatelessWidget {
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    return SwitchListTile(
-      dense: true,
-      secondary: Container(
-        padding: const EdgeInsets.all(7),
-        decoration: BoxDecoration(
-          color: AppColors.primary.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(8),
+    return Builder(
+      builder: (context) => SwitchListTile(
+        dense: true,
+        secondary: Container(
+          padding: const EdgeInsets.all(7),
+          decoration: BoxDecoration(
+            color: AppColors.accent(context).withOpacity(0.1),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Icon(icon, color: AppColors.accent(context), size: 20),
         ),
-        child: Icon(icon, color: AppColors.primary, size: 20),
+        title: Text(
+          title,
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
+        ),
+        value: value,
+        activeColor: AppColors.accent(context),
+        onChanged: onChanged,
       ),
-      title: Text(
-        title,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppColors.textPrimaryLight),
-      ),
-      subtitle: Text(
-        subtitle,
-        style: const TextStyle(fontSize: 11, color: AppColors.textSecondaryLight),
-      ),
-      value: value,
-      activeColor: AppColors.primary,
-      onChanged: onChanged,
     );
   }
 }

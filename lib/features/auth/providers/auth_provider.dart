@@ -124,6 +124,7 @@ class AuthProvider with ChangeNotifier {
     required String fullName,
     required String phoneNumber,
     required String password,
+    required String gender,
     required String academicLevelId,
     required String academicYearId,
     required String kebeleId,
@@ -137,6 +138,7 @@ class AuthProvider with ChangeNotifier {
       fullName: fullName,
       phoneNumber: phoneNumber,
       password: password,
+      gender: gender,
       academicLevelId: academicLevelId,
       academicYearId: academicYearId,
       kebeleId: kebeleId,
@@ -173,6 +175,26 @@ class AuthProvider with ChangeNotifier {
 
   void continueAsVisitor() {
     _setVisitor();
+  }
+
+  /// Advances a student to the next academic level and resets subscription
+  /// status so the new level requires its own active subscription.
+  void applyAcademicLevelPromotion({
+    required String nextLevelId,
+    required String nextLevelName,
+  }) {
+    if (_currentUser != null) {
+      _currentUser = _currentUser!.copyWith(
+        subscriptionStatus: SubscriptionStatus.none,
+      );
+    }
+    if (_currentProfile != null) {
+      _currentProfile = _currentProfile!.copyWith(
+        academicLevelId: nextLevelId,
+        academicLevelName: nextLevelName,
+      );
+    }
+    notifyListeners();
   }
 
   Future<bool> logout() async {

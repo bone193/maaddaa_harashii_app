@@ -504,3 +504,63 @@ Registration foundation deployment status:
 - Policy verification confirmed public reads only active academic years, administrators manage academic years, and student profile updates preserve role, academic level, academic year, Kebele, and Village values.
 - Trigger verification confirmed `validate_student_registration_links` runs on profile INSERT and UPDATE, alongside existing role-protection and timestamp triggers.
 - The migration did not create courses, lessons, payments, subscriptions, or Storage policies; those remain separate pending rollout items.
+
+
+---
+
+## Course & Lesson Management Implementation Update (2026-11-29)
+
+| Requirement / Feature | Implementation Status | Files Changed | Tests Executed | Test Outcome | Remaining Blocker | Production Verification |
+|---|---|---|---|---|---|---|
+| Admin Course CRUD (create, edit, archive/restore, delete, cover URL, level/year assignment) | Complete (Local) | `academic_service.dart`, `courses_provider.dart`, `admin_content_management_screen.dart` | `course_and_lesson_management_test.dart` | Passed (5/5) | Remote Supabase verification pending | Unverified in production |
+| Persistent Course Ordering & Move Between Levels | Complete (Local) | `academic_service.dart`, `courses_provider.dart`, `course_model.dart`, `admin_content_management_screen.dart` | `course_and_lesson_management_test.dart` | Passed (5/5) | Remote Supabase verification pending | Unverified in production |
+| Admin Lesson CRUD, Move Course, Media Replace/Remove & 50MB Validation | Complete (Local) | `academic_service.dart`, `courses_provider.dart`, `lesson_media_upload_rules.dart`, `admin_content_management_screen.dart` | `course_and_lesson_management_test.dart` | Passed (5/5) | Remote Supabase `lesson-media` upload pending | Unverified in production |
+| Persistent Lesson Ordering & Bulk Publish/Archive | Complete (Local) | `academic_service.dart`, `courses_provider.dart`, `course_model.dart`, `admin_content_management_screen.dart` | `course_and_lesson_management_test.dart` | Passed (5/5) | Remote Supabase verification pending | Unverified in production |
+| Course & Lesson Search, Filters, Student Preview & Role Guard | Complete (Local) | `admin_content_management_screen.dart` | `course_and_lesson_management_test.dart`, `admin_route_guard_test.dart` | Passed | None locally | Unverified in production |
+| Student Ordering Integration & Access Control | Complete (Local) | `courses_provider.dart`, `course_model.dart`, `academic_service.dart` | `academic_and_learning_materials_test.dart`, `lesson_authorization_migration_contract_test.dart` | Passed (16/16) | Remote Supabase RPC/RLS verification pending | Unverified in production |
+
+---
+
+## Announcements & Notifications Implementation Update (2026-11-29)
+
+| Requirement / Feature | Implementation Status | Files Changed | Tests Executed | Test Outcome | Remaining Blocker | Production Verification |
+|---|---|---|---|---|---|---|
+| Admin Announcements CRUD (create, edit, publish/unpublish, archive/restore, delete with confirmation) | Complete (Local) | `announcements_service.dart`, `admin_announcements_screen.dart` | `notifications_and_announcements_test.dart`, `announcement_targeting_model_test.dart` | Passed (15/15) | Remote Supabase RPC/RLS verification pending | Unverified in production |
+| Admin Announcements Search, Audience Filter, Student Preview & Read/Ack Stats | Complete (Local) | `admin_announcements_screen.dart` | `notifications_and_announcements_test.dart` | Passed (15/15) | Remote Supabase verification pending | Unverified in production |
+| Student Announcements (`BeeksisaScreen`), Course Targeting & Read/Acknowledge Flow | Complete (Local) | `announcements_service.dart`, `beeksisa_screen.dart` | `notifications_and_announcements_test.dart` | Passed (15/15) | Remote Supabase RLS verification pending | Unverified in production |
+| Notification Center Search, Preferences Persistence, Deep Links & Duplicate Guard | Complete (Local) | `notifications_service.dart`, `notifications_provider.dart`, `notification_center_screen.dart` | `notifications_and_announcements_test.dart` | Passed (15/15) | Remote Supabase `notifications` & `notification_preferences` pending | Unverified in production |
+| Push Token & SMS Delivery Boundaries | Isolated / Safe | `push_notification_service.dart` | `notifications_and_announcements_test.dart` | Passed | External FCM/SMS provider credentials & remote migration | Blocked on production credentials |
+
+---
+
+## Topic 16 Cloud Database & Storage Verification Update (2026-11-29)
+
+- **Applied in Hosted Supabase (`homfmlpcdakupdolncpm`) via SQL Editor (in order):**
+  1. `20261127090000_student_gender_and_admin_registration.sql`
+  2. `20261127214500_announcement_recipient_targeting.sql`
+  3. `20261127223000_student_lesson_academic_year_authorization.sql` (including `student_lesson_entitlements` with `1: revoke, 2: revoke` triggers on academic level/year change and lesson archive/unpublish, plus `can_access_lesson_media`)
+  4. `20261129_payment_production_hardening.sql`
+  5. `20261129120000_active_admin_and_security_reconciliation.sql`
+- **Verified Live (Read-Only Post-Migration Audit):**
+  - `profiles_has_gender = true`, `lessons_has_academic_year = true`.
+  - `payment-receipts` bucket exists and is private (`public: false`).
+  - `authenticated` has no direct `SELECT` grant on `lessons.content_text`, `lessons.storage_path`, or `lessons.external_url`.
+  - `storage.objects` policies verified: `Students upload own payment receipts` (`authenticated`, `INSERT`), `Students and admins view payment receipts` (`authenticated`, `SELECT`), `Authorized users read lesson media` (`public`, `SELECT` via `can_access_lesson_media(name)` -> `get_lesson_secure_content()`), `Admins manage lesson media` (`authenticated`, `ALL` via active `is_admin()`).
+- **Remaining Follow-Ups:**
+  - Reconcile `supabase_migrations.schema_migrations` if switching back to `supabase db push`.
+  - Phone smoke testing against live backend & external FCM/SMS credentials.
+
+---
+
+## Master Completion & Modernization Update (2026-11-30)
+
+- **Backup created:** `docs/MAADDAA_HARAASHII_MASTER_PROJECT_DOCUMENTATION.backup-20261130-1653EAT.md`
+
+| Module / Requirement | Status | Files Modified / Created | Tests Executed | Outcome | Remaining Blockers |
+|---|---|---|---|---|---|
+| Announcements (Student `BeeksisaScreen`, search, filters, unread/important badges, attachments, course link, full 4-language localization) | Complete (Local) | `announcement_model.dart`, `announcements_service.dart`, `beeksisa_screen.dart`, `app_localizations.dart` | `master_completion_rtl_and_modules_test.dart`, `notifications_and_announcements_test.dart` | Passed | Remote schema columns for optional `priority`/`attachment_url`/`related_course_id` if added to production |
+| Notifications (Realtime duplicate prevention, offline `SharedPreferences` fallback cache, dark mode & RTL modal) | Complete (Local) | `notifications_provider.dart`, `notifications_service.dart`, `notification_center_screen.dart`, `notification_bell_icon.dart` | `notifications_and_announcements_test.dart`, `master_completion_rtl_and_modules_test.dart` | Passed | External FCM/SMS provider credentials & live push verification |
+| Q&A (Student pending-question edit, localized Admin stats, RTL `Directionality` on detail view) | Complete (Local) | `qa_service.dart`, `qa_provider.dart`, `qa_question_detail_screen.dart`, `qa_admin_dashboard_screen.dart`, `app_localizations.dart` | `qa_module_test.dart`, `master_completion_rtl_and_modules_test.dart` | Passed | Live multi-user Q&A smoke test on device |
+| Arabic RTL & Multilingual Support (Removed hardcoded Oromo/English strings, `PositionedDirectional`, `AlignmentDirectional`, Arabic line height) | Complete (Local) | `beeksisa_screen.dart`, `notification_bell_icon.dart`, `home_dashboard_screen.dart`, `qa_question_detail_screen.dart`, `app_localizations.dart` | `master_completion_rtl_and_modules_test.dart`, `multilingual_localization_test.dart` | Passed | Live phone RTL visual check |
+| 2030 UI/UX & Student Engagement (Continue Learning card backed by real progress, modernized headers & cards) | Complete (Local) | `home_dashboard_screen.dart`, `beeksisa_screen.dart`, `app_localizations.dart` | `student_home_dashboard_redesign_test.dart`, `flutter test --no-pub` (179/179) | Passed | Live device smoke test |
+| Production Operations & WP-11 | Open / Blocked | No remote SQL, migrations, broadcasts, or deployments executed | N/A | Preserved | Requires explicit owner approval and WP-11 production evidence |

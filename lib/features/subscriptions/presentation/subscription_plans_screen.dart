@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
@@ -83,7 +83,7 @@ class SubscriptionPlansScreen extends StatelessWidget {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.12),
+                        color: AppColors.cardBg(context).withOpacity(0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -131,12 +131,12 @@ class SubscriptionPlansScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             // Benefits List
-            const Text(
+            Text(
               'Faayidaalee Miseensummaa',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: AppColors.primaryDark,
+                color: AppColors.textPrimary(context),
               ),
             ),
             const SizedBox(height: 12),

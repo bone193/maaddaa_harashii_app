@@ -1,15 +1,19 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/language_provider.dart';
 import '../../../core/models/notification_model.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../courses/presentation/courses_list_screen.dart';
 import '../../exams/presentation/exams_list_screen.dart';
+import '../../home/presentation/beeksisa_screen.dart';
 import '../../qa/presentation/qa_list_screen.dart';
 import '../../subscriptions/presentation/subscription_plans_screen.dart';
 import '../providers/notifications_provider.dart';
+import '../services/notifications_service.dart';
 
 class NotificationCenterScreen extends StatefulWidget {
   const NotificationCenterScreen({super.key});
@@ -59,51 +63,54 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  _getCategoryIconBadge(notif.category, size: 20),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      _getCategoryLabel(notif.category, loc),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF64748B),
+        final langProv = context.read<LanguageProvider>();
+        return Directionality(
+          textDirection: langProv.textDirection,
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    _getCategoryIconBadge(notif.category, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _getCategoryLabel(notif.category, loc),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textSecondary(context),
+                        ),
                       ),
                     ),
-                  ),
-                  Text(
-                    _formatDate(notif.createdAt),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF94A3B8),
+                    Text(
+                      _formatDate(notif.createdAt),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary(context),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                _notificationText(notif.title, loc),
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF0D3823),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 10),
+                const SizedBox(height: 14),
+                Text(
+                  _notificationText(notif.title, loc),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary(context),
+                  ),
+                ),
+              SizedBox(height: 10),
               Text(
                 _notificationText(notif.message, loc),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   height: 1.5,
-                  color: Color(0xFF334155),
+                  color: AppColors.textPrimary(context),
                 ),
               ),
               const SizedBox(height: 24),
@@ -138,6 +145,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
               ),
             ],
           ),
+        ),
         );
       },
     );
@@ -147,7 +155,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     return notif.category == NotificationCategory.qaReply ||
         notif.category == NotificationCategory.learningMaterial ||
         notif.category == NotificationCategory.examMeeting ||
-        notif.category == NotificationCategory.payment;
+        notif.category == NotificationCategory.payment ||
+        notif.category == NotificationCategory.announcement;
   }
 
   String _notificationText(String value, AppLocalizations loc) {
@@ -199,7 +208,17 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
           MaterialPageRoute(builder: (_) => const SubscriptionPlansScreen()),
         );
         break;
+      case NotificationCategory.announcement:
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const BeeksisaScreen()),
+        );
+        break;
       default:
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Bakki kun ammaaf hin argamu.'),
+          ),
+        );
         break;
     }
   }
@@ -289,6 +308,61 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     }
   }
 
+  Future<void> _showPreferencesSheet(BuildContext context) async {
+    final userId = context.read<AuthProvider>().currentUser?.id ?? 'student_001';
+    final service = NotificationsService();
+    final prefs = await service.getPreferences(userId);
+    if (!context.mounted) return;
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.cardBg(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Filannoo Ergaalee (Preferences)',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary(context),
+                ),
+              ),
+              const SizedBox(height: 8),
+              ...prefs.entries.map(
+                (entry) => SwitchListTile(
+                  dense: true,
+                  activeColor: AppColors.primary,
+                  title: Text(entry.key.replaceAll('_', ' ').toUpperCase()),
+                  value: entry.value,
+                  onChanged: (val) => setModalState(() => prefs[entry.key] = val),
+                ),
+              ),
+              const SizedBox(height: 10),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () async {
+                  await service.savePreferences(userId, prefs);
+                  if (ctx.mounted) Navigator.of(ctx).pop();
+                },
+                child: const Text('Olkaa\'i (Save)'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final notifProv = context.watch<NotificationsProvider>();
@@ -328,9 +402,9 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     return Directionality(
       textDirection: langProv.textDirection,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFAF9F5),
+        backgroundColor: AppColors.scaffoldBg(context),
         appBar: AppBar(
-          backgroundColor: const Color(0xFF0D3823),
+          backgroundColor: AppColors.primary,
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
@@ -345,6 +419,11 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
             ),
           ),
           actions: [
+            IconButton(
+              tooltip: 'Preferences',
+              icon: const Icon(Icons.tune_rounded, color: Colors.white),
+              onPressed: () => _showPreferencesSheet(context),
+            ),
             if (notifProv.unreadCount > 0)
               TextButton.icon(
                 style: TextButton.styleFrom(
@@ -364,10 +443,29 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         ),
         body: Column(
           children: [
+            // Search Bar
+            Container(
+              color: AppColors.cardBg(context),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+              child: TextField(
+                decoration: InputDecoration(
+                  hintText: 'Barbaadi (Search notifications)...',
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  isDense: true,
+                  filled: true,
+                  fillColor: AppColors.surfaceBg(context),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppColors.border(context)),
+                  ),
+                ),
+                onChanged: (val) => notifProv.setSearchQuery(val),
+              ),
+            ),
             // Filter Pills Bar
             Container(
               height: 48,
-              color: Colors.white,
+              color: AppColors.cardBg(context),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(
@@ -398,12 +496,12 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                             : FontWeight.w500,
                         color: isSelected
                             ? Colors.white
-                            : const Color(0xFF475569),
+                            : AppColors.textSecondary(context),
                       ),
                     ),
                     selected: isSelected,
-                    selectedColor: const Color(0xFF0D3823),
-                    backgroundColor: const Color(0xFFF1F5F9),
+                    selectedColor: AppColors.primary,
+                    backgroundColor: AppColors.surfaceBg(context),
                     onSelected: (val) {
                       if (isAll) {
                         notifProv.setCategoryFilter(null);
@@ -419,17 +517,17 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                 },
               ),
             ),
-            const Divider(height: 1, thickness: 0.8, color: Color(0xFFE2E8F0)),
+            Divider(height: 1, thickness: 0.8, color: AppColors.border(context)),
 
             // Notifications List
             Expanded(
               child: RefreshIndicator(
-                color: const Color(0xFF0D3823),
+                color: AppColors.primary,
                 onRefresh: () => notifProv.fetchNotifications(refresh: true),
                 child: notifProv.isLoading && notifProv.notifications.isEmpty
                     ? const Center(
                         child: CircularProgressIndicator(
-                          color: Color(0xFF0D3823),
+                          color: AppColors.primary,
                         ),
                       )
                     : notifProv.notifications.isEmpty
@@ -576,7 +674,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                                   Text(
                                                     _formatDate(item.createdAt),
                                                     style: const TextStyle(
-                                                      fontSize: 10,
+                                                      fontSize: 11,
                                                       color: Color(0xFF94A3B8),
                                                     ),
                                                   ),
@@ -599,7 +697,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                               ),
                                             ],
                                           ),
-                                          const SizedBox(height: 4),
+                                          SizedBox(height: 4),
                                           Text(
                                             _notificationText(item.title, loc),
                                             style: TextStyle(
@@ -607,7 +705,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                               fontWeight: item.isRead
                                                   ? FontWeight.w600
                                                   : FontWeight.bold,
-                                              color: const Color(0xFF0F172A),
+                                              color: AppColors.textPrimary(context),
                                             ),
                                           ),
                                           const SizedBox(height: 4),

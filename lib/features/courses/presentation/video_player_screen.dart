@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/config/supabase_config.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/models/lesson_model.dart';
 import '../../../core/models/student_note_model.dart';
 import '../../../core/widgets/auth_required_dialog.dart';
@@ -286,22 +287,20 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       return;
     }
 
+    final downloaded = await _downloadService.startDownload();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Viidiyoo buusuun jalqabameera...'),
-        duration: Duration(seconds: 1),
+      SnackBar(
+        content: Text(
+          downloaded
+              ? AppLocalizations.of(context).translate('downloaded')
+              : AppLocalizations.of(context)
+                    .translate('offlineDownloadUnavailable'),
+        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
-
-    await _downloadService.startDownload(
-      lessonId: widget.lesson.id,
-      resourceType: 'video',
-      title: widget.lesson.title,
-      authorizedByBackend: widget.lesson.isAuthorized,
-      url: widget.lesson.videoUrl,
-    );
-    if (mounted) setState(() {});
+    setState(() {});
   }
 
   void _saveNote() async {
@@ -386,22 +385,22 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         backgroundColor: Colors.white,
-        foregroundColor: AppColors.textPrimaryLight,
+        foregroundColor: AppColors.textPrimary(context),
         elevation: 0.5,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               widget.lesson.title,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
             Text(
               '${widget.courseTitle} • Viidiyoo',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppColors.textSecondaryLight,
+                color: AppColors.textSecondary(context),
               ),
             ),
           ],
@@ -435,10 +434,10 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                     // Title and Instructor
                     Text(
                       widget.lesson.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w900,
-                        color: AppColors.textPrimaryLight,
+                        color: AppColors.textPrimary(context),
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -470,21 +469,21 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                           ),
                           child: Text(
                             'Ji\'a ${widget.lesson.monthNumber}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimaryLight,
+                              color: AppColors.textPrimary(context),
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     Text(
                       widget.lesson.description,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: AppColors.textSecondaryLight,
+                        color: AppColors.textSecondary(context),
                         height: 1.5,
                       ),
                     ),
@@ -510,16 +509,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                                 lesson: widget.lesson,
                               );
                             },
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.help_outline_rounded,
                               size: 18,
                             ),
-                            label: const Text(
+                            label: Text(
                               'Gaaffii Gaafadhu',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimaryLight,
+                                color: AppColors.textPrimary(context),
                               ),
                             ),
                           ),
@@ -563,7 +562,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                               Icons.check_circle_rounded,
                               size: 18,
                             ),
-                            label: const Text(
+                            label: Text(
                               'Xumureera',
                               style: TextStyle(
                                 fontSize: 12,
@@ -574,33 +573,33 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24),
 
                     // Private Notes Section
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.cardBg(context),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: AppColors.border(context)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.edit_note_rounded,
                                 color: AppColors.primary,
                                 size: 22,
                               ),
-                              const SizedBox(width: 8),
-                              const Text(
+                              SizedBox(width: 8),
+                              Text(
                                 'Yaadannoo Koo (My Private Notes)',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimaryLight,
+                                  color: AppColors.textPrimary(context),
                                 ),
                               ),
                               const Spacer(),
@@ -629,8 +628,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                               fillColor: const Color(0xFFF8FAFC),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFFE2E8F0),
+                                borderSide: BorderSide(color: AppColors.border(context),
                                 ),
                               ),
                             ),
@@ -827,7 +825,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                               '${_playbackSpeed}x',
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 10,
+                                fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
